@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>crowd · Khymera manual</title><meta name="description" content="Crowds on the navmesh - up to 1,024 agents that walk, steer and keep out of each other&#x27;s way."><link rel="canonical" href="https://khyretos.github.io/khymera-engine/reference/lua/crowd.html">
+<meta property="og:site_name" content="Khymera Engine"><meta property="og:title" content="crowd · Khymera manual"><meta property="og:description" content="Crowds on the navmesh - up to 1,024 agents that walk, steer and keep out of each other&#x27;s way."><meta property="og:image" content="https://khyretos.github.io/khymera-engine/_static/og-image.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<link rel="alternate" type="text/markdown" href="crowd.md" title="This page as Markdown">
+<link rel="icon" href="../../_static/favicon.ico" sizes="48x48"><link rel="icon" href="../../_static/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../../_static/apple-touch-icon.png"><meta name="theme-color" content="#0A0A0A">
+<link rel="stylesheet" href="../../_static/book.css">
+<script src="../../_static/theme.js"></script>
+</head><body class="kind-gen page-crowd">
+<a class="skip" href="#content">Skip to the text</a>
+<div class="layout">
+<aside class="sidebar" id="sidebar" aria-label="The manual">
+<a class="brand" href="../../index.html"><img class="on-dark" src="../../_static/logo.png" alt=""><img class="on-light" src="../../_static/mark-light.svg" alt=""><span>Khymera Engine<small>Manual</small></span></a>
+<form class="search" action="../../search.html" role="search"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 10m-7 0a7 7 0 1 0 14 0a7 7 0 1 0 -14 0" /><path d="M21 21l-6 -6" /></svg><input name="q" type="search" autocomplete="off" placeholder="Search the manual" aria-label="Search the manual"><kbd>/</kbd><div class="results" hidden></div></form>
+<nav class="tree" data-up="../.." data-here="reference/lua/crowd.html" aria-label="Chapters"><a href="../../contents.html">Contents</a></nav>
+</aside>
+<div class="main">
+<header class="topbar"><button type="button" class="menu" aria-label="Chapters" aria-controls="sidebar"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l16 0" /><path d="M4 12l16 0" /><path d="M4 18l16 0" /></svg></button><ol class="crumbs"><li><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l-2 0l9 -9l9 9l-2 0" /><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-7" /><path d="M9 21v-6a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v6" /></svg><span class="sr">Home</span></a></li><li><a href="../../parts/reference.html">Reference</a></li><li><a href="../lua-api.html">Lua API</a></li><li aria-current="page">crowd</li></ol>
+<div class="tools"><a class="tool" href="crowd.md" title="This page as plain Markdown (for AI tools)"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5m0 2a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2z" /><path d="M7 15v-6l2 2l2 -2v6" /><path d="M14 13l2 2l2 -2m-2 2v-6" /></svg><span>Markdown</span></a>
+<button type="button" class="tool theme" aria-label="Light or dark"><svg class="icon dark-only" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454z" /></svg><svg class="icon light-only" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 12m-4 0a4 4 0 1 0 8 0a4 4 0 1 0 -8 0" /><path d="M3 12h1m8 -9v1m8 8h1m-9 8v1m-6.4 -15.4l.7 .7m12.1 -.7l-.7 .7m0 11.4l.7 .7m-12.1 -.7l-.7 .7" /></svg></button></div></header>
+<div class="content-wrap"><main id="content"><article class="doc">
+<p class="kicker">Lua table · module ScriptModule</p>
+<h1 id="crowd"><code>crowd</code></h1>
+<p class="lead">Crowds on the navmesh - up to 1,024 agents that walk, steer and keep out of each other&#x27;s way.</p>
+<h2 id="description">Description<a class="anchor" href="#description">#</a></h2>
+<p>Crowd simulation (Detour crowd, khy/ai/Crowd.h, docs/AI.md &quot;Crowds&quot;). Agents walk the navmesh to where they are sent, avoiding each other and the obstacles. Give an agent a model and its walk and idle clips, and it is moved, turned and animated by itself; models of the same clip share their skinning, so thousands draw cheaply. Needs nav.build first; building again removes the crowd. 1,024 agents at most.</p>
+<p class="see-guide"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 4v16h-12a2 2 0 0 1 -2 -2v-12a2 2 0 0 1 2 -2h12z" /><path d="M19 16h-12a2 2 0 0 0 -2 2" /><path d="M9 8h6" /></svg> The guide for this part of the engine: <a href="../../AI.html">docs/AI.md</a></p>
+<h2 id="functions">Functions<a class="anchor" href="#functions">#</a></h2>
+<div class="table-wrap"><table class="summary"><thead><tr><th>Returns</th><th>Function</th><th>What it does</th></tr></thead><tbody>
+<tr><td><code class="type">integer|nil, string|nil</code></td><td><a href="#add"><code>crowd.add(pos, opts?)</code></a></td><td>Adds an agent on the navmesh (with a model to animate); returns its id, or nil and why.</td></tr>
+<tr><td><code class="type">boolean</code></td><td><a href="#arrived"><code>crowd.arrived(id, within?)</code></a></td><td>True when an agent is within a distance (0.5 m) of where it was sent.</td></tr>
+<tr><td><code class="type">integer</code></td><td><a href="#count"><code>crowd.count()</code></a></td><td>How many agents there are, every script&#x27;s.</td></tr>
+<tr><td><code class="type">boolean</code></td><td><a href="#go"><code>crowd.go(id, pos)</code></a></td><td>Sends an agent somewhere on the navmesh; false when the point is off it.</td></tr>
+<tr><td><code class="type">integer</code></td><td><a href="#goall"><code>crowd.goAll(pos)</code></a></td><td>Sends this script&#x27;s agents to one place (they spread round it); returns how many went.</td></tr>
+<tr><td><code class="type">integer[]</code></td><td><a href="#list"><code>crowd.list()</code></a></td><td>Every agent&#x27;s id, every script&#x27;s.</td></tr>
+<tr><td><code class="type">Vec</code></td><td><a href="#position"><code>crowd.position(id)</code></a></td><td>Where an agent is now.</td></tr>
+<tr><td><code class="type">nothing</code></td><td><a href="#remove"><code>crowd.remove(id)</code></a></td><td>Removes an agent (its model stays where it is and animates on its own).</td></tr>
+<tr><td><code class="type">boolean</code></td><td><a href="#steer"><code>crowd.steer(id, v)</code></a></td><td>Moves an agent at a velocity instead of to a point (a player-steered agent).</td></tr>
+<tr><td><code class="type">nothing</code></td><td><a href="#stop"><code>crowd.stop(id)</code></a></td><td>Stops an agent where it is.</td></tr>
+<tr><td><code class="type">Vec</code></td><td><a href="#velocity"><code>crowd.velocity(id)</code></a></td><td>How fast and which way an agent moves now (m/s).</td></tr>
+</tbody></table></div>
+<h2 id="function-descriptions">Function descriptions<a class="anchor" href="#function-descriptions">#</a></h2>
+<section class="api-fn" id="add"><h3><code>crowd.add(pos, opts?) -&gt; id, reason</code><a class="anchor" href="#add">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Adds an agent on the navmesh (with a model to animate); returns its id, or nil and why.</p>
+<p>walk and idle name the model&#x27;s clips (models.clips). share = false gives the model its own skinning instead of sharing poses with its copies.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>pos</code></td><td><a href="../lua-types.html#vec"><code>Vec</code></a></td><td></td><td>Where it starts (on the mesh)</td></tr><tr><td><code>opts</code> <span class="badge">optional</span></td><td><code>table</code></td><td></td><td>The agent</td></tr><tr><td><code>opts.radius</code> <span class="badge">optional</span></td><td><code>number</code></td><td><code>0.35</code></td><td>Metres</td></tr><tr><td><code>opts.height</code> <span class="badge">optional</span></td><td><code>number</code></td><td><code>1.7</code></td><td>Metres</td></tr><tr><td><code>opts.speed</code> <span class="badge">optional</span></td><td><code>number</code></td><td><code>1.4</code></td><td>m/s (1.4 walk, 3.5 jog)</td></tr><tr><td><code>opts.accel</code> <span class="badge">optional</span></td><td><code>number</code></td><td><code>8</code></td><td>m/s²</td></tr><tr><td><code>opts.separation</code> <span class="badge">optional</span></td><td><code>number</code></td><td><code>2</code></td><td>How hard it keeps its distance (0 not at all)</td></tr><tr><td><code>opts.quality</code> <span class="badge">optional</span></td><td><code>integer</code></td><td><code>2</code></td><td>Avoidance, 0 cheap to 3 best</td></tr><tr><td><code>opts.model</code> <span class="badge">optional</span></td><td><a href="../lua-types.html#instanceid"><code>InstanceId</code></a></td><td></td><td>A model this script spawned, moved with it</td></tr><tr><td><code>opts.walk</code> <span class="badge">optional</span></td><td><code>string</code></td><td></td><td>Its walking clip</td></tr><tr><td><code>opts.idle</code> <span class="badge">optional</span></td><td><code>string</code></td><td></td><td>Its standing clip</td></tr><tr><td><code>opts.share</code> <span class="badge">optional</span></td><td><code>boolean</code></td><td><code>true</code></td><td>Share skinning with its copies</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>id</code> <code>integer</code>|<code>nil</code>: The agent</li><li><code>reason</code> <code>string</code>|<code>nil</code>: Full, or off the navmesh</li></ul>
+<p class="api-label">Errors</p><ul class="errors"><li>there&#x27;s no navmesh yet (call nav.build first)</li><li>is not one a script spawned</li><li>the model has no clip named</li></ul>
+<div class="code" data-lang="lua"><div class="code-bar"><span>Example</span><button type="button" class="copy" aria-label="Copy the code"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></svg><span>Copy</span></button></div><pre><code class="language-lua"><span class="t-k">local</span> npc = <a class="t-api" href="crowd.html#add" title="Engine function: open its page">crowd.add</a>(<a class="t-api" href="Vec.html#vec">Vec</a>(<span class="t-n">2</span>, <span class="t-n">0</span>, <span class="t-n">3</span>), {model = citizen, walk = <span class="t-s">"Walk"</span>, idle = <span class="t-s">"Idle"</span>, speed = <span class="t-n">1.2</span>})</code></pre></div>
+<p class="api-label">Used in these recipes</p><div class="recipe-strip">
+<a class="recipe" href="../../cookbook/ai.html"><img loading="lazy" alt="" src="../../cookbook/media/market.jpg"><span>A busy market</span></a>
+<a class="recipe" href="../../cookbook/ai.html"><img loading="lazy" alt="" src="../../cookbook/media/sentry.jpg"><span>A guard run by a behaviour tree</span></a>
+</div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/modules/ScriptBindings.cpp#L3826">engine/src/modules/ScriptBindings.cpp:3826</a></p>
+</section>
+<section class="api-fn" id="arrived"><h3><code>crowd.arrived(id, within?) -&gt; arrived</code><a class="anchor" href="#arrived">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">True when an agent is within a distance (0.5 m) of where it was sent.</p>
+<p>Also true for an agent that was never sent anywhere.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>id</code></td><td><code>integer</code></td><td></td><td>The agent</td></tr><tr><td><code>within</code> <span class="badge">optional</span></td><td><code>number</code></td><td></td><td>Metres (default 0.5)</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>arrived</code> <code>boolean</code>: It is there</li></ul>
+<p class="api-label">Used in these recipes</p><div class="recipe-strip">
+<a class="recipe" href="../../cookbook/ai.html"><img loading="lazy" alt="" src="../../cookbook/media/market.jpg"><span>A busy market</span></a>
+<a class="recipe" href="../../cookbook/ai.html"><img loading="lazy" alt="" src="../../cookbook/media/sentry.jpg"><span>A guard run by a behaviour tree</span></a>
+</div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/modules/ScriptBindings.cpp#L3931">engine/src/modules/ScriptBindings.cpp:3931</a></p>
+</section>
+<section class="api-fn" id="count"><h3><code>crowd.count() -&gt; n</code><a class="anchor" href="#count">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">How many agents there are, every script&#x27;s.</p>
+<p>1,024 at most.</p>
+
+<p class="api-label">Gives back</p><ul class="returns"><li><code>n</code> <code>integer</code>: Agents</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/modules/ScriptBindings.cpp#L3935">engine/src/modules/ScriptBindings.cpp:3935</a></p>
+</section>
+<section class="api-fn" id="go"><h3><code>crowd.go(id, pos) -&gt; ok</code><a class="anchor" href="#go">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Sends an agent somewhere on the navmesh; false when the point is off it.</p>
+<p>It plans its own path and walks it.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>id</code></td><td><code>integer</code></td><td></td><td>The agent</td></tr><tr><td><code>pos</code></td><td><a href="../lua-types.html#vec"><code>Vec</code></a></td><td></td><td>Where to go</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>ok</code> <code>boolean</code>: It is on its way</li></ul>
+<div class="code" data-lang="lua"><div class="code-bar"><span>Example</span><button type="button" class="copy" aria-label="Copy the code"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></svg><span>Copy</span></button></div><pre><code class="language-lua"><a class="t-api" href="crowd.html#go" title="Engine function: open its page">crowd.go</a>(npc, <a class="t-api" href="Vec.html#vec">Vec</a>(<span class="t-n">20</span>, <span class="t-n">0</span>, -<span class="t-n">4</span>))</code></pre></div>
+<p class="api-label">Used in these recipes</p><div class="recipe-strip">
+<a class="recipe" href="../../cookbook/ai.html"><img loading="lazy" alt="" src="../../cookbook/media/market.jpg"><span>A busy market</span></a>
+<a class="recipe" href="../../cookbook/ai.html"><img loading="lazy" alt="" src="../../cookbook/media/sentry.jpg"><span>A guard run by a behaviour tree</span></a>
+</div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/modules/ScriptBindings.cpp#L3902">engine/src/modules/ScriptBindings.cpp:3902</a></p>
+</section>
+<section class="api-fn" id="goall"><h3><code>crowd.goAll(pos) -&gt; sent</code><a class="anchor" href="#goall">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Sends this script&#x27;s agents to one place (they spread round it); returns how many went.</p>
+<p>Agents whose target is off the mesh don&#x27;t count.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>pos</code></td><td><a href="../lua-types.html#vec"><code>Vec</code></a></td><td></td><td>Where to go</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>sent</code> <code>integer</code>: Agents on their way</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/modules/ScriptBindings.cpp#L3907">engine/src/modules/ScriptBindings.cpp:3907</a></p>
+</section>
+<section class="api-fn" id="list"><h3><code>crowd.list() -&gt; ids</code><a class="anchor" href="#list">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Every agent&#x27;s id, every script&#x27;s.</p>
+<p>In the order they were added.</p>
+
+<p class="api-label">Gives back</p><ul class="returns"><li><code>ids</code> <code>integer[]</code>: Agent ids</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/modules/ScriptBindings.cpp#L3939">engine/src/modules/ScriptBindings.cpp:3939</a></p>
+</section>
+<section class="api-fn" id="position"><h3><code>crowd.position(id) -&gt; pos</code><a class="anchor" href="#position">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Where an agent is now.</p>
+<p>On the navmesh.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>id</code></td><td><code>integer</code></td><td></td><td>The agent</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>pos</code> <a href="../lua-types.html#vec"><code>Vec</code></a>: World position</li></ul>
+<p class="api-label">Used in these recipes</p><div class="recipe-strip">
+<a class="recipe" href="../../cookbook/ai.html"><img loading="lazy" alt="" src="../../cookbook/media/sentry.jpg"><span>A guard run by a behaviour tree</span></a>
+</div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/modules/ScriptBindings.cpp#L3923">engine/src/modules/ScriptBindings.cpp:3923</a></p>
+</section>
+<section class="api-fn" id="remove"><h3><code>crowd.remove(id)</code><a class="anchor" href="#remove">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Removes an agent (its model stays where it is and animates on its own).</p>
+<p>The model is not removed; do that with models.remove.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>id</code></td><td><code>integer</code></td><td></td><td>The agent</td></tr></tbody></table></div>
+<p class="api-label">Errors</p><ul class="errors"><li>is not a crowd agent (crowd.add)</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/modules/ScriptBindings.cpp#L3893">engine/src/modules/ScriptBindings.cpp:3893</a></p>
+</section>
+<section class="api-fn" id="steer"><h3><code>crowd.steer(id, v) -&gt; ok</code><a class="anchor" href="#steer">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Moves an agent at a velocity instead of to a point (a player-steered agent).</p>
+<p>It still avoids the others. False if the agent can&#x27;t take it.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>id</code></td><td><code>integer</code></td><td></td><td>The agent</td></tr><tr><td><code>v</code></td><td><a href="../lua-types.html#vec"><code>Vec</code></a></td><td></td><td>m/s</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>ok</code> <code>boolean</code>: Taken</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/modules/ScriptBindings.cpp#L3915">engine/src/modules/ScriptBindings.cpp:3915</a></p>
+</section>
+<section class="api-fn" id="stop"><h3><code>crowd.stop(id)</code><a class="anchor" href="#stop">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Stops an agent where it is.</p>
+<p>crowd.go starts it again.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>id</code></td><td><code>integer</code></td><td></td><td>The agent</td></tr></tbody></table></div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/modules/ScriptBindings.cpp#L3919">engine/src/modules/ScriptBindings.cpp:3919</a></p>
+</section>
+<section class="api-fn" id="velocity"><h3><code>crowd.velocity(id) -&gt; v</code><a class="anchor" href="#velocity">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">How fast and which way an agent moves now (m/s).</p>
+<p>Use its length to drive a walk-run mixer.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>id</code></td><td><code>integer</code></td><td></td><td>The agent</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>v</code> <a href="../lua-types.html#vec"><code>Vec</code></a>: m/s</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/modules/ScriptBindings.cpp#L3927">engine/src/modules/ScriptBindings.cpp:3927</a></p>
+</section>
+</article><nav class="pager" aria-label="Previous and next"><a class="prev" href="coop.html"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l14 0" /><path d="M5 12l6 6" /><path d="M5 12l6 -6" /></svg><span><small>Previous</small>coop</span></a><a class="next" href="data.html"><span><small>Next</small>data</span><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l14 0" /><path d="M13 18l6 -6" /><path d="M13 6l6 6" /></svg></a></nav><section class="backlinks"><h2>Pages that link here</h2><ul><li><a href="../../SCRIPTING.html">Scripting in Lua</a></li><li><a href="../../skills/lua-scripting/SKILL.html">The Lua skill (for people and AI)</a></li></ul></section>
+<footer class="foot"><a href="https://kreative-kompas.com/"><img class="kk-sig on-light" src="../../_static/kk-signature-light.png" alt="A product of Kreative Kompas"><img class="kk-sig on-dark" src="../../_static/kk-signature-dark.png" alt="A product of Kreative Kompas"></a><p>Khymera Engine manual · built 2026-12-26 from <code>docs/</code> by <code>tools/docs_site/book.py</code> ·
+MIT licence · <a href="../../contents.html">Contents</a> · <a href="../../llms.txt">llms.txt</a></p></footer></main>
+<aside class="toc" aria-label="On this page"><p>On this page</p><ul><li class="l2"><a href="#description">Description</a></li><li class="l2"><a href="#functions">Functions</a></li><li class="l2"><a href="#function-descriptions">Function descriptions</a></li><li class="l3"><a href="#add">crowd.add</a></li><li class="l3"><a href="#arrived">crowd.arrived</a></li><li class="l3"><a href="#count">crowd.count</a></li><li class="l3"><a href="#go">crowd.go</a></li><li class="l3"><a href="#goall">crowd.goAll</a></li><li class="l3"><a href="#list">crowd.list</a></li><li class="l3"><a href="#position">crowd.position</a></li><li class="l3"><a href="#remove">crowd.remove</a></li><li class="l3"><a href="#steer">crowd.steer</a></li><li class="l3"><a href="#stop">crowd.stop</a></li><li class="l3"><a href="#velocity">crowd.velocity</a></li></ul></aside></div></div></div>
+<script src="../../nav.js"></script><script src="../../_static/book.js"></script>
+</body></html>

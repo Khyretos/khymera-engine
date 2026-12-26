@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>music · Khymera manual</title><meta name="description" content="Music that follows the game - segments, layers by intensity, beat-timed changes, stingers."><link rel="canonical" href="https://khyretos.github.io/khymera-engine/reference/lua/music.html">
+<meta property="og:site_name" content="Khymera Engine"><meta property="og:title" content="music · Khymera manual"><meta property="og:description" content="Music that follows the game - segments, layers by intensity, beat-timed changes, stingers."><meta property="og:image" content="https://khyretos.github.io/khymera-engine/_static/og-image.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<link rel="alternate" type="text/markdown" href="music.md" title="This page as Markdown">
+<link rel="icon" href="../../_static/favicon.ico" sizes="48x48"><link rel="icon" href="../../_static/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../../_static/apple-touch-icon.png"><meta name="theme-color" content="#0A0A0A">
+<link rel="stylesheet" href="../../_static/book.css">
+<script src="../../_static/theme.js"></script>
+</head><body class="kind-gen page-music">
+<a class="skip" href="#content">Skip to the text</a>
+<div class="layout">
+<aside class="sidebar" id="sidebar" aria-label="The manual">
+<a class="brand" href="../../index.html"><img class="on-dark" src="../../_static/logo.png" alt=""><img class="on-light" src="../../_static/mark-light.svg" alt=""><span>Khymera Engine<small>Manual</small></span></a>
+<form class="search" action="../../search.html" role="search"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 10m-7 0a7 7 0 1 0 14 0a7 7 0 1 0 -14 0" /><path d="M21 21l-6 -6" /></svg><input name="q" type="search" autocomplete="off" placeholder="Search the manual" aria-label="Search the manual"><kbd>/</kbd><div class="results" hidden></div></form>
+<nav class="tree" data-up="../.." data-here="reference/lua/music.html" aria-label="Chapters"><a href="../../contents.html">Contents</a></nav>
+</aside>
+<div class="main">
+<header class="topbar"><button type="button" class="menu" aria-label="Chapters" aria-controls="sidebar"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l16 0" /><path d="M4 12l16 0" /><path d="M4 18l16 0" /></svg></button><ol class="crumbs"><li><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l-2 0l9 -9l9 9l-2 0" /><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-7" /><path d="M9 21v-6a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v6" /></svg><span class="sr">Home</span></a></li><li><a href="../../parts/reference.html">Reference</a></li><li><a href="../lua-api.html">Lua API</a></li><li aria-current="page">music</li></ol>
+<div class="tools"><a class="tool" href="music.md" title="This page as plain Markdown (for AI tools)"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5m0 2a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2z" /><path d="M7 15v-6l2 2l2 -2v6" /><path d="M14 13l2 2l2 -2m-2 2v-6" /></svg><span>Markdown</span></a>
+<button type="button" class="tool theme" aria-label="Light or dark"><svg class="icon dark-only" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454z" /></svg><svg class="icon light-only" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 12m-4 0a4 4 0 1 0 8 0a4 4 0 1 0 -8 0" /><path d="M3 12h1m8 -9v1m8 8h1m-9 8v1m-6.4 -15.4l.7 .7m12.1 -.7l-.7 .7m0 11.4l.7 .7m-12.1 -.7l-.7 .7" /></svg></button></div></header>
+<div class="content-wrap"><main id="content"><article class="doc">
+<p class="kicker">Lua table · module ScriptMusic</p>
+<h1 id="music"><code>music</code></h1>
+<p class="lead">Music that follows the game - segments, layers by intensity, beat-timed changes, stingers.</p>
+<h2 id="description">Description<a class="anchor" href="#description">#</a></h2>
+<p>The music director (khy/MusicDirector.h, docs/AUDIO.md &quot;Music that follows the game&quot;). A score is segments (explore, combat...) made of layers (stems) that play in sync; each layer fades in or out as a parameter (intensity by default) moves. Changes between segments land on the next beat, bar or the segment&#x27;s end, as the transition rules say. Stingers are one-shots on a beat. The hooks MusicBeat, MusicBar, MusicSegment, MusicEnded and MusicStinger follow it. For one plain music track, audio.music is enough.</p>
+<p class="see-guide"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 4v16h-12a2 2 0 0 1 -2 -2v-12a2 2 0 0 1 2 -2h12z" /><path d="M19 16h-12a2 2 0 0 0 -2 2" /><path d="M9 8h6" /></svg> The guide for this part of the engine: <a href="../../AUDIO.html">docs/AUDIO.md</a></p>
+<h2 id="functions">Functions<a class="anchor" href="#functions">#</a></h2>
+<div class="table-wrap"><table class="summary"><thead><tr><th>Returns</th><th>Function</th><th>What it does</th></tr></thead><tbody>
+<tr><td><code class="type">integer</code></td><td><a href="#bar"><code>music.bar()</code></a></td><td>How many bars since the segment started.</td></tr>
+<tr><td><code class="type">number</code></td><td><a href="#beat"><code>music.beat()</code></a></td><td>Where in the bar it is, in beats (1.5 is halfway through the second beat).</td></tr>
+<tr><td><code class="type">string</code></td><td><a href="#current"><code>music.current()</code></a></td><td>The segment playing now (&quot;&quot; when none).</td></tr>
+<tr><td><code class="type">boolean, string|nil</code></td><td><a href="#define"><code>music.define(score)</code></a></td><td>Gives the director the score (segments, transitions, stingers); true, or false and why.</td></tr>
+<tr><td><code class="type">number</code></td><td><a href="#intensity"><code>music.intensity(v?)</code></a></td><td>Reads or sets the intensity the layers follow, 0 calm to 1 full.</td></tr>
+<tr><td><code class="type">boolean, string|nil</code></td><td><a href="#load"><code>music.load(file)</code></a></td><td>Loads the score from a JSON file in the game&#x27;s folder; true, or false and why.</td></tr>
+<tr><td><code class="type">number</code></td><td><a href="#param"><code>music.param(name, v?)</code></a></td><td>Reads or sets a named parameter that layers can follow (&quot;danger&quot;).</td></tr>
+<tr><td><code class="type">string</code></td><td><a href="#pending"><code>music.pending()</code></a></td><td>The segment the music is going to next (&quot;&quot; when none is waiting).</td></tr>
+<tr><td><code class="type">boolean, string|nil</code></td><td><a href="#play"><code>music.play(segment)</code></a></td><td>Goes to a segment by the transition rules (on the next beat, bar...).</td></tr>
+<tr><td><code class="type">boolean, string|nil</code></td><td><a href="#playfrom"><code>music.playFrom(segment, seconds, fadeIn?)</code></a></td><td>Cuts to a segment at once, part way in (seconds from its start), with an optional fade in.</td></tr>
+<tr><td><code class="type">boolean, string|nil</code></td><td><a href="#playfrombar"><code>music.playFromBar(segment, bar, fadeIn?)</code></a></td><td>Cuts to a segment at once, at the start of a bar (0 is the first), with a fade in.</td></tr>
+<tr><td><code class="type">boolean, string|nil</code></td><td><a href="#playnow"><code>music.playNow(segment, fadeIn?)</code></a></td><td>Cuts to a segment at once, with an optional fade in.</td></tr>
+<tr><td><code class="type">boolean</code></td><td><a href="#playing"><code>music.playing()</code></a></td><td>True while music plays.</td></tr>
+<tr><td><code class="type">number</code></td><td><a href="#position"><code>music.position()</code></a></td><td>Seconds into the current segment&#x27;s loop.</td></tr>
+<tr><td><code class="type">boolean, string|nil</code></td><td><a href="#stinger"><code>music.stinger(name)</code></a></td><td>Plays a stinger (a short hit) on its beat or bar; true, or false and why.</td></tr>
+<tr><td><code class="type">nothing</code></td><td><a href="#stop"><code>music.stop(fade?)</code></a></td><td>Fades the music out (1 second by default).</td></tr>
+<tr><td><code class="type">number, integer</code></td><td><a href="#tempo"><code>music.tempo()</code></a></td><td>The tempo and beats per bar now (0, 0 with no music).</td></tr>
+</tbody></table></div>
+<h2 id="function-descriptions">Function descriptions<a class="anchor" href="#function-descriptions">#</a></h2>
+<section class="api-fn" id="bar"><h3><code>music.bar() -&gt; bar</code><a class="anchor" href="#bar">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">How many bars since the segment started.</p>
+<p>0 in the first bar.</p>
+
+<p class="api-label">Gives back</p><ul class="returns"><li><code>bar</code> <code>integer</code>: Bars</li></ul>
+<p class="api-label">Used in these recipes</p><div class="recipe-strip">
+<a class="recipe" href="../../cookbook/audio.html"><img loading="lazy" alt="" src="../../cookbook/media/score.jpg"><span>Music that follows the game</span></a>
+</div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptMusic.cpp#L189">engine/src/ScriptMusic.cpp:189</a></p>
+</section>
+<section class="api-fn" id="beat"><h3><code>music.beat() -&gt; beat</code><a class="anchor" href="#beat">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Where in the bar it is, in beats (1.5 is halfway through the second beat).</p>
+<p>0-based and fractional.</p>
+
+<p class="api-label">Gives back</p><ul class="returns"><li><code>beat</code> <code>number</code>: Beats into the bar</li></ul>
+<p class="api-label">Used in these recipes</p><div class="recipe-strip">
+<a class="recipe" href="../../cookbook/audio.html"><img loading="lazy" alt="" src="../../cookbook/media/score.jpg"><span>Music that follows the game</span></a>
+</div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptMusic.cpp#L185">engine/src/ScriptMusic.cpp:185</a></p>
+</section>
+<section class="api-fn" id="current"><h3><code>music.current() -&gt; segment</code><a class="anchor" href="#current">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">The segment playing now (&quot;&quot; when none).</p>
+<p>The one heard, not the one it is going to (music.pending).</p>
+
+<p class="api-label">Gives back</p><ul class="returns"><li><code>segment</code> <code>string</code>: A segment&#x27;s name</li></ul>
+<p class="api-label">Used in these recipes</p><div class="recipe-strip">
+<a class="recipe" href="../../cookbook/audio.html"><img loading="lazy" alt="" src="../../cookbook/media/score.jpg"><span>Music that follows the game</span></a>
+</div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptMusic.cpp#L173">engine/src/ScriptMusic.cpp:173</a></p>
+</section>
+<section class="api-fn" id="define"><h3><code>music.define(score) -&gt; ok, reason</code><a class="anchor" href="#define">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Gives the director the score (segments, transitions, stingers); true, or false and why.</p>
+<p>More calls add to it. See docs/AUDIO.md for every field of a segment, layer and transition.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>score</code></td><td><code>table</code></td><td></td><td>{segments, transitions, stingers}</td></tr><tr><td><code>score.segments</code> <span class="badge">optional</span></td><td><code>table[]</code></td><td></td><td>{name, bpm, bars, loop, next, layers = {{sound, from, full, fadeFrom, to, parameter}}}</td></tr><tr><td><code>score.transitions</code> <span class="badge">optional</span></td><td><code>table[]</code></td><td></td><td>{from, to, when = &quot;next_beat&quot;|&quot;next_bar&quot;|&quot;end&quot;|..., fadeOut}</td></tr><tr><td><code>score.stingers</code> <span class="badge">optional</span></td><td><code>table[]</code></td><td></td><td>{name, sound, when}</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>ok</code> <code>boolean</code>: It was taken</li><li><code>reason</code> <code>string</code>|<code>nil</code>: Where it is wrong</li></ul>
+<p class="api-label">Used in these recipes</p><div class="recipe-strip">
+<a class="recipe" href="../../cookbook/audio.html"><img loading="lazy" alt="" src="../../cookbook/media/score.jpg"><span>Music that follows the game</span></a>
+</div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptMusic.cpp#L86">engine/src/ScriptMusic.cpp:86</a></p>
+</section>
+<section class="api-fn" id="intensity"><h3><code>music.intensity(v?) -&gt; v</code><a class="anchor" href="#intensity">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Reads or sets the intensity the layers follow, 0 calm to 1 full.</p>
+<p>The same as music.param(&quot;intensity&quot;, v). Set it as the game&#x27;s tension changes.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>v</code> <span class="badge">optional</span></td><td><code>number</code></td><td></td><td>0..1; omit to read</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>v</code> <code>number</code>: Only when reading</li></ul>
+<p class="api-label">Errors</p><ul class="errors"><li>a number</li></ul>
+<div class="code" data-lang="lua"><div class="code-bar"><span>Example</span><button type="button" class="copy" aria-label="Copy the code"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></svg><span>Copy</span></button></div><pre><code class="language-lua"><a class="t-api" href="music.html#intensity" title="Engine function: open its page">music.intensity</a>(<span class="t-bi">math.min</span>(<span class="t-n">1</span>, enemiesNear / <span class="t-n">5</span>))</code></pre></div>
+<p class="api-label">Used in these recipes</p><div class="recipe-strip">
+<a class="recipe" href="../../cookbook/audio.html"><img loading="lazy" alt="" src="../../cookbook/media/score.jpg"><span>Music that follows the game</span></a>
+</div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptMusic.cpp#L152">engine/src/ScriptMusic.cpp:152</a></p>
+</section>
+<section class="api-fn" id="load"><h3><code>music.load(file) -&gt; ok, reason</code><a class="anchor" href="#load">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Loads the score from a JSON file in the game&#x27;s folder; true, or false and why.</p>
+<p>The same as music.define with the file&#x27;s contents.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>file</code></td><td><code>string</code></td><td></td><td>&quot;music/score.json&quot;</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>ok</code> <code>boolean</code>: It was loaded</li><li><code>reason</code> <code>string</code>|<code>nil</code>: Can&#x27;t open it, not JSON, or where it is wrong</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptMusic.cpp#L94">engine/src/ScriptMusic.cpp:94</a></p>
+</section>
+<section class="api-fn" id="param"><h3><code>music.param(name, v?) -&gt; v</code><a class="anchor" href="#param">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Reads or sets a named parameter that layers can follow (&quot;danger&quot;).</p>
+<p>A layer follows the parameter its <code>parameter</code> field names.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>name</code></td><td><code>string</code></td><td></td><td>The parameter</td></tr><tr><td><code>v</code> <span class="badge">optional</span></td><td><code>number</code></td><td></td><td>Omit to read</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>v</code> <code>number</code>: Only when reading</li></ul>
+<p class="api-label">Errors</p><ul class="errors"><li>a number</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptMusic.cpp#L162">engine/src/ScriptMusic.cpp:162</a></p>
+</section>
+<section class="api-fn" id="pending"><h3><code>music.pending() -&gt; segment</code><a class="anchor" href="#pending">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">The segment the music is going to next (&quot;&quot; when none is waiting).</p>
+<p>Set by music.play until its beat or bar comes.</p>
+
+<p class="api-label">Gives back</p><ul class="returns"><li><code>segment</code> <code>string</code>: A segment&#x27;s name</li></ul>
+<p class="api-label">Used in these recipes</p><div class="recipe-strip">
+<a class="recipe" href="../../cookbook/audio.html"><img loading="lazy" alt="" src="../../cookbook/media/score.jpg"><span>Music that follows the game</span></a>
+</div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptMusic.cpp#L177">engine/src/ScriptMusic.cpp:177</a></p>
+</section>
+<section class="api-fn" id="play"><h3><code>music.play(segment) -&gt; ok, reason</code><a class="anchor" href="#play">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Goes to a segment by the transition rules (on the next beat, bar...).</p>
+<p>Returns false and why for a segment the score doesn&#x27;t have.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>segment</code></td><td><code>string</code></td><td></td><td>A segment&#x27;s name</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>ok</code> <code>boolean</code>: It is on its way</li><li><code>reason</code> <code>string</code>|<code>nil</code>: Why not</li></ul>
+<div class="code" data-lang="lua"><div class="code-bar"><span>Example</span><button type="button" class="copy" aria-label="Copy the code"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></svg><span>Copy</span></button></div><pre><code class="language-lua"><a class="t-api" href="music.html#play" title="Engine function: open its page">music.play</a>(<span class="t-s">"combat"</span>)</code></pre></div>
+<p class="api-label">Used in these recipes</p><div class="recipe-strip">
+<a class="recipe" href="../../cookbook/audio.html"><img loading="lazy" alt="" src="../../cookbook/media/score.jpg"><span>Music that follows the game</span></a>
+</div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptMusic.cpp#L109">engine/src/ScriptMusic.cpp:109</a></p>
+</section>
+<section class="api-fn" id="playfrom"><h3><code>music.playFrom(segment, seconds, fadeIn?) -&gt; ok, reason</code><a class="anchor" href="#playfrom">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Cuts to a segment at once, part way in (seconds from its start), with an optional fade in.</p>
+<p>Every layer starts at the same point; a looping segment wraps a time past its end. For a saved game or a boss that returns.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>segment</code></td><td><code>string</code></td><td></td><td>A segment&#x27;s name</td></tr><tr><td><code>seconds</code></td><td><code>number</code></td><td></td><td>Where in the segment to start</td></tr><tr><td><code>fadeIn</code> <span class="badge">optional</span></td><td><code>number</code></td><td></td><td>Seconds (default 0)</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>ok</code> <code>boolean</code>: It started</li><li><code>reason</code> <code>string</code>|<code>nil</code>: Why not</li></ul>
+<div class="code" data-lang="lua"><div class="code-bar"><span>Example</span><button type="button" class="copy" aria-label="Copy the code"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></svg><span>Copy</span></button></div><pre><code class="language-lua"><a class="t-api" href="music.html#playfrom" title="Engine function: open its page">music.playFrom</a>(<span class="t-s">"combat"</span>, <span class="t-n">12.5</span>, <span class="t-n">0.5</span>)</code></pre></div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptMusic.cpp#L125">engine/src/ScriptMusic.cpp:125</a></p>
+</section>
+<section class="api-fn" id="playfrombar"><h3><code>music.playFromBar(segment, bar, fadeIn?) -&gt; ok, reason</code><a class="anchor" href="#playfrombar">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Cuts to a segment at once, at the start of a bar (0 is the first), with a fade in.</p>
+<p>The bar is read from the segment&#x27;s tempo map, so a change of tempo or metre inside it is counted right.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>segment</code></td><td><code>string</code></td><td></td><td>A segment&#x27;s name</td></tr><tr><td><code>bar</code></td><td><code>integer</code></td><td></td><td>The bar to start at (0 is the first)</td></tr><tr><td><code>fadeIn</code> <span class="badge">optional</span></td><td><code>number</code></td><td></td><td>Seconds (default 0)</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>ok</code> <code>boolean</code>: It started</li><li><code>reason</code> <code>string</code>|<code>nil</code>: Why not</li></ul>
+<div class="code" data-lang="lua"><div class="code-bar"><span>Example</span><button type="button" class="copy" aria-label="Copy the code"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></svg><span>Copy</span></button></div><pre><code class="language-lua"><a class="t-api" href="music.html#playfrombar" title="Engine function: open its page">music.playFromBar</a>(<span class="t-s">"combat"</span>, <span class="t-n">8</span>)</code></pre></div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptMusic.cpp#L133">engine/src/ScriptMusic.cpp:133</a></p>
+</section>
+<section class="api-fn" id="playnow"><h3><code>music.playNow(segment, fadeIn?) -&gt; ok, reason</code><a class="anchor" href="#playnow">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Cuts to a segment at once, with an optional fade in.</p>
+<p>Ignores the transition rules (a cut scene, a game over).</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>segment</code></td><td><code>string</code></td><td></td><td>A segment&#x27;s name</td></tr><tr><td><code>fadeIn</code> <span class="badge">optional</span></td><td><code>number</code></td><td></td><td>Seconds (default 0)</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>ok</code> <code>boolean</code>: It started</li><li><code>reason</code> <code>string</code>|<code>nil</code>: Why not</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptMusic.cpp#L116">engine/src/ScriptMusic.cpp:116</a></p>
+</section>
+<section class="api-fn" id="playing"><h3><code>music.playing() -&gt; playing</code><a class="anchor" href="#playing">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">True while music plays.</p>
+<p>False after music.stop or a segment that ends with nothing next.</p>
+
+<p class="api-label">Gives back</p><ul class="returns"><li><code>playing</code> <code>boolean</code>: It plays</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptMusic.cpp#L181">engine/src/ScriptMusic.cpp:181</a></p>
+</section>
+<section class="api-fn" id="position"><h3><code>music.position() -&gt; seconds</code><a class="anchor" href="#position">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Seconds into the current segment&#x27;s loop.</p>
+<p>For syncing visuals to the music.</p>
+
+<p class="api-label">Gives back</p><ul class="returns"><li><code>seconds</code> <code>number</code>: Seconds</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptMusic.cpp#L199">engine/src/ScriptMusic.cpp:199</a></p>
+</section>
+<section class="api-fn" id="stinger"><h3><code>music.stinger(name) -&gt; ok, reason</code><a class="anchor" href="#stinger">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Plays a stinger (a short hit) on its beat or bar; true, or false and why.</p>
+<p>The MusicStinger hook runs as it plays.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>name</code></td><td><code>string</code></td><td></td><td>A stinger&#x27;s name</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>ok</code> <code>boolean</code>: It is queued</li><li><code>reason</code> <code>string</code>|<code>nil</code>: No such stinger</li></ul>
+<p class="api-label">Used in these recipes</p><div class="recipe-strip">
+<a class="recipe" href="../../cookbook/audio.html"><img loading="lazy" alt="" src="../../cookbook/media/score.jpg"><span>Music that follows the game</span></a>
+</div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptMusic.cpp#L145">engine/src/ScriptMusic.cpp:145</a></p>
+</section>
+<section class="api-fn" id="stop"><h3><code>music.stop(fade?)</code><a class="anchor" href="#stop">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Fades the music out (1 second by default).</p>
+<p>music.play starts it again.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>fade</code> <span class="badge">optional</span></td><td><code>number</code></td><td></td><td>Seconds (default 1)</td></tr></tbody></table></div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptMusic.cpp#L141">engine/src/ScriptMusic.cpp:141</a></p>
+</section>
+<section class="api-fn" id="tempo"><h3><code>music.tempo() -&gt; bpm, beatsPerBar</code><a class="anchor" href="#tempo">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">The tempo and beats per bar now (0, 0 with no music).</p>
+<p>They change inside a segment that has a tempo map.</p>
+
+<p class="api-label">Gives back</p><ul class="returns"><li><code>bpm</code> <code>number</code>: Beats a minute</li><li><code>beatsPerBar</code> <code>integer</code>: 4 in 4/4</li></ul>
+<p class="api-label">Used in these recipes</p><div class="recipe-strip">
+<a class="recipe" href="../../cookbook/audio.html"><img loading="lazy" alt="" src="../../cookbook/media/score.jpg"><span>Music that follows the game</span></a>
+</div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptMusic.cpp#L194">engine/src/ScriptMusic.cpp:194</a></p>
+</section>
+</article><nav class="pager" aria-label="Previous and next"><a class="prev" href="mood.html"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l14 0" /><path d="M5 12l6 6" /><path d="M5 12l6 -6" /></svg><span><small>Previous</small>mood</span></a><a class="next" href="nav.html"><span><small>Next</small>nav</span><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l14 0" /><path d="M13 18l6 -6" /><path d="M13 6l6 6" /></svg></a></nav><section class="backlinks"><h2>Pages that link here</h2><ul><li><a href="../../AUDIO.html">Audio</a></li></ul></section>
+<footer class="foot"><a href="https://kreative-kompas.com/"><img class="kk-sig on-light" src="../../_static/kk-signature-light.png" alt="A product of Kreative Kompas"><img class="kk-sig on-dark" src="../../_static/kk-signature-dark.png" alt="A product of Kreative Kompas"></a><p>Khymera Engine manual · built 2026-12-26 from <code>docs/</code> by <code>tools/docs_site/book.py</code> ·
+MIT licence · <a href="../../contents.html">Contents</a> · <a href="../../llms.txt">llms.txt</a></p></footer></main>
+<aside class="toc" aria-label="On this page"><p>On this page</p><ul><li class="l2"><a href="#description">Description</a></li><li class="l2"><a href="#functions">Functions</a></li><li class="l2"><a href="#function-descriptions">Function descriptions</a></li><li class="l3"><a href="#bar">music.bar</a></li><li class="l3"><a href="#beat">music.beat</a></li><li class="l3"><a href="#current">music.current</a></li><li class="l3"><a href="#define">music.define</a></li><li class="l3"><a href="#intensity">music.intensity</a></li><li class="l3"><a href="#load">music.load</a></li><li class="l3"><a href="#param">music.param</a></li><li class="l3"><a href="#pending">music.pending</a></li><li class="l3"><a href="#play">music.play</a></li><li class="l3"><a href="#playfrom">music.playFrom</a></li><li class="l3"><a href="#playfrombar">music.playFromBar</a></li><li class="l3"><a href="#playnow">music.playNow</a></li><li class="l3"><a href="#playing">music.playing</a></li><li class="l3"><a href="#position">music.position</a></li><li class="l3"><a href="#stinger">music.stinger</a></li><li class="l3"><a href="#stop">music.stop</a></li><li class="l3"><a href="#tempo">music.tempo</a></li></ul></aside></div></div></div>
+<script src="../../nav.js"></script><script src="../../_static/book.js"></script>
+</body></html>

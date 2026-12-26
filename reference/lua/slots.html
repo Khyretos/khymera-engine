@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>slots · Khymera manual</title><meta name="description" content="Places on a character&#x27;s body where things are worn or carried."><link rel="canonical" href="https://khyretos.github.io/khymera-engine/reference/lua/slots.html">
+<meta property="og:site_name" content="Khymera Engine"><meta property="og:title" content="slots · Khymera manual"><meta property="og:description" content="Places on a character&#x27;s body where things are worn or carried."><meta property="og:image" content="https://khyretos.github.io/khymera-engine/_static/og-image.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<link rel="alternate" type="text/markdown" href="slots.md" title="This page as Markdown">
+<link rel="icon" href="../../_static/favicon.ico" sizes="48x48"><link rel="icon" href="../../_static/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../../_static/apple-touch-icon.png"><meta name="theme-color" content="#0A0A0A">
+<link rel="stylesheet" href="../../_static/book.css">
+<script src="../../_static/theme.js"></script>
+</head><body class="kind-gen page-slots">
+<a class="skip" href="#content">Skip to the text</a>
+<div class="layout">
+<aside class="sidebar" id="sidebar" aria-label="The manual">
+<a class="brand" href="../../index.html"><img class="on-dark" src="../../_static/logo.png" alt=""><img class="on-light" src="../../_static/mark-light.svg" alt=""><span>Khymera Engine<small>Manual</small></span></a>
+<form class="search" action="../../search.html" role="search"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 10m-7 0a7 7 0 1 0 14 0a7 7 0 1 0 -14 0" /><path d="M21 21l-6 -6" /></svg><input name="q" type="search" autocomplete="off" placeholder="Search the manual" aria-label="Search the manual"><kbd>/</kbd><div class="results" hidden></div></form>
+<nav class="tree" data-up="../.." data-here="reference/lua/slots.html" aria-label="Chapters"><a href="../../contents.html">Contents</a></nav>
+</aside>
+<div class="main">
+<header class="topbar"><button type="button" class="menu" aria-label="Chapters" aria-controls="sidebar"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l16 0" /><path d="M4 12l16 0" /><path d="M4 18l16 0" /></svg></button><ol class="crumbs"><li><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l-2 0l9 -9l9 9l-2 0" /><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-7" /><path d="M9 21v-6a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v6" /></svg><span class="sr">Home</span></a></li><li><a href="../../parts/reference.html">Reference</a></li><li><a href="../lua-api.html">Lua API</a></li><li aria-current="page">slots</li></ol>
+<div class="tools"><a class="tool" href="slots.md" title="This page as plain Markdown (for AI tools)"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5m0 2a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2z" /><path d="M7 15v-6l2 2l2 -2v6" /><path d="M14 13l2 2l2 -2m-2 2v-6" /></svg><span>Markdown</span></a>
+<button type="button" class="tool theme" aria-label="Light or dark"><svg class="icon dark-only" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454z" /></svg><svg class="icon light-only" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 12m-4 0a4 4 0 1 0 8 0a4 4 0 1 0 -8 0" /><path d="M3 12h1m8 -9v1m8 8h1m-9 8v1m-6.4 -15.4l.7 .7m12.1 -.7l-.7 .7m0 11.4l.7 .7m-12.1 -.7l-.7 .7" /></svg></button></div></header>
+<div class="content-wrap"><main id="content"><article class="doc">
+<p class="kicker">Lua table · module ScriptSlots</p>
+<h1 id="slots"><code>slots</code></h1>
+<p class="lead">Places on a character&#x27;s body where things are worn or carried.</p>
+<h2 id="description">Description<a class="anchor" href="#description">#</a></h2>
+<p>A slot is a bone, a place and a turn on a character&#x27;s model, with optional tags an item needs to fit it. The editor&#x27;s Object tab places slots (Slots &gt; Body: hip_l, hip_r, back or a slot of your own on any bone) and saves them with Save interactions (interactions.json). slots.add and slots.remove change only the running game&#x27;s copy: Lua writes no file.</p>
+<h2 id="functions">Functions<a class="anchor" href="#functions">#</a></h2>
+<div class="table-wrap"><table class="summary"><thead><tr><th>Returns</th><th>Function</th><th>What it does</th></tr></thead><tbody>
+<tr><td><code class="type">boolean, string</code></td><td><a href="#add"><code>slots.add(inst, slot)</code></a></td><td>Adds a slot, or changes the one with that name, in the running game.</td></tr>
+<tr><td><code class="type">boolean, string</code></td><td><a href="#attach"><code>slots.attach(inst, name, item, scale?)</code></a></td><td>Puts an item in a slot; it rides along until slots.detach.</td></tr>
+<tr><td><code class="type">nothing</code></td><td><a href="#detach"><code>slots.detach(item)</code></a></td><td>Lets go of an item a slot holds; it stays where it was.</td></tr>
+<tr><td><code class="type">table</code></td><td><a href="#list"><code>slots.list(inst)</code></a></td><td>The character&#x27;s slots.</td></tr>
+<tr><td><code class="type">boolean</code></td><td><a href="#remove"><code>slots.remove(inst, name)</code></a></td><td>Takes a slot away in the running game.</td></tr>
+<tr><td><code class="type">Vec, Vec, Vec</code></td><td><a href="#where"><code>slots.where(inst, name)</code></a></td><td>Where a slot is in the world now.</td></tr>
+</tbody></table></div>
+<h2 id="function-descriptions">Function descriptions<a class="anchor" href="#function-descriptions">#</a></h2>
+<section class="api-fn" id="add"><h3><code>slots.add(inst, slot) -&gt; ok, why</code><a class="anchor" href="#add">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Adds a slot, or changes the one with that name, in the running game.</p>
+<p>For every copy of the character&#x27;s asset. The table is {name, bone, pos, rot, fits}; bone is a name such as &quot;pelvis&quot; or &quot;spine_03&quot;. Nothing is written to a file: the editor&#x27;s Save interactions keeps it.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>inst</code></td><td><a href="../lua-types.html#instanceid"><code>InstanceId</code></a></td><td></td><td>The character</td></tr><tr><td><code>slot</code></td><td><code>table</code></td><td></td><td>{name, bone, pos, rot, fits}</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>ok</code> <code>boolean</code>: The slot is there</li><li><code>why</code> <code>string</code>: Why not, when it isn&#x27;t</li></ul>
+<p class="api-label">Errors</p><ul class="errors"><li>not a model instance</li></ul>
+<div class="code" data-lang="lua"><div class="code-bar"><span>Example</span><button type="button" class="copy" aria-label="Copy the code"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></svg><span>Copy</span></button></div><pre><code class="language-lua"><a class="t-api" href="slots.html#add" title="Engine function: open its page">slots.add</a>(<a class="t-api" href="player.html#body" title="Engine function: open its page">player.body</a>(), {name = <span class="t-s">"hip"</span>, bone = <span class="t-s">"pelvis"</span>, pos = <a class="t-api" href="Vec.html#vec">Vec</a>(<span class="t-n">0.15</span>, <span class="t-n">0</span>, <span class="t-n">0</span>)})</code></pre></div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/modules/ScriptSlots.cpp#L155">engine/src/modules/ScriptSlots.cpp:155</a></p>
+</section>
+<section class="api-fn" id="attach"><h3><code>slots.attach(inst, name, item, scale?) -&gt; ok, why</code><a class="anchor" href="#attach">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Puts an item in a slot; it rides along until slots.detach.</p>
+<p>A slot with tags (fits) only takes an item carrying one of them.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>inst</code></td><td><a href="../lua-types.html#instanceid"><code>InstanceId</code></a></td><td></td><td>The character</td></tr><tr><td><code>name</code></td><td><code>string</code></td><td></td><td>The slot&#x27;s name</td></tr><tr><td><code>item</code></td><td><a href="../lua-types.html#instanceid"><code>InstanceId</code></a></td><td></td><td>The model to put there</td></tr><tr><td><code>scale</code> <span class="badge">optional</span></td><td><a href="../lua-types.html#vec"><code>Vec</code></a>|<code>number</code></td><td></td><td>Its size in the slot, one number or per axis (default 1: the slot replaces its spawn scale)</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>ok</code> <code>boolean</code>: It is in the slot</li><li><code>why</code> <code>string</code>: Why not, when it isn&#x27;t</li></ul>
+<p class="api-label">Errors</p><ul class="errors"><li>not a model instance</li></ul>
+<div class="code" data-lang="lua"><div class="code-bar"><span>Example</span><button type="button" class="copy" aria-label="Copy the code"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></svg><span>Copy</span></button></div><pre><code class="language-lua"><a class="t-api" href="slots.html#attach" title="Engine function: open its page">slots.attach</a>(<a class="t-api" href="player.html#body" title="Engine function: open its page">player.body</a>(), <span class="t-s">"hip"</span>, torch)</code></pre></div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/modules/ScriptSlots.cpp#L117">engine/src/modules/ScriptSlots.cpp:117</a></p>
+</section>
+<section class="api-fn" id="detach"><h3><code>slots.detach(item)</code><a class="anchor" href="#detach">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Lets go of an item a slot holds; it stays where it was.</p>
+<p>Does nothing to a model that is not attached.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>item</code></td><td><a href="../lua-types.html#instanceid"><code>InstanceId</code></a></td><td></td><td>The item in a slot</td></tr></tbody></table></div>
+<p class="api-label">Errors</p><ul class="errors"><li>not a model instance</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/modules/ScriptSlots.cpp#L149">engine/src/modules/ScriptSlots.cpp:149</a></p>
+</section>
+<section class="api-fn" id="list"><h3><code>slots.list(inst) -&gt; slots</code><a class="anchor" href="#list">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">The character&#x27;s slots.</p>
+<p>Each is {name, bone, pos, rot, fits}; pos and rot are in the bone&#x27;s space.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>inst</code></td><td><a href="../lua-types.html#instanceid"><code>InstanceId</code></a></td><td></td><td>The character</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>slots</code> <code>table</code>: A list of {name, bone, pos, rot, fits}</li></ul>
+<p class="api-label">Errors</p><ul class="errors"><li>not a model instance</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/modules/ScriptSlots.cpp#L84">engine/src/modules/ScriptSlots.cpp:84</a></p>
+</section>
+<section class="api-fn" id="remove"><h3><code>slots.remove(inst, name) -&gt; removed</code><a class="anchor" href="#remove">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Takes a slot away in the running game.</p>
+<p>As slots.add, only the running game&#x27;s copy changes.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>inst</code></td><td><a href="../lua-types.html#instanceid"><code>InstanceId</code></a></td><td></td><td>The character</td></tr><tr><td><code>name</code></td><td><code>string</code></td><td></td><td>The slot&#x27;s name</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>removed</code> <code>boolean</code>: There was such a slot</li></ul>
+<p class="api-label">Errors</p><ul class="errors"><li>not a model instance</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/modules/ScriptSlots.cpp#L206">engine/src/modules/ScriptSlots.cpp:206</a></p>
+</section>
+<section class="api-fn" id="where"><h3><code>slots.where(inst, name) -&gt; pos, forward, up</code><a class="anchor" href="#where">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Where a slot is in the world now.</p>
+<p>Gives nil when the character has no such slot or bone.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>inst</code></td><td><a href="../lua-types.html#instanceid"><code>InstanceId</code></a></td><td></td><td>The character</td></tr><tr><td><code>name</code></td><td><code>string</code></td><td></td><td>The slot&#x27;s name</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>pos</code> <a href="../lua-types.html#vec"><code>Vec</code></a>: The slot&#x27;s place, or nil</li><li><code>forward</code> <a href="../lua-types.html#vec"><code>Vec</code></a>: Its forward direction</li><li><code>up</code> <a href="../lua-types.html#vec"><code>Vec</code></a>: Its up direction</li></ul>
+<p class="api-label">Errors</p><ul class="errors"><li>not a model instance</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/modules/ScriptSlots.cpp#L98">engine/src/modules/ScriptSlots.cpp:98</a></p>
+</section>
+</article><nav class="pager" aria-label="Previous and next"><a class="prev" href="sky.html"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l14 0" /><path d="M5 12l6 6" /><path d="M5 12l6 -6" /></svg><span><small>Previous</small>sky</span></a><a class="next" href="spline.html"><span><small>Next</small>spline</span><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l14 0" /><path d="M13 18l6 -6" /><path d="M13 6l6 6" /></svg></a></nav>
+<footer class="foot"><a href="https://kreative-kompas.com/"><img class="kk-sig on-light" src="../../_static/kk-signature-light.png" alt="A product of Kreative Kompas"><img class="kk-sig on-dark" src="../../_static/kk-signature-dark.png" alt="A product of Kreative Kompas"></a><p>Khymera Engine manual · built 2026-12-26 from <code>docs/</code> by <code>tools/docs_site/book.py</code> ·
+MIT licence · <a href="../../contents.html">Contents</a> · <a href="../../llms.txt">llms.txt</a></p></footer></main>
+<aside class="toc" aria-label="On this page"><p>On this page</p><ul><li class="l2"><a href="#description">Description</a></li><li class="l2"><a href="#functions">Functions</a></li><li class="l2"><a href="#function-descriptions">Function descriptions</a></li><li class="l3"><a href="#add">slots.add</a></li><li class="l3"><a href="#attach">slots.attach</a></li><li class="l3"><a href="#detach">slots.detach</a></li><li class="l3"><a href="#list">slots.list</a></li><li class="l3"><a href="#remove">slots.remove</a></li><li class="l3"><a href="#where">slots.where</a></li></ul></aside></div></div></div>
+<script src="../../nav.js"></script><script src="../../_static/book.js"></script>
+</body></html>

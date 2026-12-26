@@ -1,0 +1,127 @@
+# khy/Combat.h
+
+One closed piece of a character's skin per bone (khy/BonePieces.h): Combatant::setSkin lands hits on it (G1013).
+
+- `enum class AttackWindowKind : uint8_t`: A stretch of an attack where a special rule holds, in seconds from the attack's start (wind-up, active and recovery run one after another; hit stop doesn't count). Souls- and Monster Hunter-style moves are made of these: a greatsword's hyper armour while it winds up, a roll's invulnerable frames, the moment a combo can go on.
+- `struct AttackWindow`: A stretch of an attack with a property, such as super armour.
+- `enum class SwingFrom : uint8_t`: Where a swing comes from, as the attacker sees it (task 175, the For Honor / Chivalry 2 idea): a swing that starts on the attacker's right arrives on the target's left. A thrust comes straight in. Any = no side (fists, a monster's slam: every block that faces it holds).
+- `const char* toString(SwingFrom s)`: The side's name ("left", "thrust" ...).
+- `SwingFrom arrivesOn(SwingFrom from)`: The side of the target it arrives on (Any and Thrust stay as they are).
+- `SwingFrom mirrored(SwingFrom from)`: Left and right swapped (a left-handed fighter's swings).
+- `enum class GuardSide : uint8_t`: A directional guard: the side the blocker holds the weapon or shield to, as the blocker sees it. With CombatStats::directionalGuard a block only holds a swing that arrives on that side (a thrust: any side).
+- `const char* toString(GuardSide s)`: The guard side's name.
+- `struct AttackDesc`: One attack: its name, where it swings from, the wind-up, active and recovery times, damage and windows.
+- `static AttackDesc light()`: Presets for a person-sized fighter (the demos use these). quick jab / slash
+- `static AttackDesc heavy()`: slow, hurts, breaks poise
+- `static AttackDesc kick()`: guard breaker: mostly stamina and poise
+- `struct CombatStats`: What a fighter can take: health, stamina and how fast it comes back.
+- `static CombatStats fighter()`: Presets. a duellist
+- `static CombatStats grunt()`: a horde goblin: little health, little poise
+- `enum class HitOutcome : uint8_t`: What a hit did: hit, blocked, guard broken or parried.
+- `const char* toString(HitOutcome o)`: The outcome's name.
+- `struct HitEvent`: A hit that happened: who, to whom, the outcome, the damage and where.
+- `class Combatant`: One fighter: its health, stamina, and which phase of an attack or defence it is in.
+- `enum class State : uint8_t`: What a fighter is doing: idle, winding up, striking, recovering, stunned, dodging, knocked down or dead. Crawling (task 186): a leg was cut off; down for good, it can still be hit (finished off).
+- `void place(const glm::vec3& feet, const glm::vec3& facing)`: ---- the game, every frame (before CombatWorld::step) Feet position and facing (horizontal, any length).
+- `void setStrikePoint(const glm::vec3& p)`: The weapon's tip / fist in the world while an attack is active (from a hand bone); none = the attack's reach/height in front.
+- `void clearStrikePoint()`: Back to the attack's reach and height in front.
+- `void setHurtBoxes(const std::vector<HurtBox>& boxes)`: Hurt boxes for this step (khy::placeHitboxes). None = the upright capsule from CombatStats::radius and height.
+- `void clearHurtBoxes()`: Back to the upright capsule.
+- `void setSkin(const std::vector<BonePiece>* pieces, const glm::mat4& modelToWorld, const std::vector<glm::mat4>& skin)`: G1013 (Kontact limbs): the character's skin this step, as bone pieces (cut once per model by khy::cutBonePieces; the game keeps them alive) posed by `modelToWorld` and the skin matrices (one per bone). The hurt boxes still find who a strike can reach; a box it touches only counts where the strike reaches the skin inside it, and the hit lands on the skin (HitEvent::onSkin, piece, rest). A blow through the box's air beside a thin arm misses. Set every step after the animation, as the hurt boxes; null pieces = off.
+- `void clearSkin()`: Back to hurt boxes alone.
+- `bool hasSkin() const`: True while a skin is set.
+- `const std::vector<BonePiece>* skinPieces() const`: The skin set for this step (null when none).
+- `const glm::mat4& skinModel() const`: The skin's model-to-world matrix this step.
+- `const std::vector<glm::mat4>& skinMatrices() const`: The skin matrices this step (one per bone).
+- `void hurtBound(glm::vec3& center, float& radius) const`: A sphere round all the hurt boxes (made by setHurtBoxes; the upright capsule without them): what CombatWorld tests first.
+- `const std::vector<HurtBox>& hurtBoxes() const`: The hurt boxes set for this step.
+- `void setParts(const HitboxSet& set)`: Breakable parts: each capsule's BoneCapsule::breakHealth (0 = not breakable). A clean hit on a part takes its damage (zone scale included) from it; at 0 the HitEvent says partBroken, once. Also the parts' wounds (task 186): severHealth and vital (khy/Wounds.h).
+- `const Wounds& wounds() const`: Task 186: what is cut off, what each part took, whether it still holds its weapon. Hurt boxes of parts that are cut off are left out of setHurtBoxes.
+- `bool holdsWound() const`: True while alive, standing and below CombatStats::holdWoundBelow of its health: hold the wound (woundPart()).
+- `int woundPart() const`: The part it holds: the one that took the most damage (-1 = none known).
+- `bool takeBledOut()`: Task 177: true once (then false) after it bled to death in update().
+- `CombatantId lastCutBy() const`: Who cut a limb off it last (0 = nobody): the attacker of its bleeding death.
+- `float partHealth(int part) const`: 0 for a part that doesn't break
+- `bool partBroken(int part) const`: True once a breakable part's health is used up.
+- `void setStrikeVolumes(const std::vector<Capsule>& now)`: Where the strike volumes (fists, feet, a blade: khy::placeStrike) are this step, given every step in any state. While an attack is active they are swept from last step's place to this one and replace the strike sphere. Same count and order every step; a change of count starts a new sweep (no motion assumed).
+- `void clearStrikeVolumes()`: Back to the strike sphere.
+- `void setStrikeScale(float scale)`: Task 196: how well the weapon strikes this step (its edge, face or point leading = 1, its flat = less): a clean hit's damage and poise damage scale with it. Set every step.
+- `float strikeScale() const`: This step's strike scale (0 to 2).
+- `void setStrikeCut(StrikeCut cut)`: Task 186: how the weapon meets flesh this step (a wielded blade: Edge while its edge leads, Point in a thrust, Blunt when it lands flat). Set every step; clearStrikeCut goes back to the attack's own AttackDesc::cut.
+- `void clearStrikeCut()`: Back to the attack's own cut.
+- `StrikeCut strikeCut() const`: The cut a hit lands with now: setStrikeCut's, else the current attack's.
+- `bool hasStrikeVolumes() const`: True when strike volumes are set.
+- `const std::vector<Capsule>& strikeVolumes() const`: The strike volumes set for this step (empty = the strike sphere is used).
+- `const std::vector<Capsule>& strikeVolumesBefore() const`: Where the same volumes were last step: the start of this step's sweep (equal to strikeVolumes() after a change of count).
+- `bool attack(const AttackDesc& a)`: ---- actions (false = not now: busy, stunned, down, tired, or its weapon arm cut off)
+- `void setBlocking(bool on)`: Raises or lowers the guard (it holds only while idle).
+- `void setGuard(GuardSide side)`: The side the guard is held to (directional guards; default Right).
+- `GuardSide guard() const`: The side the guard is held to.
+- `bool feint()`: Takes back an attack still early in its wind-up (AttackDesc:: feintUntil) for its feintCost stamina: back to idle at once, free to block, dodge or swing again. False once it is committed.
+- `bool canFeint() const`: True while the wind-up can still be taken back (before feintUntil, enough stamina).
+- `bool dodge()`: Starts a dodge for dodgeCost stamina; false when busy, still blocking or too tired.
+- `void getUp()`: Back up early from a knockdown (e.g. once a ragdoll has settled). A fighter that lost a leg crawls instead.
+- `void reset()`: Everything back to full (a new round).
+- `void heal(float amount)`: Health back, up to the maximum (a potion, a breather between waves). Nothing for the dead.
+- `CombatantId id() const`: ---- what the game draws and animates from
+- `int team() const`: The team (fighters never hit their own).
+- `State state() const`: What the fighter is doing now (idle, wind-up, active, recovery, stunned...).
+- `bool alive() const`: False once dead.
+- `bool canAct() const`: True when idle and free to act.
+- `bool canAttack() const`: attack() would start one now: idle, or in a cancel window.
+- `bool dodgeChains() const`: True in the last part of a dodge, when a swing may start from it (CombatStats::dodgeChainAt, task 184).
+- `bool blocking() const`: True while the guard is up (and idle).
+- `const AttackDesc& currentAttack() const`: The current (or last) attack, and how far through its current phase.
+- `float stateTime() const`: Seconds in the current state.
+- `float stateLength() const`: How long the current state lasts (0 for idle and dead).
+- `float health() const`: Health now.
+- `float stamina() const`: Stamina now.
+- `float poise() const`: Poise now (worn down by hits; at 0 the fighter is knocked down).
+- `float healthFraction() const`: Health as 0..1 of the maximum (for a bar).
+- `float staminaFraction() const`: Stamina as 0..1 of the maximum.
+- `const CombatStats& stats() const`: The fighter's numbers.
+- `CombatStats& stats()`: The fighter's numbers, to tune.
+- `glm::vec3 feet() const`: Where the feet are (place()).
+- `glm::vec3 facing() const`: Which way it faces (place()).
+- `glm::vec3 strikeCenter() const`: The attack's hit sphere right now (valid while Active).
+- `float attackTime() const`: Seconds since the current attack started (wind-up included; 0 when not attacking), and whether one of its windows is open now.
+- `bool inWindow(AttackWindowKind kind) const`: True while that window of the current attack is open.
+- `bool superArmor() const`: True while hits still hurt but neither stun nor knock it down.
+- `bool invulnerable() const`: True while hits do nothing.
+- `void hold(float seconds)`: Hit stop: held still (no timer runs) for `seconds` more, at least. CombatWorld holds both fighters of a hit; a game can hold anyone.
+- `bool held() const`: True during hit stop.
+- `float holdLeft() const`: Seconds of hit stop left.
+- `float windupLeft() const`: Seconds of wind-up left (0 when not winding up): what a bot reads to decide when to block.
+- `void update(float dt)`: CombatWorld drives these.
+- `HitEvent receive(const Combatant& attacker, const AttackDesc& a, const glm::vec3& point, const HurtBox* box = nullptr)`: `box`: the hurt box it landed on (its zone scales the damage and poise damage, its part takes the damage), none = the upright capsule.
+- `void stun(float seconds)`: Stuns it for `seconds` (not while down or dead).
+- `bool hitThisSwing(CombatantId target) const`: True when this swing already hit `target` (one hit per swing).
+- `void markHit(CombatantId target)`: Notes that this swing hit `target`.
+- `class CombatWorld`: Everyone in a fight: advances them and resolves active attacks against the other teams' hurt capsules. A uniform grid keeps a horde cheap: an attack only tests fighters in the cells its sphere touches.
+- `CombatantId add(int team, const CombatStats& stats = CombatStats{})`: Adds a fighter on a team; returns its id.
+- `void remove(CombatantId id)`: Takes a fighter out.
+- `Combatant& get(CombatantId id)`: A fighter by id.
+- `const Combatant& get(CombatantId id) const`: A fighter by id (read only).
+- `Combatant* find(CombatantId id)`: A fighter by id, or null.
+- `const Combatant* find(CombatantId id) const`: A fighter by id, or null (read only).
+- `size_t size() const`: How many fighters.
+- `void forEach(F&& f) const`: Every fighter still in the world, in id order.
+- `const std::vector<HitEvent>& step(float dt)`: Every fighter's timers, then every active attack. Returns what hit what this step (in the order they happened).
+- `void setFriendlyFire(bool on)`: Friendly fire (same team hits); off by default.
+- `void setSkinHits(bool on)`: G1013: fighters with a skin (Combatant::setSkin) are hit on it. On by default; off: their hurt boxes alone, as before (KHY_SKIN_HITS=0 turns it off for every world, the A/B).
+- `bool skinHits() const`: True when skins are used.
+- `size_t skinLandedLastStep() const`: Last step: hurt boxes a strike touched whose skin it then reached (skinLandedLastStep), and touched boxes whose skin it never reached (skinMissedLastStep: hits the hurt boxes alone would have given in the air).
+- `size_t skinMissedLastStep() const`: Touched hurt boxes whose skin the strike never reached last step.
+- `void query(const glm::vec3& p, float radius, std::vector<CombatantId>& out) const`: Everyone alive within `radius` of `p` (for bots: who's near me).
+- `size_t testsLastStep() const`: Pair tests done last step (how well the grid is culling): one per fighter an attack was tested against.
+- `size_t capsuleTestsLastStep() const`: Capsule tests done last step (hurt boxes x strike volumes x sweep steps).
+- `size_t fightersCulledLastStep() const`: What the bounds turned away last step before any exact test: whole fighters (their bound vs the swing's) and single hurt boxes (vs one strike volume's sweep).
+- `size_t boxesCulledLastStep() const`: Single hurt boxes turned away the same way.
+- `struct Sweep`: The strikes swept last step, for a hitbox view.
+- `const std::vector<Sweep>& sweepsLastStep() const`: The attack sweeps checked in the last step.
+- `struct WallTouch`: The level, for attacks with AttackDesc::wallRecoil: where a strike volume moving `from` -> `to` this step first touches it (`when` 0..1). With Jolt: RigidWorld::sweepCapsule over the static bodies.
+- `void setWorldCheck(WorldCheck check)`: Sets the function that checks whether a wall is in the way.
+- `struct Recoil`: The swings that hit the level last step, in order.
+- `const std::vector<Recoil>& recoilsLastStep() const`: The recoils in the last step (a blocked weapon bounces).
+- `AttackDesc timeAttack(AttackDesc a, float activeFrom, float activeTo, float total)`: The attack timed to its animation: wind-up until `activeFrom`, active until `activeTo` (fractions 0..1 of a clip played over `total` seconds, e.g. khy::strikeTiming), recovery for the rest. Active lasts at least one 60 Hz step. Windows keep their place relative to the whole move.
+- `float distanceToCapsule(const glm::vec3& p, const glm::vec3& feet, float radius, float height, float* heightFraction = nullptr)`: Distance from a point to a vertical capsule (feet, radius, height), negative inside. Also gives the height fraction of the closest point.

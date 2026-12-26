@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>hook · Khymera manual</title><meta name="description" content="Run your functions when something happens (Think, Contact, Hit, ...); docs list every event."><link rel="canonical" href="https://khyretos.github.io/khymera-engine/reference/lua/hook.html">
+<meta property="og:site_name" content="Khymera Engine"><meta property="og:title" content="hook · Khymera manual"><meta property="og:description" content="Run your functions when something happens (Think, Contact, Hit, ...); docs list every event."><meta property="og:image" content="https://khyretos.github.io/khymera-engine/_static/og-image.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<link rel="alternate" type="text/markdown" href="hook.md" title="This page as Markdown">
+<link rel="icon" href="../../_static/favicon.ico" sizes="48x48"><link rel="icon" href="../../_static/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../../_static/apple-touch-icon.png"><meta name="theme-color" content="#0A0A0A">
+<link rel="stylesheet" href="../../_static/book.css">
+<script src="../../_static/theme.js"></script>
+</head><body class="kind-gen page-hook">
+<a class="skip" href="#content">Skip to the text</a>
+<div class="layout">
+<aside class="sidebar" id="sidebar" aria-label="The manual">
+<a class="brand" href="../../index.html"><img class="on-dark" src="../../_static/logo.png" alt=""><img class="on-light" src="../../_static/mark-light.svg" alt=""><span>Khymera Engine<small>Manual</small></span></a>
+<form class="search" action="../../search.html" role="search"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 10m-7 0a7 7 0 1 0 14 0a7 7 0 1 0 -14 0" /><path d="M21 21l-6 -6" /></svg><input name="q" type="search" autocomplete="off" placeholder="Search the manual" aria-label="Search the manual"><kbd>/</kbd><div class="results" hidden></div></form>
+<nav class="tree" data-up="../.." data-here="reference/lua/hook.html" aria-label="Chapters"><a href="../../contents.html">Contents</a></nav>
+</aside>
+<div class="main">
+<header class="topbar"><button type="button" class="menu" aria-label="Chapters" aria-controls="sidebar"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l16 0" /><path d="M4 12l16 0" /><path d="M4 18l16 0" /></svg></button><ol class="crumbs"><li><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l-2 0l9 -9l9 9l-2 0" /><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-7" /><path d="M9 21v-6a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v6" /></svg><span class="sr">Home</span></a></li><li><a href="../../parts/reference.html">Reference</a></li><li><a href="../lua-api.html">Lua API</a></li><li aria-current="page">hook</li></ol>
+<div class="tools"><a class="tool" href="hook.md" title="This page as plain Markdown (for AI tools)"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5m0 2a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2z" /><path d="M7 15v-6l2 2l2 -2v6" /><path d="M14 13l2 2l2 -2m-2 2v-6" /></svg><span>Markdown</span></a>
+<button type="button" class="tool theme" aria-label="Light or dark"><svg class="icon dark-only" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454z" /></svg><svg class="icon light-only" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 12m-4 0a4 4 0 1 0 8 0a4 4 0 1 0 -8 0" /><path d="M3 12h1m8 -9v1m8 8h1m-9 8v1m-6.4 -15.4l.7 .7m12.1 -.7l-.7 .7m0 11.4l.7 .7m-12.1 -.7l-.7 .7" /></svg></button></div></header>
+<div class="content-wrap"><main id="content"><article class="doc">
+<p class="kicker">Lua table · module ScriptVM</p>
+<h1 id="hook"><code>hook</code></h1>
+<p class="lead">Run your functions when something happens (Think, Contact, Hit, ...); docs list every event.</p>
+<h2 id="description">Description<a class="anchor" href="#description">#</a></h2>
+<p>Events, Garry&#x27;s Mod style. The engine runs events by name (the full list with their arguments is under Hooks); scripts add functions under an id of their own, and can run events of their own between scripts. A script&#x27;s hooks go away when the script is reloaded or unloaded.</p>
+<h2 id="functions">Functions<a class="anchor" href="#functions">#</a></h2>
+<div class="table-wrap"><table class="summary"><thead><tr><th>Returns</th><th>Function</th><th>What it does</th></tr></thead><tbody>
+<tr><td><code class="type">nothing</code></td><td><a href="#add"><code>hook.Add(event, name, fn)</code></a></td><td>Runs fn whenever event happens; the same event and id again replaces it.</td></tr>
+<tr><td><code class="type">table&lt;string, table&gt;</code></td><td><a href="#gettable"><code>hook.GetTable()</code></a></td><td>Every hook as {event = {id = fn, ...}, ...}; a copy, for looking only.</td></tr>
+<tr><td><code class="type">nothing</code></td><td><a href="#remove"><code>hook.Remove(event, name)</code></a></td><td>Takes the hook with this id off the event.</td></tr>
+<tr><td><code class="type">any</code></td><td><a href="#run"><code>hook.Run(event, ...)</code></a></td><td>Runs every function hooked to event; the first that returns a value stops the rest.</td></tr>
+</tbody></table></div>
+<h2 id="function-descriptions">Function descriptions<a class="anchor" href="#function-descriptions">#</a></h2>
+<section class="api-fn" id="add"><h3><code>hook.Add(event, name, fn)</code><a class="anchor" href="#add">#</a></h3><p class="api-meta"><span class="badge side">both</span></p>
+<p class="api-tip">Runs fn whenever event happens; the same event and id again replaces it.</p>
+<p>Adds fn to the event under the id name. Adding the same name to the same event again replaces the old function, so a reloaded script never doubles up. Hooks run in the order they were added.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>event</code></td><td><code>HookName</code>|<code>string</code></td><td></td><td>The event: &quot;Think&quot;, &quot;Contact&quot;, or your own name</td></tr><tr><td><code>name</code></td><td><code>any</code></td><td></td><td>An id for this hook, unique per event (usually a string like &quot;mygame.score&quot;)</td></tr><tr><td><code>fn</code></td><td><code>function</code></td><td></td><td>Called with the event&#x27;s arguments</td></tr></tbody></table></div>
+<p class="api-label">Errors</p><ul class="errors"><li>event is not a string</li><li>fn is not a function</li></ul>
+<div class="code" data-lang="lua"><div class="code-bar"><span>Example</span><button type="button" class="copy" aria-label="Copy the code"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></svg><span>Copy</span></button></div><pre><code class="language-lua"><a class="t-api" href="hook.html#add" title="Engine function: open its page">hook.Add</a>(<span class="t-s">"Contact"</span>, <span class="t-s">"crash.sound"</span>, <span class="t-k">function</span>(e)
+  <span class="t-k">if</span> e.speed &gt; <span class="t-n">3</span> <span class="t-k">then</span> <a class="t-api" href="audio.html#impact" title="Engine function: open its page">audio.impact</a>(e.pos, e.materialA, e.speed / <span class="t-n">10</span>) <span class="t-k">end</span>
+<span class="t-k">end</span>)</code></pre></div>
+<p class="api-label">Used in these recipes</p><div class="recipe-strip">
+<a class="recipe" href="../../cookbook/first-steps.html"><img loading="lazy" alt="" src="../../cookbook/media/pyramid.jpg"><span>Loops inside loops build a pyramid of crates, and G rebuilds it after you&#x27;ve knocked it down</span></a>
+<a class="recipe" href="../../cookbook/input.html"><img loading="lazy" alt="" src="../../cookbook/media/prompts.jpg"><span>Show the player which button to press, as a picture of that button on the device they are using right now: a key on the keyboard, A on an Xbox pad, Cross on a PlayStation pad, a tap on a touch screen</span></a>
+<a class="recipe" href="../../cookbook/input.html"><span>Your game&#x27;s own rows in the shared Settings menu</span></a>
+<a class="recipe" href="../../cookbook/input.html"><span>Your own controls</span></a>
+<a class="recipe" href="../../cookbook/input.html"><img loading="lazy" alt="" src="../../cookbook/media/toggle.jpg"><span>One key, two ways</span></a>
+<a class="recipe" href="../../cookbook/moving.html"><span>The patrol guard grown into a state machine</span></a>
+</div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptVM.cpp#L57">engine/src/ScriptVM.cpp:57</a></p>
+</section>
+<section class="api-fn" id="gettable"><h3><code>hook.GetTable() -&gt; hooks</code><a class="anchor" href="#gettable">#</a></h3><p class="api-meta"><span class="badge side">both</span></p>
+<p class="api-tip">Every hook as {event = {id = fn, ...}, ...}; a copy, for looking only.</p>
+<p>A new table of every event and the functions hooked to it by id. Changing it changes nothing.</p>
+
+<p class="api-label">Gives back</p><ul class="returns"><li><code>hooks</code> <code>table&lt;string, table&gt;</code>: {event = {id = fn}}</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptVM.cpp#L83">engine/src/ScriptVM.cpp:83</a></p>
+</section>
+<section class="api-fn" id="remove"><h3><code>hook.Remove(event, name)</code><a class="anchor" href="#remove">#</a></h3><p class="api-meta"><span class="badge side">both</span></p>
+<p class="api-tip">Takes the hook with this id off the event.</p>
+<p>Removes the function added under name from event. Nothing happens if there is none.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>event</code></td><td><code>HookName</code>|<code>string</code></td><td></td><td>The event</td></tr><tr><td><code>name</code></td><td><code>any</code></td><td></td><td>The id it was added with</td></tr></tbody></table></div>
+<p class="api-label">Used in these recipes</p><div class="recipe-strip">
+<a class="recipe" href="../../cookbook/systems.html"><span>A goal menu a child can drive with a gamepad alone</span></a>
+<a class="recipe" href="../../cookbook/systems.html"><img loading="lazy" alt="" src="../../cookbook/media/replay.jpg"><span>A run the game can prove</span></a>
+</div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptVM.cpp#L71">engine/src/ScriptVM.cpp:71</a></p>
+</section>
+<section class="api-fn" id="run"><h3><code>hook.Run(event, ...) -&gt; ...</code><a class="anchor" href="#run">#</a></h3><p class="api-meta"><span class="badge side">both</span></p>
+<p class="api-tip">Runs every function hooked to event; the first that returns a value stops the rest.</p>
+<p>Calls each hook of the event in turn with the arguments. As in Garry&#x27;s Mod, the first hook that returns something (not nil) stops the others, and up to three of its return values are the result. An error in one hook is reported and that hook returns nothing; the rest still run.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>event</code></td><td><code>HookName</code>|<code>string</code></td><td></td><td>The event to run</td></tr><tr><td><code>...</code></td><td><code>any</code></td><td></td><td>Arguments for the hooks</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>...</code> <code>any</code>: What the first hook that returned something returned, else nothing</li></ul>
+<div class="code" data-lang="lua"><div class="code-bar"><span>Example</span><button type="button" class="copy" aria-label="Copy the code"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></svg><span>Copy</span></button></div><pre><code class="language-lua"><span class="t-c">-- one script asks, another answers</span>
+<a class="t-api" href="hook.html#add" title="Engine function: open its page">hook.Add</a>(<span class="t-s">"CanOpen"</span>, <span class="t-s">"keys"</span>, <span class="t-k">function</span>(door) <span class="t-k">if</span> <span class="t-k">not</span> hasKey <span class="t-k">then</span> <span class="t-k">return</span> <span class="t-k">false</span> <span class="t-k">end</span> <span class="t-k">end</span>)
+<span class="t-k">if</span> <a class="t-api" href="hook.html#run" title="Engine function: open its page">hook.Run</a>(<span class="t-s">"CanOpen"</span>, door) ~= <span class="t-k">false</span> <span class="t-k">then</span> <a class="t-api" href="play.html#open" title="Engine function: open its page">play.open</a>(door) <span class="t-k">end</span></code></pre></div>
+<p class="api-label">Used in these recipes</p><div class="recipe-strip">
+<a class="recipe" href="../../cookbook/networking.html"><span>Every player&#x27;s side</span></a>
+<a class="recipe" href="../../cookbook/networking.html"><span>The scoreboard&#x27;s truth</span></a>
+</div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptVM.cpp#L95">engine/src/ScriptVM.cpp:95</a></p>
+</section>
+</article><nav class="pager" aria-label="Previous and next"><a class="prev" href="hearing.html"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l14 0" /><path d="M5 12l6 6" /><path d="M5 12l6 -6" /></svg><span><small>Previous</small>hearing</span></a><a class="next" href="house.html"><span><small>Next</small>house</span><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l14 0" /><path d="M13 18l6 -6" /><path d="M13 6l6 6" /></svg></a></nav><section class="backlinks"><h2>Pages that link here</h2><ul><li><a href="../../tutorials/02-break-things.html">2. Break things</a></li><li><a href="../../tutorials/03-pickups.html">3. Script a pickup</a></li><li><a href="../../tutorials/04-sound.html">4. Add sound</a></li><li><a href="../../manual/demo-anatomy.html">Anatomy of a demo</a></li><li><a href="../../ANIMATION_PLAYER.html">Animation player</a></li><li><a href="../../AUDIO.html">Audio</a></li><li><a href="../../skills/check-and-debug/SKILL.html">Check and debug</a></li><li><a href="../../COMMANDS.html">Commands and orders</a></li><li><a href="../../CREDIT_KHYMERA.html">Credit Khymera</a></li><li><a href="../../manual/howto/declare-a-function.html">Declare a function and hook an event</a></li><li><a href="../../SETTINGS_REFERENCE.html">Every setting, and what it does</a></li><li><a href="../../PROCESS.html">Game processes</a></li><li><a href="../../AI.html">Gameplay and AI</a></li><li><a href="../../SERVER_HOSTING.html">Hosting a server</a></li><li><a href="../../manual/lesson-0e-goal-and-score.html">Lesson 0e: add a goal and a score</a></li><li><a href="../../manual/lesson-0f-enemy-that-chases-you.html">Lesson 0f: an enemy that chases you</a></li></ul></section>
+<footer class="foot"><a href="https://kreative-kompas.com/"><img class="kk-sig on-light" src="../../_static/kk-signature-light.png" alt="A product of Kreative Kompas"><img class="kk-sig on-dark" src="../../_static/kk-signature-dark.png" alt="A product of Kreative Kompas"></a><p>Khymera Engine manual · built 2026-12-26 from <code>docs/</code> by <code>tools/docs_site/book.py</code> ·
+MIT licence · <a href="../../contents.html">Contents</a> · <a href="../../llms.txt">llms.txt</a></p></footer></main>
+<aside class="toc" aria-label="On this page"><p>On this page</p><ul><li class="l2"><a href="#description">Description</a></li><li class="l2"><a href="#functions">Functions</a></li><li class="l2"><a href="#function-descriptions">Function descriptions</a></li><li class="l3"><a href="#add">hook.Add</a></li><li class="l3"><a href="#gettable">hook.GetTable</a></li><li class="l3"><a href="#remove">hook.Remove</a></li><li class="l3"><a href="#run">hook.Run</a></li></ul></aside></div></div></div>
+<script src="../../nav.js"></script><script src="../../_static/book.js"></script>
+</body></html>

@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>carry · Khymera manual</title><meta name="description" content="What the hands hold in Kreative Destruction"><link rel="canonical" href="https://khyretos.github.io/khymera-engine/reference/lua/carry.html">
+<meta property="og:site_name" content="Khymera Engine"><meta property="og:title" content="carry · Khymera manual"><meta property="og:description" content="What the hands hold in Kreative Destruction"><meta property="og:image" content="https://khyretos.github.io/khymera-engine/_static/og-image.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<link rel="alternate" type="text/markdown" href="carry.md" title="This page as Markdown">
+<link rel="icon" href="../../_static/favicon.ico" sizes="48x48"><link rel="icon" href="../../_static/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../../_static/apple-touch-icon.png"><meta name="theme-color" content="#0A0A0A">
+<link rel="stylesheet" href="../../_static/book.css">
+<script src="../../_static/theme.js"></script>
+</head><body class="kind-gen page-carry">
+<a class="skip" href="#content">Skip to the text</a>
+<div class="layout">
+<aside class="sidebar" id="sidebar" aria-label="The manual">
+<a class="brand" href="../../index.html"><img class="on-dark" src="../../_static/logo.png" alt=""><img class="on-light" src="../../_static/mark-light.svg" alt=""><span>Khymera Engine<small>Manual</small></span></a>
+<form class="search" action="../../search.html" role="search"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 10m-7 0a7 7 0 1 0 14 0a7 7 0 1 0 -14 0" /><path d="M21 21l-6 -6" /></svg><input name="q" type="search" autocomplete="off" placeholder="Search the manual" aria-label="Search the manual"><kbd>/</kbd><div class="results" hidden></div></form>
+<nav class="tree" data-up="../.." data-here="reference/lua/carry.html" aria-label="Chapters"><a href="../../contents.html">Contents</a></nav>
+</aside>
+<div class="main">
+<header class="topbar"><button type="button" class="menu" aria-label="Chapters" aria-controls="sidebar"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l16 0" /><path d="M4 12l16 0" /><path d="M4 18l16 0" /></svg></button><ol class="crumbs"><li><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l-2 0l9 -9l9 9l-2 0" /><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-7" /><path d="M9 21v-6a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v6" /></svg><span class="sr">Home</span></a></li><li><a href="../../parts/reference.html">Reference</a></li><li><a href="../lua-api.html">Lua API</a></li><li aria-current="page">carry</li></ol>
+<div class="tools"><a class="tool" href="carry.md" title="This page as plain Markdown (for AI tools)"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5m0 2a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2z" /><path d="M7 15v-6l2 2l2 -2v6" /><path d="M14 13l2 2l2 -2m-2 2v-6" /></svg><span>Markdown</span></a>
+<button type="button" class="tool theme" aria-label="Light or dark"><svg class="icon dark-only" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454z" /></svg><svg class="icon light-only" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 12m-4 0a4 4 0 1 0 8 0a4 4 0 1 0 -8 0" /><path d="M3 12h1m8 -9v1m8 8h1m-9 8v1m-6.4 -15.4l.7 .7m12.1 -.7l-.7 .7m0 11.4l.7 .7m-12.1 -.7l-.7 .7" /></svg></button></div></header>
+<div class="content-wrap"><main id="content"><article class="doc">
+<p class="kicker">Lua table · module </p>
+<h1 id="carry"><code>carry</code></h1>
+<p class="lead">What the hands hold in Kreative Destruction</p>
+<h2 id="description">Description<a class="anchor" href="#description">#</a></h2>
+<p>Pick up, carry, throw and weigh the loose pieces broken things leave behind. A game table of the Kreative Destruction game, not the engine.</p>
+<h2 id="functions">Functions<a class="anchor" href="#functions">#</a></h2>
+<div class="table-wrap"><table class="summary"><thead><tr><th>Returns</th><th>Function</th><th>What it does</th></tr></thead><tbody>
+<tr><td><code class="type">table, Vec</code></td><td><a href="#aim"><code>carry.aim(from, dir, max?)</code></a></td><td>The loose piece the ray from <code>from</code> along <code>dir</code> hits within max metres, or nil.</td></tr>
+<tr><td><code class="type">nothing</code></td><td><a href="#drop"><code>carry.drop()</code></a></td><td>Lets go of the held piece where it is.</td></tr>
+<tr><td><code class="type">string, integer, boolean</code></td><td><a href="#grip"><code>carry.grip(kind?, side?)</code></a></td><td>How the piece is held (auto, front, top, under, back, next) and on which side.</td></tr>
+<tr><td><code class="type">integer</code></td><td><a href="#hands"><code>carry.hands(n?)</code></a></td><td>Hold the piece in one hand at the side (1) or both arms in front (2); returns which.</td></tr>
+<tr><td><code class="type">table</code></td><td><a href="#held"><code>carry.held()</code></a></td><td>The piece in the hands, or nil.</td></tr>
+<tr><td><code class="type">table</code></td><td><a href="#inside"><code>carry.inside(min, max)</code></a></td><td>The loose pieces whose centre is inside a box.</td></tr>
+<tr><td><code class="type">nothing</code></td><td><a href="#lift"><code>carry.lift(m)</code></a></td><td>Raises the held piece above the chest by m metres, 0 to 1 (0 puts it back).</td></tr>
+<tr><td><code class="type">string</code></td><td><a href="#materialat"><code>carry.materialAt(body, point)</code></a></td><td>The material of the breakable piece nearest a point in a body (standing parts too).</td></tr>
+<tr><td><code class="type">string</code></td><td><a href="#materialof"><code>carry.materialOf(body)</code></a></td><td>The material of a loose piece, or nil.</td></tr>
+<tr><td><code class="type">boolean</code></td><td><a href="#pickup"><code>carry.pickUp(body)</code></a></td><td>Picks up a loose piece; it wakes up if it was lying still.</td></tr>
+<tr><td><code class="type">table</code></td><td><a href="#piece"><code>carry.piece(body)</code></a></td><td>A loose piece described as carry.held does, without picking it up.</td></tr>
+<tr><td><code class="type">boolean</code></td><td><a href="#place"><code>carry.place(pos)</code></a></td><td>Lets go of the held piece with its middle put straight at a spot, still.</td></tr>
+<tr><td><code class="type">boolean</code></td><td><a href="#pull"><code>carry.pull(body, velocity)</code></a></td><td>Sets the velocity of a loose piece (the vacuum drawing it in).</td></tr>
+<tr><td><code class="type">number, string</code></td><td><a href="#take"><code>carry.take(body)</code></a></td><td>Removes a loose piece from the world and gives its mass and material.</td></tr>
+<tr><td><code class="type">nothing</code></td><td><a href="#throw"><code>carry.throw(speed?, velocity?)</code></a></td><td>Lets go of the held piece, thrown along the player&#x27;s facing and a little up.</td></tr>
+<tr><td><code class="type">table</code></td><td><a href="#tune"><code>carry.tune(opts?)</code></a></td><td>Sets how a carried piece is held (fields left out stay) and returns the current values.</td></tr>
+<tr><td><code class="type">boolean</code></td><td><a href="#turn"><code>carry.turn(along?)</code></a></td><td>Turns the carried piece end first or back across the body; returns which way it is now.</td></tr>
+</tbody></table></div>
+<h2 id="function-descriptions">Function descriptions<a class="anchor" href="#function-descriptions">#</a></h2>
+<section class="api-fn" id="aim"><h3><code>carry.aim(from, dir, max?) -&gt; piece, point</code><a class="anchor" href="#aim">#</a></h3><p class="api-meta"><span class="badge side">client</span> <span class="badge warn">experimental</span></p>
+<p class="api-tip">The loose piece the ray from <code>from</code> along <code>dir</code> hits within max metres, or nil.</p>
+<p>Casts a ray (broken pieces included) and describes the loose piece it hits, for a pick-up prompt. The piece you hold is ignored.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>from</code></td><td><a href="../lua-types.html#vec"><code>Vec</code></a></td><td></td><td>Where the ray starts (the eye)</td></tr><tr><td><code>dir</code></td><td><a href="../lua-types.html#vec"><code>Vec</code></a></td><td></td><td>Direction; need not be normalised</td></tr><tr><td><code>max</code> <span class="badge">optional</span></td><td><code>number</code></td><td><code>3</code></td><td>Metres</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>piece</code> <code>table</code>: A piece: {body, object, mass (kg, as the physics has it: at least 0.1), solid (kg its stuff weighs), material, size (Vec, m, the world box round it), sides (Vec, m, its own sides however it lies), pos (Vec, centre of mass)}; nil when nothing pickable is hit</li><li><code>point</code> <a href="../lua-types.html#vec"><code>Vec</code></a>: Where the ray met the piece (world, m)</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/games/kreative_destruction/src/CarryModule.cpp#L900">games/kreative_destruction/src/CarryModule.cpp:900</a></p>
+</section>
+<section class="api-fn" id="drop"><h3><code>carry.drop()</code><a class="anchor" href="#drop">#</a></h3><p class="api-meta"><span class="badge side">client</span> <span class="badge warn">experimental</span></p>
+<p class="api-tip">Lets go of the held piece where it is.</p>
+<p>The held piece stays dynamic and falls. Does nothing when nothing is held.</p>
+
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/games/kreative_destruction/src/CarryModule.cpp#L1087">games/kreative_destruction/src/CarryModule.cpp:1087</a></p>
+</section>
+<section class="api-fn" id="grip"><h3><code>carry.grip(kind?, side?) -&gt; kind, side, auto</code><a class="anchor" href="#grip">#</a></h3><p class="api-meta"><span class="badge side">client</span> <span class="badge warn">experimental</span></p>
+<p class="api-tip">How the piece is held (auto, front, top, under, back, next) and on which side.</p>
+<p>Kees 2026-12-01: &quot;4 grip types, front, top, underhand, back ... and if a player doesn&#x27;t like the grip they change it&quot;. front: in both arms in front (a flat piece too wide for its sides lies flush on level forearms and palms); top: over the head on the raised palms; under: on edge under the right arm along the body (side -1: the left arm); back: bent forward, on the upper back. auto: the body tries each as it stands and keeps the one that clips least (the shared PlayerBody&#x27;s chooseCarryGrip, logged as &quot;carry grip: front .. mm, top .. mm, ...&quot;); next: the one after the grip now. side -1 / 1 moves a top or back piece along its length (carry.tune gripSide). The hands take it again when it changes. Resets to auto, side 0 when nothing is carried. KD&#x27;s carry.lua binds X, B, Y, LB and RB to change it.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>kind</code> <span class="badge">optional</span></td><td><code>string</code></td><td></td><td>auto, front, top, under, back or next; nil only asks</td></tr><tr><td><code>side</code> <span class="badge">optional</span></td><td><code>integer</code></td><td></td><td>-1 left, 0 the middle, 1 right (kept when left out)</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>kind</code> <code>string</code>: the grip now (on auto, the one the body chose)</li><li><code>side</code> <code>integer</code>: its side now</li><li><code>auto</code> <code>boolean</code>: true when the body chose it</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/games/kreative_destruction/src/CarryModule.cpp#L1052">games/kreative_destruction/src/CarryModule.cpp:1052</a></p>
+</section>
+<section class="api-fn" id="hands"><h3><code>carry.hands(n?) -&gt; n</code><a class="anchor" href="#hands">#</a></h3><p class="api-meta"><span class="badge side">client</span> <span class="badge warn">experimental</span></p>
+<p class="api-tip">Hold the piece in one hand at the side (1) or both arms in front (2); returns which.</p>
+<p>Kees 2026-11-30: &quot;one slot if it is under about 20 kg and hand-sized, or long but light; two for bigger or heavier pieces&quot;. In one hand the piece stands on edge beside the right leg, the palm on its top edge like a briefcase&#x27;s handle; the left arm swings free. KD&#x27;s carry.lua chooses as it picks a piece up (B.carry.grab). The hands take it again when it changes. Resets to 2 when nothing is carried.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>n</code> <span class="badge">optional</span></td><td><code>integer</code></td><td></td><td>1 or 2</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>n</code> <code>integer</code>: the hands it is carried in now</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/games/kreative_destruction/src/CarryModule.cpp#L1076">games/kreative_destruction/src/CarryModule.cpp:1076</a></p>
+</section>
+<section class="api-fn" id="held"><h3><code>carry.held() -&gt; piece</code><a class="anchor" href="#held">#</a></h3><p class="api-meta"><span class="badge side">client</span> <span class="badge warn">experimental</span></p>
+<p class="api-tip">The piece in the hands, or nil.</p>
+<p>Describes the piece picked up with carry.pickUp, or gives nothing when the hands are empty.</p>
+
+<p class="api-label">Gives back</p><ul class="returns"><li><code>piece</code> <code>table</code>: A piece: {body, object, mass (kg, as the physics has it: at least 0.1), solid (kg its stuff weighs), material, size (Vec, m, the world box round it), sides (Vec, m, its own sides however it lies), pos (Vec, centre of mass)}; nil when empty</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/games/kreative_destruction/src/CarryModule.cpp#L972">games/kreative_destruction/src/CarryModule.cpp:972</a></p>
+</section>
+<section class="api-fn" id="inside"><h3><code>carry.inside(min, max) -&gt; pieces</code><a class="anchor" href="#inside">#</a></h3><p class="api-meta"><span class="badge side">client</span> <span class="badge warn">experimental</span></p>
+<p class="api-tip">The loose pieces whose centre is inside a box.</p>
+<p>Lists the loose pieces (not the held one) whose centre of mass lies between min and max. Use it for goal zones and scoring.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>min</code></td><td><a href="../lua-types.html#vec"><code>Vec</code></a></td><td></td><td>Low corner of the box</td></tr><tr><td><code>max</code></td><td><a href="../lua-types.html#vec"><code>Vec</code></a></td><td></td><td>High corner of the box</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>pieces</code> <code>table</code>: A list of pieces, each piece: {body, object, mass (kg, as the physics has it: at least 0.1), solid (kg its stuff weighs), material, size (Vec, m, the world box round it), sides (Vec, m, its own sides however it lies), pos (Vec, centre of mass)}</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/games/kreative_destruction/src/CarryModule.cpp#L1129">games/kreative_destruction/src/CarryModule.cpp:1129</a></p>
+</section>
+<section class="api-fn" id="lift"><h3><code>carry.lift(m)</code><a class="anchor" href="#lift">#</a></h3><p class="api-meta"><span class="badge side">client</span> <span class="badge warn">experimental</span></p>
+<p class="api-tip">Raises the held piece above the chest by m metres, 0 to 1 (0 puts it back).</p>
+<p>The piece is held at the chest (about 1.15 m); a skip or a cart with a high side needs it higher to get over the rim (Kreative Destruction&#x27;s skip.lua lifts it 0.6 m while the player is within 1.5 m of the skip). It stays until the next call.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>m</code></td><td><code>number</code></td><td></td><td>Metres above the usual carry height, kept between 0 and 1</td></tr></tbody></table></div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/games/kreative_destruction/src/CarryModule.cpp#L980">games/kreative_destruction/src/CarryModule.cpp:980</a></p>
+</section>
+<section class="api-fn" id="materialat"><h3><code>carry.materialAt(body, point) -&gt; material</code><a class="anchor" href="#materialat">#</a></h3><p class="api-meta"><span class="badge side">client</span> <span class="badge warn">experimental</span></p>
+<p class="api-tip">The material of the breakable piece nearest a point in a body (standing parts too).</p>
+<p>What a hammer hit: finds the chunk of the body&#x27;s breakable closest to point and gives its material name. Gives nothing when the body is not part of a breakable.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>body</code></td><td><code>integer</code></td><td></td><td>A physics body id</td></tr><tr><td><code>point</code></td><td><a href="../lua-types.html#vec"><code>Vec</code></a></td><td></td><td>Where it was hit</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>material</code> <code>string</code>: The material name (stone, wood, glass ...); nil when not a breakable</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/games/kreative_destruction/src/CarryModule.cpp#L1176">games/kreative_destruction/src/CarryModule.cpp:1176</a></p>
+</section>
+<section class="api-fn" id="materialof"><h3><code>carry.materialOf(body) -&gt; material</code><a class="anchor" href="#materialof">#</a></h3><p class="api-meta"><span class="badge side">client</span> <span class="badge warn">experimental</span></p>
+<p class="api-tip">The material of a loose piece, or nil.</p>
+<p>Gives the material name of a loose piece&#x27;s body. Gives nothing when the body is not a loose piece.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>body</code></td><td><code>integer</code></td><td></td><td>A physics body id</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>material</code> <code>string</code>: The material name; nil when not a loose piece</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/games/kreative_destruction/src/CarryModule.cpp#L1198">games/kreative_destruction/src/CarryModule.cpp:1198</a></p>
+</section>
+<section class="api-fn" id="pickup"><h3><code>carry.pickUp(body) -&gt; ok</code><a class="anchor" href="#pickup">#</a></h3><p class="api-meta"><span class="badge side">client</span> <span class="badge warn">experimental</span></p>
+<p class="api-tip">Picks up a loose piece; it wakes up if it was lying still.</p>
+<p>Holds the piece (one at a time). A piece lying still moves again. Returns false when the body is not a loose piece.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>body</code></td><td><code>integer</code></td><td></td><td>A physics body id (carry.aim gives it)</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>ok</code> <code>boolean</code>: true when it was picked up</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/games/kreative_destruction/src/CarryModule.cpp#L921">games/kreative_destruction/src/CarryModule.cpp:921</a></p>
+</section>
+<section class="api-fn" id="piece"><h3><code>carry.piece(body) -&gt; piece</code><a class="anchor" href="#piece">#</a></h3><p class="api-meta"><span class="badge side">client</span> <span class="badge warn">experimental</span></p>
+<p class="api-tip">A loose piece described as carry.held does, without picking it up.</p>
+<p>The same table carry.held gives, for any loose piece&#x27;s body: where it lies, its size and mass, so a script can walk the player up to it before carry.pickUp (KD carry.lua: up to its side, then bend down to it).</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>body</code></td><td><a href="../lua-types.html#handle"><code>Handle</code></a></td><td></td><td>The piece&#x27;s body (a hit&#x27;s body, breakable.release&#x27;s bodies)</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>piece</code> <code>table</code>: A piece: {body, object, mass (kg, as the physics has it: at least 0.1), solid (kg its stuff weighs), material, size (Vec, m, the world box round it), sides (Vec, m, its own sides however it lies), pos (Vec, centre of mass)}; nil when it is not a loose piece</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/games/kreative_destruction/src/CarryModule.cpp#L914">games/kreative_destruction/src/CarryModule.cpp:914</a></p>
+</section>
+<section class="api-fn" id="place"><h3><code>carry.place(pos) -&gt; ok</code><a class="anchor" href="#place">#</a></h3><p class="api-meta"><span class="badge side">client</span> <span class="badge warn">experimental</span></p>
+<p class="api-tip">Lets go of the held piece with its middle put straight at a spot, still.</p>
+<p>Kees 2026-12-01 (place: &quot;a green transparent example of where the piece will be placed&quot;). The piece keeps the way it is held and falls and settles from there; KD&#x27;s carry.lua puts the spot half the piece&#x27;s height over what is under where you look. False when nothing is held.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>pos</code></td><td><a href="../lua-types.html#vec"><code>Vec</code></a></td><td></td><td>where its middle (centre of mass) goes</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>ok</code> <code>boolean</code>: true when it was put there</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/games/kreative_destruction/src/CarryModule.cpp#L1094">games/kreative_destruction/src/CarryModule.cpp:1094</a></p>
+</section>
+<section class="api-fn" id="pull"><h3><code>carry.pull(body, velocity) -&gt; ok</code><a class="anchor" href="#pull">#</a></h3><p class="api-meta"><span class="badge side">client</span> <span class="badge warn">experimental</span></p>
+<p class="api-tip">Sets the velocity of a loose piece (the vacuum drawing it in).</p>
+<p>False for anything that is not a loose breakable piece, or the piece in the hands.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>body</code></td><td><code>integer</code></td><td></td><td>the piece</td></tr><tr><td><code>velocity</code></td><td><a href="../lua-types.html#vec"><code>Vec</code></a></td><td></td><td>m/s</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>ok</code> <code>boolean</code>: it was set</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/games/kreative_destruction/src/CarryModule.cpp#L1149">games/kreative_destruction/src/CarryModule.cpp:1149</a></p>
+</section>
+<section class="api-fn" id="take"><h3><code>carry.take(body) -&gt; mass, material</code><a class="anchor" href="#take">#</a></h3><p class="api-meta"><span class="badge side">client</span> <span class="badge warn">experimental</span></p>
+<p class="api-tip">Removes a loose piece from the world and gives its mass and material.</p>
+<p>Takes the piece out of its breakable (a pick-up that keeps the wood or stone in your pocket). Drops it from your hands first when held. Gives nothing when the body is not a loose piece.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>body</code></td><td><code>integer</code></td><td></td><td>A physics body id</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>mass</code> <code>number</code>: Mass in kg</li><li><code>material</code> <code>string</code>: The material name</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/games/kreative_destruction/src/CarryModule.cpp#L1159">games/kreative_destruction/src/CarryModule.cpp:1159</a></p>
+</section>
+<section class="api-fn" id="throw"><h3><code>carry.throw(speed?, velocity?)</code><a class="anchor" href="#throw">#</a></h3><p class="api-meta"><span class="badge side">client</span> <span class="badge warn">experimental</span></p>
+<p class="api-tip">Lets go of the held piece, thrown along the player&#x27;s facing and a little up.</p>
+<p>Sets the piece&#x27;s velocity to speed m/s along the way the player faces, tilted up a little, then lets go. With <code>velocity</code> the piece flies exactly that (at most 25 m/s): carry.lua&#x27;s planned arc, steered into the skip by its assist. Does nothing when nothing is held.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>speed</code> <span class="badge">optional</span></td><td><code>number</code></td><td><code>6</code></td><td>m/s</td></tr><tr><td><code>velocity</code> <span class="badge">optional</span></td><td><a href="../lua-types.html#vec"><code>Vec</code></a></td><td></td><td>m/s, the exact throw (overrides speed)</td></tr></tbody></table></div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/games/kreative_destruction/src/CarryModule.cpp#L1110">games/kreative_destruction/src/CarryModule.cpp:1110</a></p>
+</section>
+<section class="api-fn" id="tune"><h3><code>carry.tune(opts?) -&gt; values</code><a class="anchor" href="#tune">#</a></h3><p class="api-meta"><span class="badge side">client</span> <span class="badge warn">experimental</span></p>
+<p class="api-tip">Sets how a carried piece is held (fields left out stay) and returns the current values.</p>
+<p>The hold (Kees 2026-11-30: &quot;keep it static in front, like the sledgehammer&quot;): ahead (m in front of the chest), chestUp (m over the feet), chestFollow (0..1, how much of the chest&#x27;s bob it goes with), underUp (m: a flat piece held from under sits this much higher, the forearms below it), guard (N·s: a held piece&#x27;s bumps lighter than this break neither it nor what it hits; a hard hit still splits it and the hands keep the biggest part), oneSide / oneHandY / oneAhead (m: where a piece in one hand hangs), holdStiff (1/s, how fast it settles on its place; higher = stiffer), turnRate (1/s, how fast it turns with you) and caughtAt (m pushed off the hands before it drops). KD sets them from B.carry.hold in 00_balance.lua.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>opts</code> <span class="badge">optional</span></td><td><code>table</code></td><td></td><td>{ahead, chestUp, chestFollow, guard, underUp, oneSide, oneHandY, oneAhead, holdStiff, turnRate, caughtAt}</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>values</code> <code>table</code>: the values now in use</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/games/kreative_destruction/src/CarryModule.cpp#L986">games/kreative_destruction/src/CarryModule.cpp:986</a></p>
+</section>
+<section class="api-fn" id="turn"><h3><code>carry.turn(along?) -&gt; along</code><a class="anchor" href="#turn">#</a></h3><p class="api-meta"><span class="badge side">client</span> <span class="badge warn">experimental</span></p>
+<p class="api-tip">Turns the carried piece end first or back across the body; returns which way it is now.</p>
+<p>Kees 2026-11-30: &quot;big planks should be thrown in a specific way, a little puzzling and skill involved&quot;: a long plank carried end first flies end first, into a skip it would not fit across. Without an argument it turns to the other way; the hands take it again where it is. KD binds it to R (carry.turn).</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>along</code> <span class="badge">optional</span></td><td><code>boolean</code></td><td></td><td>true = end first along the facing, false = across the body</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>along</code> <code>boolean</code>: the way it is carried now</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/games/kreative_destruction/src/CarryModule.cpp#L1038">games/kreative_destruction/src/CarryModule.cpp:1038</a></p>
+</section>
+</article><nav class="pager" aria-label="Previous and next"><a class="prev" href="camera.html"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l14 0" /><path d="M5 12l6 6" /><path d="M5 12l6 -6" /></svg><span><small>Previous</small>camera</span></a><a class="next" href="cart.html"><span><small>Next</small>cart</span><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l14 0" /><path d="M13 18l6 -6" /><path d="M13 6l6 6" /></svg></a></nav>
+<footer class="foot"><a href="https://kreative-kompas.com/"><img class="kk-sig on-light" src="../../_static/kk-signature-light.png" alt="A product of Kreative Kompas"><img class="kk-sig on-dark" src="../../_static/kk-signature-dark.png" alt="A product of Kreative Kompas"></a><p>Khymera Engine manual · built 2026-12-26 from <code>docs/</code> by <code>tools/docs_site/book.py</code> ·
+MIT licence · <a href="../../contents.html">Contents</a> · <a href="../../llms.txt">llms.txt</a></p></footer></main>
+<aside class="toc" aria-label="On this page"><p>On this page</p><ul><li class="l2"><a href="#description">Description</a></li><li class="l2"><a href="#functions">Functions</a></li><li class="l2"><a href="#function-descriptions">Function descriptions</a></li><li class="l3"><a href="#aim">carry.aim</a></li><li class="l3"><a href="#drop">carry.drop</a></li><li class="l3"><a href="#grip">carry.grip</a></li><li class="l3"><a href="#hands">carry.hands</a></li><li class="l3"><a href="#held">carry.held</a></li><li class="l3"><a href="#inside">carry.inside</a></li><li class="l3"><a href="#lift">carry.lift</a></li><li class="l3"><a href="#materialat">carry.materialAt</a></li><li class="l3"><a href="#materialof">carry.materialOf</a></li><li class="l3"><a href="#pickup">carry.pickUp</a></li><li class="l3"><a href="#piece">carry.piece</a></li><li class="l3"><a href="#place">carry.place</a></li><li class="l3"><a href="#pull">carry.pull</a></li><li class="l3"><a href="#take">carry.take</a></li><li class="l3"><a href="#throw">carry.throw</a></li><li class="l3"><a href="#tune">carry.tune</a></li><li class="l3"><a href="#turn">carry.turn</a></li></ul></aside></div></div></div>
+<script src="../../nav.js"></script><script src="../../_static/book.js"></script>
+</body></html>

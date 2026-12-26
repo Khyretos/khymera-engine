@@ -1,0 +1,114 @@
+# Lua API
+
+- [accessibility](lua/accessibility.md): What the player turned on in Accessibility settings, for the game to respect.
+- [ai](lua/ai.md): Creature minds - senses, needs, moods and actions; orders; learning from examples.
+- [anim](lua/anim.md): Animation played from code - clips with fades, layers, mixers (blend spaces) and events.
+- [asset](lua/asset.md): The project's assets by UUID - find one by its id, ask a path for its id, list them.
+- [audio](lua/audio.md): Sounds - play files in 3D or flat, music, mixing buses, ducking and reverb.
+- [blockout](lua/blockout.md): Blockout levels - read a level file, list what is wrong with it, bake it to a mesh, import a TrenchBroom .map.
+- [breakable](lua/breakable.md): Objects that really break - stone, glass, wood, ice and iron boxes and balls.
+- [bt](lua/bt.md): Behaviour trees - sequences, selectors, decorators and leaves that tick once a frame.
+- [bullet](lua/bullet.md): Bullets that go through what they hit by what it is made of.
+- [button](lua/button.md): Buttons in the world - walk up to one and press E (Y on a controller) to start or stop something.
+- [callout](lua/callout.md): The pickup callout - a dot on a thing, a line to a label beside the crosshair with its name, condition and key.
+- [camera](lua/camera.md): What the player sees - read the view, run cutscene paths, hold shots, shake.
+- [carry](lua/carry.md): What the hands hold in Kreative Destruction
+- [cart](lua/cart.md): Carts you push in Kreative Destruction (the wheelbarrow)
+- [cb](lua/cb.md): Chaos Buddies match data and restart
+- [cblobby](lua/cblobby.md): The Chaos Buddies lobby's players and its walk-out
+- [cbnet](lua/cbnet.md): Online play of Chaos Buddies
+- [cbplayers](lua/cbplayers.md): Chaos Buddies' players on this screen: teams and cameras
+- [character](lua/character.md): A walking character a script steers - the capsule players use, over the level's bodies and a loaded scene.
+- [charge](lua/charge.md): A hold-to-charge strike - the wind-up, the sweet spot, and a force and reach that grow with the charge.
+- [city](lua/city.md): Worlds demo town dressing
+- [clock](lua/clock.md): Day and night - time passes, the sun and moon move, the light follows.
+- [codeedit](lua/codeedit.md): The in-game code editor - open a script of the running game and edit it.
+- [combat](lua/combat.md): Melee fighters - weapons with combo tables, directional swings and guards, feints, parries, builds.
+- [console](lua/console.md): The developer console (Shift+` in developer builds) - your game's own cheat and test commands.
+- [controls](lua/controls.md): A Lua demo's buttons on the shared controls bar, and its presses.
+- [coop](lua/coop.md): The second player of the dungeon demo
+- [crowd](lua/crowd.md): Crowds on the navmesh - up to 1,024 agents that walk, steer and keep out of each other's way.
+- [data](lua/data.md): Game data - a game's tools, vehicles, prices and other content in data/<name>.json, read as tables and kept up to date.
+- [decal](lua/decal.md): Marks laid onto surfaces - scorches, splats, cracks, holes, puddles, footprints.
+- [dep](lua/dep.md): Dependency graphs - can a game be finished? Soft locks, keys behind their doors, acts and diamonds.
+- [door](lua/door.md): Doors you open on purpose - hold, push or pull with the stick; locked, rusty and barred doors.
+- [dormancy](lua/dormancy.md): Buildings that stay one static mesh until a player is near or something hits them.
+- [editor](lua/editor.md): Drive the live editor from a script - place, relight, tweak the mood, undo, save.
+- [face](lua/face.md): Faces - expressions, lip sync from text or a voice's loudness, and blinking.
+- [fastener](lua/fastener.md): Nails, screws, bolts, straps and glue that hold breakable pieces and give.
+- [felling](lua/felling.md): Trees cut where an axe hits them, that fall on the wood left, as the same model.
+- [fsm](lua/fsm.md): State machines - flat, nested, pushdown, parallel and history states, from Lua or data.
+- [fx](lua/fx.md): Particle effects by name - sparks, smoke, rain, dust; one-shots or running ones.
+- [gen](lua/gen.md): World generators - one call makes a dungeon, a WFC level or (in the crowd demo's tools) a town.
+- [graph](lua/graph.md): Node graph tracing
+- [hearing](lua/hearing.md): Noise that travels only through open ways - who hears a sound, how loud, and how alert they get.
+- [hook](lua/hook.md): Run your functions when something happens (Think, Contact, Hit, ...); docs list every event.
+- [house](lua/house.md): Generates livable Dutch houses (row of rijtjeshuizen, twee-onder-een-kap, villa) as layered pieces
+- [impact](lua/impact.md): How a hit feels - shake by force, hit-stop, speed lines, a flash, particles and a sound from one call.
+- [input](lua/input.md): Player input - named actions, button prompts, touch gestures and rumble.
+- [interact](lua/interact.md): What a thing is for and where a body meets it - tags, grab points, sit areas, use zones.
+- [khy](lua/khy.md): The basics every script has - logging, the game clock and run switches.
+- [kidsmenu](lua/kidsmenu.md): The kids' goal menu - pick a goal with a gamepad, get a game process.
+- [light](lua/light.md): Lamps a script places - point and spot lights, with or without shadows.
+- [loc](lua/loc.md): Translations - the player's language, plurals, numbers and right-to-left text.
+- [materials](lua/materials.md): The shared materials (stone, brick, wood, steel ...) that structures, breakables and sounds read.
+- [matgraph](lua/matgraph.md): Material graphs - a surface's look from nodes, baked to texture maps any model can wear.
+- [mist](lua/mist.md): Low mist on the ground that parts round whatever moves through it.
+- [models](lua/models.md): 3D models - load one, place copies of it, move, tint and animate them.
+- [mood](lua/mood.md): Sky, sun, fog, colour look and ambience in one go, by name (docs/MOODS.md).
+- [music](lua/music.md): Music that follows the game - segments, layers by intensity, beat-timed changes, stingers.
+- [nav](lua/nav.md): Pathfinding - a navmesh from the level, paths, area costs, links and moving obstacles.
+- [net](lua/net.md): Multiplayer - messages, calls the server answers, synced tables, groups (rooms).
+- [online](lua/online.md): Online play of the dungeon demo
+- [order](lua/order.md): Orders for units and companions - move, follow, attack, fetch, sit, with formations.
+- [physics](lua/physics.md): Rigid bodies a script makes - boxes, balls, capsules, wedges and hulls that fall, bounce and join.
+- [play](lua/play.md): Play-to-make blocks - spawn people, props and doors, knock over, push, score.
+- [player](lua/player.md): The player character
+- [players](lua/players.md): The players on one screen (split screen)
+- [portal](lua/portal.md): Light portals - windows that let the sky's light into a room (ENG-F17).
+- [prefab](lua/prefab.md): Prefabs - a model with its own lights, effects, sounds and named points, placed as one.
+- [probes](lua/probes.md): Light probes - bake, keep live, save and load the bounce light of a level (ENG-F15).
+- [process](lua/process.md): Game process diagrams - the story of a game as tokens on a checked diagram.
+- [profile](lua/profile.md): Profiling - frame times, the slowest modules and GPU passes, allocations, trace captures.
+- [ragdoll](lua/ragdoll.md): Powered ragdolls - hits land on the struck part, the balance decides, limp bodies keep muscle tone, fallen ones get up.
+- [rays](lua/rays.md): Ray-traced sun and moon shadows - switch modes and read their cost.
+- [replay](lua/replay.md): Record, save and check replays of a run; claim a result to verify (ENG-F54).
+- [rooms](lua/rooms.md): Fits furniture and other pieces into rooms by their boxes, never into a wall
+- [rulebook](lua/rulebook.md): Rule books for generated places - a start, an end, a traced way, staged keys, bombs with a fallback.
+- [rules](lua/rules.md): Game rules - facts and the rules they must keep (flying needs fuel), checked anywhere.
+- [saves](lua/saves.md): Save slots for a "Load game" menu, with versions and migrations (docs/SAVING.md).
+- [scene](lua/scene.md): Load and unload scene files (placed models and bodies), at once or in the background.
+- [server](lua/server.md): Dedicated server scripts only - the server's name, messages, kicks and leaderboards.
+- [settings](lua/settings.md): Every player setting by key, and your game's own rows in the shared Settings menu.
+- [shading](lua/shading.md): Variable-rate shading - shade less where the eye doesn't look (ENG-F06).
+- [shapes](lua/shapes.md): A few simple parts that stand in for a model - boxes, cylinders, tapered pieces.
+- [sight](lua/sight.md): Line-of-sight reveal - foes your character can't see fade out, even through see-through walls.
+- [sign](lua/sign.md): Signs in the world - a title and a line of text hanging at a point, facing the camera.
+- [sky](lua/sky.md): The living sky's knobs - stars, meteors, cloud motion, light, shadows and volume.
+- [slots](lua/slots.md): Places on a character's body where things are worn or carried.
+- [spline](lua/spline.md): Smooth curves through points, and the paths the editor drew in the scene.
+- [store](lua/store.md): Keep values between sessions - high scores, unlocks, what a player built.
+- [subtitles](lua/subtitles.md): Captions for speech, sounds and notes, translated and shown the player's way.
+- [surf](lua/surf.md): A surf spot's breaking waves - sets, peel, whitewater - the same for every player.
+- [teams](lua/teams.md): A game's teams and team colours, from data/teams.json; the lobby's picks on top.
+- [terrain](lua/terrain.md): Terrain - hills from noise or a picture, sculpting, painting, erosion, scatter, grass.
+- [thing](lua/thing.md): Things made of parts - add and remove a model, light, trigger area, body or your own state while the game runs, and find things by their parts.
+- [timeline](lua/timeline.md): Cutscenes and sequences - keyframe tracks, events, markers, clips on a clock.
+- [timer](lua/timer.md): Run a function later, once or again and again, on the game clock.
+- [tune](lua/tune.md): Game settings - tick boxes, sliders and text the editor shows for the game (weapons, jump, speed, a tool's model), kept in tuning.json.
+- [twod](lua/twod.md): 2D games - tilemaps, sprites, Tiled/LDtk/Aseprite, platformer and rigid physics, lights.
+- [ui](lua/ui.md): Script menus and HUDs - RML documents, text, classes, clicks, drag and drop, animation.
+- [Vec](lua/Vec.md): Makes a 3D vector, Vec(x, y, z).
+- [vehicle](lua/vehicle.md): Drivable bikes and cars made from a model.
+- [video](lua/video.md): Films what the window shows
+- [view](lua/view.md): Camera views of the cookbook player
+- [vkeyboard](lua/vkeyboard.md): An on-screen keyboard - show it, switch its layer, press keys from code.
+- [voxel](lua/voxel.md): Voxel worlds for caves, overhangs and ground you can dig into and build on.
+- [vpad](lua/vpad.md): The on-screen controller (stick, buttons, look drag) on a computer with a keyboard and mouse.
+- [water](lua/water.md): Lakes, ponds, pools and rivers with waves, foam and shallows (ENG-F30, ENG-F87).
+- [weather](lua/weather.md): Weather - clear to storm, fog and snow, with wind, wet ground, lightning and hooks.
+- [wfc](lua/wfc.md): Wave Function Collapse - fill a grid with pieces that fit their neighbours (dungeons, towns, rooms).
+- [window](lua/window.md): The game's window - which monitor it is on, and fullscreen.
+- [wire](lua/wire.md): Wires - an output of one thing (a button, a zone) drives an input of another (a door), set up in the editor or in Lua.
+- [world](lua/world.md): Streamed open worlds - cells near the player load, far ones unload, no loading stops.
+- [zone](lua/zone.md): Trigger areas - boxes, spheres and capsules that tell when something goes in, stays in and comes out.

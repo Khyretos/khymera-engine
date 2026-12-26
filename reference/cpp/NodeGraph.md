@@ -1,0 +1,58 @@
+# khy/NodeGraph.h
+
+The Intermediate door of play-to-make (docs/PLAY_TO_MAKE.md): a node graph, "blueprints", where "when this happens" is wired to "do that".
+
+- `struct PinDef`: A pin of a node: its name, type and which way it points.
+- `bool flow() const`: True for pins that carry the flow of the game, not a value.
+- `struct NodeDef`: What a node type is: its kind (event, action, value), its pins and its label.
+- `enum class Kind : uint8_t`: Event (starts a chain), action (runs in a chain), or value (computes).
+- `const PinDef* input(const std::string& name) const`: An input pin by name, or null.
+- `const PinDef* output(const std::string& name) const`: An output pin by name, or null.
+- `class NodeLibrary`: All node types a graph can use.
+- `static NodeLibrary fromApi(const std::vector<ApiFunction>& functions, const std::vector<ApiEvent>& events)`: Makes the library from the documented Lua functions and events.
+- `static NodeLibrary fromNodes(std::vector<NodeDef> nodes)`: A library of exactly these node types (a material graph's, khy/MaterialGraph.h).
+- `const std::vector<NodeDef>& nodes() const`: Every node type.
+- `const NodeDef* find(const std::string& type) const`: A node type by name, or null.
+- `std::vector<std::string> categories() const`: Section names in the order the editor lists them.
+- `static bool compatible(const std::string& from, const std::string& to)`: Whether a value of type `from` may be linked into a pin of type `to`.
+- `struct GraphNode`: One node in a graph: its id, type, position and the values typed into its pins.
+- `struct GraphBlock`: Your own block ("Make a block" from blocks you picked, ENG-F51): the picked blocks move inside it, and one block of type "my:<id>" stands in for them where they were. Inside, a "my:start" block hands over what was wired in (its outputs are `inputs`) and a "my:end" block takes what was wired out (its inputs are `outputs`). Use it as often as you like; open it to change it, and every use changes.
+- `struct GraphVariable`: A named variable of the graph (Blueprints' "Variables" list): one "Get <name>" value block and one "Set <name>" step per variable, typed, with a start value. Each placed thing keeps its own value (a crate's "hits" is that crate's), unless `shared`: then the whole graph has one (a level's "score"). Node types: "var:get:<name>", "var:set:<name>".
+- `struct GraphLink`: A link from one node's output pin to another's input pin.
+- `struct NodeGraph`: A graph: nodes, links and the blocks that group them.
+- `const GraphVariable* variable(const std::string& name) const`: ---- variables
+- `bool addVariable(const GraphVariable& v, std::string* error = nullptr)`: Adds one; false and why when the name is empty, taken or has odd characters, the type isn't one, or the start value isn't of that type.
+- `[[nodiscard]] bool renameVariable(const std::string& from, const std::string& to, std::string* error = nullptr)`: Renames it and every Get/Set block of it.
+- `bool changeVariable(const std::string& name, const GraphVariable& v, std::string* error = nullptr)`: Changes its type, start value or sharing (the name stays); links that no longer fit are taken off. False and why for a bad type or value.
+- `void removeVariable(const std::string& name)`: Removes it and its Get/Set blocks.
+- `std::vector<NodeDef> variableDefs() const`: A Get and a Set definition for each variable (the editor's list).
+- `int newBlock(const std::string& title)`: ---- your own blocks from nothing (Group makes one from picked blocks) An empty block with its Start and End inside: open it and build. Returns its id. Use it with add("my:<id>", ...).
+- `std::string addBlockPin(int block, bool input, const std::string& type, const std::string& label)`: Gives a block one more value in (`input`) or out, named in1/out1... Returns the new pin's name, "" if the block or type isn't there.
+- `bool removeBlockPin(int block, bool input, const std::string& name)`: Takes a pin off a block, with every link to it (on its uses and on its Start/End). False if it isn't there.
+- `bool setBlockPin(int block, bool input, const std::string& name, const std::string& type, const std::string& label)`: Changes a pin's type and label; wires that no longer fit come off.
+- `GraphBlock* block(int id)`: A block by id, or null.
+- `const GraphBlock* block(int id) const`: A block by id, or null (read only).
+- `const NodeDef* nodeDef(const NodeLibrary& library, const GraphNode& node) const`: What a node is: the library's block, or one of this graph's own ("my:<id>", "my:start", "my:end"). Null when it is neither.
+- `std::vector<NodeDef> blockDefs() const`: A "my:<id>" definition for each of this graph's own blocks (the editor's list).
+- `struct MadeBlock`: Makes the picked nodes (all at the same level, no "When" among them) into a block of their own, and puts one "my:<id>" block where they were, wired the way they were. Values wired in become its inputs, values used outside its outputs. It needs one way in at most (every arrow from outside goes into the same block) and one way on (every arrow out goes to the same block). Returns the block's id, or 0 and why.
+- `MadeBlock makeBlock(const NodeLibrary& library, const std::vector<int>& nodeIds, const std::string& title)`: block = its id, use = the node put where they were; or error
+- `bool empty() const`: True when the graph has no nodes.
+- `GraphNode* find(int id)`: A node by id, or null.
+- `const GraphNode* find(int id) const`: A node by id, or null (read only).
+- `int add(const std::string& type, glm::vec2 pos)`: returns the new node's id
+- `void remove(int nodeId)`: and its links
+- `bool connect(const NodeLibrary& library, const GraphLink& link)`: Links an output to an input. A value input takes one link, and so does a flow output (a new link replaces the old one); a value output feeds any number of inputs, and a flow input can be reached from several places. False if the pins don't exist in `library`, don't fit together, or it would link a node to itself.
+- `void disconnect(const GraphLink& link)`: removes that link (nothing if it isn't there)
+- `const GraphLink* linkInto(int node, const std::string& pin) const`: the link into that pin, or nullptr
+- `std::string toJson() const`: khy.graph JSON (also embedded in khy.scene, khy/SceneFile.h): { "name": "Bat", "nodes": [ { "id": 1, "type": "event:Hit", "pos": [0, 0], "values": { "name": "wood" } } ], "links": [ { "from": [1, "target"], "to": [2, "thing"] } ], "blocks": [ { "id": 9, "title": "Bonk", "inputs": [ { "name": "in1", "type": "thing", "label": "Who" } ], "outputs": [] } ], "variables": [ { "name": "hits", "type": "number", "start": "0", "shared": false } ] } A node inside one of the graph's own blocks has "in": <block id>. Unknown node types are kept (a graph from a newer build loses nothing); compileGraph reports them.
+- `static NodeGraph fromJson(const std::string& json, const std::string& sourceName = "")`: Throws std::runtime_error naming `sourceName` and the problem.
+- `struct CompileOptions`: How to compile: the script name and what the graph is attached to.
+- `struct GraphIssue`: A problem found in a graph: which node and what is wrong, as an error or a hint.
+- `struct CompiledGraph`: The Lua a graph became, with which node each line came from and the issues found.
+- `bool ok() const`: no errors (hints allowed)
+- `int nodeForError(const std::string& message, const std::string& source) const`: The node behind a Lua error message from this script ("source:12: ..."), 0 if none.
+- `CompiledGraph compileGraph(const NodeGraph& graph, const NodeLibrary& library, const CompileOptions& options)`: Turns a graph into Lua.
+- `std::vector<Diagnostic> graphDiagnostics(const CompiledGraph& compiled, const std::string& graphName)`: The graph's problems as the editor shows them (khy/Diagnostic.h): source "node-graph", file `graphName`, with nodeId and pin set, line 0. A hint (not connected yet) is Severity::Hint. With Lua on, LuaChecker can add the checker's findings in the generated Lua, mapped back to nodes (khy/LuaCheck.h checkCompiledGraph).
+- `bool valueToLua(const std::string& type, const std::string& text, std::string& lua)`: A typed value as Lua source ("3" -> 3, "hi" -> "hi", "1 2 3" -> Vec(1, 2, 3)). False when `text` isn't a value of `type` (a number that isn't one).
+- `NodeGraph playBlockRecipe(const std::string& blockId)`: The graph a Simple palette block is made of ("Look inside"): the bat is "when it hits someone -> knock them over, play a wooden bonk"; an animal is "when put down -> be a sheep" (ai.add, so the graph needs the ai.* nodes: khy::ai::bindAi before NodeLibrary::fromApi). Empty for blocks with no behaviour of their own yet (people, props): their recipe starts empty and whatever is added applies to every one of them.
+- `NodeGraph playBlockRecipe(const PlayBlock& block)`: Makes the graph a play-to-make block stands for.

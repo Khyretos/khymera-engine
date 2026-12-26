@@ -1,0 +1,41 @@
+# khy/Felling.h
+
+Credit: original (written here for task 180). The hinge holds while the bending stress it can take, strength * I / c (I the second moment of area of the wood left, c its reach from the bending axis), meets the tree's weight times its lean: plain beam bending, as in Gere and Timoshenko 1997, "Mechanics of Materials". The notch and hinge follow how trees are felled by hand; no code or numbers were taken from anywhere. Cutting the model: see Felling.cpp. Tree felling (task 180, step 1): an axe's hits cut a notch into a tree's trunk where they land; once the wood left (the hinge) can't hold the tree's weight, the tree tips over on it, and it is the same model that falls: its own triangles cut at the notch into a stump that stays and a top that falls. Each piece is named by its volume from a data file (assets/materials/wood.pieces.json: log, block, plank, splinter, debris; Kees 2026-11-15: "the same model stays ... each is just a determined amount of volume"). Plan: research/souls-dungeon-tools.md, section 4.
+
+- `struct FellingWood`: How wood cuts and holds (wood.pieces.json "felling").
+- `struct PieceClass`: A class of piece (a log, a block...): the least a piece must be to be one. A piece's sides are its box's, any order.
+- `struct WoodPieces`: wood.pieces.json: how wood fells, and its classes of piece, biggest first.
+- `WoodPieces defaultWoodPieces()`: The defaults (research/souls-dungeon-tools.md section 4): log (0.05 m^3 and 1 m long), block (0.008 m^3, no side under 8 cm), plank (0.002 m^3, its thinnest side a quarter of its longest at most), splinter (0.0001 m^3), debris.
+- `bool woodPiecesFromText(const std::string& text, WoodPieces& out, std::string* error = nullptr)`: Reads wood.pieces.json's text (JSON or YAML: {"felling": {...}, "classes": [{"name", "minVolume", ...}]}); what it leaves out keeps the defaults. False, with the reason in `error`, for text that isn't one.
+- `std::string classifyPiece(const WoodPieces& pieces, float volume, glm::vec3 size)`: The class of a piece of `volume` m^3 whose box is `size` (in any order): the first that fits, else the last.
+- `struct Trunk`: A tree's trunk, fitted to its model (model space, up +Y): its radius measured every `step` up the trunk's own points (a cone from the ground to the model's top where it has none), and the crown's weight on it.
+- `float radiusAt(float h) const`: the trunk's radius h m above the base
+- `float volumeBetween(float from, float to) const`: m^3 of its wood between two heights above the base
+- `float mass() const`: the whole tree's
+- `Trunk fitTrunk(const ModelData& model, const FellingWood& wood = {})`: Fits the trunk to a tree: its trunk parts (ModelMesh::foliage Trunk), or every mesh when none is marked so.
+- `Trunk fitTrunk(const std::vector<glm::vec3>& trunkPoints, const std::vector<glm::vec3>& allPoints, const FellingWood& wood = {})`: The same from bare points (model space): the trunk's, and all of the tree's (where the crown is).
+- `struct Kerf`: One side's cut into the trunk: wood is gone where a point of the cross-section, from the trunk's middle, lies more than radius - depth along `side` (the side the axe came from; x, z).
+- `struct ChopResult`: What a chop did.
+- `struct TreeSection`: The cross-section left at the notch, and what holds against what.
+- `struct FallStart`: Where and how the top starts to fall: a hinge at `pivot` (model space), turning about `axis` (a positive turn tips it towards `direction`).
+- `class TreeFelling`: A standing tree being cut: one notch, at the height of the first chop.
+- `ChopResult chop(const glm::vec3& point, const glm::vec3& blade, float energy)`: A hit at `point` (model space) by a blade travelling along `blade` with `energy` J. Only the share of the swing across the grain cuts (a blade along the trunk only splits it); a chop more than the notch's reach above or below the notch (the larger of 12 cm and the trunk's radius) doesn't cut it. Too low (under 2 cm) or high (over 60% of the tree) doesn't either.
+- `bool standing() const`: false once it has fallen
+- `bool notched() const`: true once a chop has cut it
+- `int chops() const`: chops that cut
+- `float cutHeight() const`: the notch's height above the base (m)
+- `const std::vector<Kerf>& kerfs() const`: the notch's cuts, one a side
+- `TreeSection section(int samples = 48) const`: The cross-section left at the notch, sampled on a grid `samples` cells across.
+- `FallStart fall() const`: Where it tips over: the hinge on the edge of the wood left, on the side it falls to.
+- `const Trunk& trunk() const`: what it was fitted to
+- `const FellingWood& wood() const`: and its wood
+- `static float segmentArea(float r, float depth)`: The area of a circle of radius r beyond a chord `depth` in from its edge (m^2).
+- `struct FellingCut`: The tree cut at its notch, the same model's own triangles: `stump` below the notch's floor, `top` above it with the notch's wedges cut out, each closed with a face of fresh wood (a material added at the end of its materials). Model space, as the tree's. The volumes are the trunk's wood (the crown's is not counted); the classes from `pieces`.
+- `FellingCut cutTree(const ModelData& tree, const TreeFelling& felling, const WoodPieces& pieces)`: Cuts `tree` (model space) where `felling` notched it: the stump, the top and their pieces' classes.
+- `struct BranchSplit`: The top's crown taken apart into branches, the same model's own triangles: its trunk's (parts marked FoliagePart::Trunk; with none so marked, triangles within twice the trunk's radius of its middle) and the fresh wood stay in `log`; the rest go by `band` m of height and `sectors` ways round the trunk, each group a branch (with its leaves). A branch's wood is taken as 1.5% of its box (twigs and leaves are mostly air); its class from `pieces`.
+- `BranchSplit splitBranches(const ModelData& top, const Trunk& trunk, const WoodPieces& pieces, float band = 1.5f, int sectors = 4)`: Takes the top's crown apart (as above), `band` m by `sectors` ways.
+- `ModelData joinPieces(const ModelData& a, const ModelData& b)`: A model of `a`'s meshes and `b`'s (the same materials: two parts of one model, as a log and the branches that stayed on it).
+- `struct BuckCut`: A log (the trunk from `from` to `to` m above its base) bucked across `at` m up: the same triangles below and above, each closed with a face of fresh wood on the trunk's circle there. Not `ok` when `at` is not inside the log (5 cm in from each end at least).
+- `BuckCut buckLog(const ModelData& log, const Trunk& trunk, float from, float to, float at, const WoodPieces& pieces)`: Bucks the log `from`..`to` across `at` (as above).
+- `struct LogKerf`: A cut across a lying log, chop by chop: where it is (m above the trunk's base) and the cross-section it took.
+- `ChopResult chopLog(LogKerf& kerf, const Trunk& trunk, float from, float to, const glm::vec3& local, const glm::vec3& blade, float energy, const FellingWood& wood)`: A chop at `local` (model space) by a blade along `blade` with `energy` J on a log from `from` to `to`: the share of the swing across the grain (across +Y) cuts energy x share / toughness of its cross-section. A chop farther along the log than the kerf's reach (the larger of 12 cm and the radius there) starts a new kerf there. Off the log (past its ends, or farther from its middle than its radius and 15 cm): no cut. Returns what it did (`bucked` once the kerf is through).

@@ -1,0 +1,55 @@
+# khy/EditorShell.h
+
+Credit: idea only (no code taken): the editor's look and layout follow Godot Engine's editor (https://godotengine.org, MIT): scene tree, inspector sections, project list.
+
+- `int fuzzyScore(std::string_view query, std::string_view text)`: How well `query` matches `text` the way a command palette matches: every character of the query, in order, ignoring case. Matches at the start, at the start of a word and in a row score higher. -1: no match. An empty query matches everything with 0.
+- `struct Prefs`: The editor's own settings, kept in the user's settings folder (KreativeKompas/editor/prefs.json), so every game shares them.
+- `enum class TextFace : uint8_t`: 
+- `std::string toJson() const`: The settings as JSON.
+- `[[nodiscard]] static bool fromJson(const std::string& text, Prefs& out, std::string* error = nullptr)`: Unknown keys are ignored and missing ones keep their defaults; false (and the reason in `error`) when the text isn't a JSON object.
+- `struct PanelFit`: How the panels fit the window: the sizes of each side.
+- `bool tooSmallToLayOut(float width, float height, float fontSize)`: Whether a dock space of width x height is smaller than kLayoutMinWidthFonts x kLayoutMinHeightFonts font sizes.
+- `PanelFit fitPanels(float shareLeft, float shareRight, float shareBottom, float width, float height, float fontSize, bool hasLeft, bool hasRight, bool wasTabbed)`: Works out how to fit the panels in the window.
+- `struct PanelRoom`: G935 (Kees 19 Dec: a generic 1920 x 1080 monitor must be fully supported): where each panel of the default layout (EditorModule::defaultLayout) lands in a dock space `width` x `height`, with the panels fitted as fitPanels fits them from the shares in `prefs` (an old layout's shares come in through them too: Prefs keeps them between 5% and 60%).
+- `std::vector<PanelRoom> defaultLayoutRooms(const Prefs& prefs, float width, float height, float fontSize, bool wasTabbed = false)`: The default layout's rooms (both side panels shown, the inspector tabbed beside the scene tree when narrow).
+- `struct PanelNeed`: What a panel needs to stay readable, in font sizes (its rows, its fields, its toolbar).
+- `std::span<const PanelNeed> panelNeeds()`: The default layout's panels and what each needs.
+- `std::vector<std::string> unreadablePanels(const std::vector<PanelRoom>& rooms, float fontSize)`: The rooms smaller than their panel needs at `fontSize`: "Inspector 255 x 560 px, needs 357 x 306", one line each. Empty when every panel reads. tests/test_editor_shell.cpp holds every default layout to it at 1920 x 1080.
+- `inline bool panelShown(bool active, bool hidden, bool dockHost, bool leftColumn, bool fallback, float width, float height, float fontSize)`: A window that counts as a panel shown this frame for the lost-panels watch (G284): drawn, not hidden, not a dock's own host, not in the left column (the side bar and the Project panel stayed when the rest went black), not ImGui's fallback "Debug##" window, and bigger than 4 by 2 font sizes.
+- `struct PanelLook`: G706 + G908 round 1 (Windows a5bb6ba30: the showcase's panel and the destruction demo's settings still floated over the scene tree, and no log said why): what the editor's panel sweep (EditorModule::renderUi) does with one window this frame. A panel counts as placed once it has been a tab of the layout, not the first frame it was looked at: one that comes out again with no person dragging it (its own code placing it, or ImGui letting it go) is put back.
+- `enum class PanelStep`: What the panel sweep does with one window this frame (panelSweepStep's answer).
+- `inline PanelStep panelSweepStep(const PanelLook& p)`: The sweep's step for one window from what it looks like this frame (G706 + G908 r1).
+- `inline bool makeBottomPanelNow(bool panelWaiting, bool hasMiddle, int madeThisRun, int waitedFrames)`: G706 + G908 round 2 (Windows 0520: Problems and Output floated on a clean layout, so every panel waited for a bottom panel for good): whether the sweep makes the bottom panel itself this frame. A panel in sight has waited for one `waitedFrames` frames in a row (2 are enough), the layout has a middle to put it under, and fewer than kPanelPutBacks were made this run (something that keeps removing it is not fought over).
+- `inline const char* panelWaitWhy(const PanelLook& p)`: Why the sweep left a panel where it is this frame, for the log (G706 r1: the Windows run had nothing to go on).
+- `float panelShare(float pixels, float total)`: The share a panel `pixels` wide (or tall) has of `total`, as kept in Prefs (between 0.05 and 0.6; 0 when there is no total).
+- `std::filesystem::path prefsPath()`: The file the preferences live in ("" when SDL has no settings folder).
+- `std::filesystem::path layoutPath(const std::filesystem::path& userFolder, const std::filesystem::path& programLayout)`: Where the panel layout is kept: layout.ini in this user's settings folder `userFolder` (not imgui.ini next to the program, which an install may not let anyone write and every user of the PC shared). The first time, a layout the program folder has (`programLayout`, an older run's imgui.ini) is copied there to start from. "" with no folder.
+- `bool f2Renames(bool editorOpen, bool panelHasKeyboard, bool somethingPicked)`: What one F2 press means: true renames the picked thing (the editor is open, the Scene tree or the Inspector has the keyboard and something is picked), false shows or hides the editor (Play/Stop). One meaning per press.
+- `std::string modelRowName(const std::string& modelPath)`: A model's name in the Scene tree when nothing named it, from its file or key (G708, row 158 audit: internal keys showed as names): the file's name ("UAL1_Standard.fbx"); a generated asset "khy:grass:0.4:..." -> "Grass (generated)"; a variant "ual#0.95,0.72,0.25" -> "ual (variant)"; a number only (a mesh made in code) or nothing -> "Model (made in code)".
+- `Prefs loadPrefs()`: Reads prefs.json; defaults when it is missing or broken (a broken file is logged).
+- `bool savePrefs(const Prefs& prefs)`: 
+- `ui::IconOverrides iconOverridesFrom(const Prefs& prefs, std::vector<std::string>* problems = nullptr)`: Prefs::iconColours as icon overrides; each entry that isn't a theme colour's name or a "#RRGGBB" colour is skipped and named in `problems`.
+- `struct Command`: One thing the editor can do, for the command palette (Ctrl+Shift+P), the menus and the shortcuts. Every command says what it does (tip).
+- `std::function<void()> run`: What the command does.
+- `std::function<bool()> enabled`: empty: always
+- `class Commands`: The commands the editor can run, and their search.
+- `void add(Command c)`: Adds or replaces a command.
+- `const Command* find(std::string_view id) const`: A command by id, or null.
+- `bool isEnabled(const Command& c) const`: True when the command can run now.
+- `bool run(std::string_view id) const`: Runs it when it exists and is enabled.
+- `std::vector<const Command*> search(std::string_view query) const`: The commands whose "Category: Title" (or title) matches, best first, then by name; with no query all of them in the order they were added. Disabled ones are included (the palette shows them greyed).
+- `const std::vector<Command>& all() const`: 
+- `struct TreeNode`: The scene tree in the side bar (the Godot look): a root named after the game, then one node per kind of thing with its rows under it. `row` is an index into the rows the tree was built from (-1 for the root and groups).
+- `struct TreeRow`: One row of a tree: its group and label.
+- `std::vector<TreeNode> buildTree(const std::string& rootName, const std::vector<TreeRow>& rows)`: Nodes in drawing order (a parent before its children). Node 0 is the root.
+- `class FolderList`: The game folder's files as the Project panel (the Files side bar, beside the Code view) lists them: each folder read once, then kept, and read again when it may have changed. Two ways in (G98: a script made with + Add component > Script waited for Refresh): the editor wrote files (forget), or a folder's time on disk moved (look: a file made or removed in another program, git).
+- `struct Row`: one file or folder of the list
+- `const std::vector<Row>& rows(const std::string& dir)`: The folder's rows, folders first, then by name ignoring case; hidden ones (".khy") are left out.
+- `void forget()`: The editor wrote files: every folder is read again when next shown.
+- `bool look()`: Folders whose time on disk or whose names changed since they were read are read again when next shown; true when any was.
+- `size_t kept() const`: How many folders are kept in memory.
+- `std::filesystem::path moveToTrash(const std::filesystem::path& project, const std::filesystem::path& file, const std::string& stamp, std::string* why = nullptr)`: G100: Delete in the Files list. The file is not destroyed: it moves to <project>/.khy/trash/<stamp>/<its path in the project>, so Undo (or the person, by hand) puts it back. A folder goes whole, with everything in it (tester 19 Dec: a folder's menu had no Delete). Answers where it went, or "" and why (outside the project, not there, the game's own folder, the editor's .khy).
+- `bool restoreFromTrash(const std::filesystem::path& trashed, const std::filesystem::path& file, std::string* why = nullptr)`: Puts a file (or folder) moveToTrash moved back at `file`; false and why when something else is there now or the copy is gone.
+- `std::string freeStem(const std::filesystem::path& folder, const std::string& stem, const std::string& ending, bool another = false)`: A name for a new file in `folder` that no file there has: `stem`, or when <stem><ending> is there stem_2, stem_3... ("noon_2" counts on to "noon_3"). `another`: never the stem itself, for a copy of it.
+- `bool moveWithNote(const std::filesystem::path& from, const std::filesystem::path& to, std::string* why = nullptr)`: Rename in the Files list, and its undo and redo: the file (or folder) with its .meta note. False and why when something has the new name already: nothing is ever moved over another file (R49).
+- `std::string movedPath(const std::string& path, const std::filesystem::path& from, const std::filesystem::path& to)`: Where `path` is after `from` was renamed to `to`: the same place under `to` when it was `from` or inside it, else `path`.

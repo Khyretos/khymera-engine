@@ -1,0 +1,42 @@
+# khy/ParticleLibrary.h
+
+Ready-made particle effects by name: "explosion", "campfire", "dust", "wood_chips", "glass_shatter", "confetti", "snow", "rain", "magic", "shockwave" and more, played into a khy::ParticleEffects. Each effect is data (JSON or YAML, khy::datafile): a few layers, each a burst or a steady stream of one kind of particle with ranges for speed, size, life and colour. The built-in set is listed by names() and written out in docs/PARTICLE_EFFECTS.md; load() adds your own or replaces one.
+
+- `class ParticleLibrary`: m_fx = std::make_unique<khy::ParticleEffects>(app); m_library = std::make_unique<khy::ParticleLibrary>(*m_fx); m_library->play("explosion", { hit.point, hit.normal });             // a burst, once auto fire = m_library->start("campfire", { glm::vec3(0) });           // keeps going m_library->move(fire, { torch.position });                           // follow something m_library->stop(fire);                                               // what's in the air finishes m_library->update(dt, wind);                                         // every frame: emits, then m_fx->update m_fx->draw(ctx);                                                     // renderTranslucent()
+- `struct Spot`: Where an effect plays.
+- `[[nodiscard]] bool load(const std::filesystem::path& file, std::string* error = nullptr)`: Adds the effects in a data file (a map of name -> effect, JSON or YAML), replacing any of the same name. False with `error` if it can't be read or any effect in it is wrong (then none are added).
+- `bool add(const nlohmann::json& effects, std::string* error = nullptr)`: the same from data already read
+- `static bool validate(const nlohmann::json& effects, std::string* error = nullptr)`: Checks a map of effects without adding them (a tool, a test, a mod loader): false with `error` naming the effect and what's wrong.
+- `static const char* builtInYaml()`: The built-in effects, as YAML: the same format load() reads.
+- `std::vector<std::string> names() const`: The names of all effects.
+- `bool has(const std::string& name) const`: True when an effect of this name exists.
+- `std::string description(const std::string& name) const`: What an effect looks like, in words.
+- `bool looping(const std::string& name) const`: has a steady stream (start() it), not only bursts
+- `bool play(const std::string& name, const Spot& spot)`: Once: every burst layer fires, every stream layer runs for its `duration` (or a second if it has none). False for an unknown name.
+- `EmitterId start(const std::string& name, const Spot& spot)`: 0 for an unknown name
+- `void move(EmitterId id, const Spot& spot)`: the emitter goes there (following layers carry their particles)
+- `void stop(EmitterId id)`: no new particles; those in the air live out their life
+- `bool setHidden(EmitterId id, bool hidden)`: The editor's eye (task 40t): a hidden emitter emits nothing, so what is in the air finishes and no new particles come; showing it again picks up the stream where it is (no backlog). False when no such emitter is playing.
+- `void stopAll()`: 
+- `size_t running() const`: emitters going now
+- `void update(float dt, const glm::vec3& wind = glm::vec3(0.0f))`: Emits for everything running, moves every particle (sim.update), then plays each dying particle's onDeath effect where it died (at most kMaxDeathsPerUpdate a frame, so a chain of them can't run away).
+- `ParticleSim& sim()`: The particle simulation the effects run on.
+- `struct Range`: A range from a minimum to a maximum.
+- `struct Layer`: One layer of an effect: a kind of particle, how many or how fast, and how it looks.
+- `struct Effect`: An effect: its words and its layers.
+- `const Effect* effect(const std::string& name) const`: An effect by name, or null.
+- `Effect* editEffect(const std::string& name)`: The same, to change live (the editor's inspector): emitters playing it follow at once. A change to a curve, onDeath or the layer count needs add() again; the numbers, colours, kinds and shapes don't.
+- `static float longestLife(const Effect& effect)`: How long a particle of `effect` can live, at most (s): when the last one out of a stopped emitter is gone.
+- `static void setEdits(std::shared_ptr<const nlohmann::json> edits)`: Effects tuned in the editor and saved (task 158): editor_effects.json next to the game's scripts, a map of effect name -> {"layers": [...]} holding only what the editor changes per layer (kind, count, rate, duration, delay, speed, spread, radius, growth, life, first colour, opacity, drag, rise, turbulence); the rest of the effect (curves, onDeath, trails) stays as the game made it. Laid over the effect of that name in every library, now and as libraries are made or load effects. ScriptModule sets them from the scripts folder; null takes them off (effects already changed keep their values until reloaded). An entry {"effect": {...}} (toJson's form) is the whole effect instead: it replaces the effect of that name, or adds it when there is none (the editor's Effects panel saves effects this way, new ones too).
+- `static std::shared_ptr<const nlohmann::json> edits()`: the saved edits now (null: none)
+- `static bool setEffect(const std::string& name, const nlohmann::json& effect, std::string* error = nullptr)`: The editor's Effects panel: `effect` (toJson's form) becomes the whole effect `name` in the saved edits and on every library at once (a new name adds it). Checked first: false with `error` (the same text load() gives) and nothing changed when it is wrong. Write edits() to editsFileIn(scriptsDir) to keep it.
+- `static void dropEdit(const std::string& name)`: Takes an effect out of the saved edits (whole or per layer): libraries keep what they have until the game loads it again; a later run has the game's own.
+- `static nlohmann::json toJson(const Effect& effect)`: A whole effect in the form load() and add() read (JSON; khy::datafile writes it as YAML too), leaving out values that are the defaults: add({name: toJson(e)}) makes the same effect.
+- `static nlohmann::json editsOf(const Effect& effect)`: One effect's editable values, in that file's form.
+- `static void applyEdits(Effect& effect, const nlohmann::json& patch)`: Lays `patch` (editsOf's form) over `effect`, layer by layer.
+- `static std::filesystem::path editsFileIn(const std::filesystem::path& scriptsDir)`: Where a game keeps those edits: <scripts>/editor_effects.json.
+- `struct Emitter`: What is playing now, for the editor (docs/EDITOR.md "Effects"): every emitter, the ones play() made (they end by themselves, endsAt >= 0) and the ones start() made (endsAt < 0, until stop()).
+- `const std::vector<Emitter>& emitters() const`: The emitters that are playing.
+- `struct Finished`: Emitters that stopped emitting lately (stopped, or a play() that is done), newest last, at most kFinishedKept: their particles are still in the air until doneAt. Effects onDeath played are left out (a chain can make dozens a frame).
+- `const std::vector<Finished>& finished() const`: The effects that finished.
+- `float clock() const`: Seconds update() has moved on since the library was made.

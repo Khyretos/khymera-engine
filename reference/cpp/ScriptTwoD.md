@@ -1,0 +1,73 @@
+# khy/ScriptTwoD.h
+
+The 2D toolkit for scripts (ENG-F19, docs/TWO_D.md): `twod.*` in Lua. Atlases (sprite sheets and tilesets), tilemaps from text, sprites with animations, 2D bodies (khy::World2D) that sprites can ride, 2D lights and parallax layers, drawn over the 3D view with an orthographic camera (a 2D game draws nothing in 3D; a 3D game can use it for a 2D layer). Owned by ScriptModule, like ScriptTerrain; without an app (tests) nothing is drawn.
+
+- `class ScriptTwoD`: The 2D toolkit for scripts (ENG-F19, docs/TWO_D.md): `twod.*` in Lua. Atlases (sprite sheets and tilesets), tilemaps from text, sprites with animations, 2D bodies (khy::World2D) that sprites can ride, 2D lights and parallax layers, drawn over the 3D view with an orthographic camera (a 2D game draws nothing in 3D; a 3D game can use it for a 2D layer). Owned by ScriptModule, like ScriptTerrain; without an app (tests) nothing is drawn.
+- `void bind(ScriptVM& vm)`: Adds the twod.* functions to a script.
+- `void fixedUpdate(float dt)`: physics
+- `void update(float dt)`: animations
+- `void render(const RenderContext& ctx)`: Draws the 2D layer (maps and sprites, lit by the 2D lights) through the camera.
+- `void release(const std::string& source)`: what a script made goes when it reloads
+- `void clear()`: Forgets every map, sprite, light, atlas and project dungeon (a fresh start).
+- `struct Quad`: What render() would draw, for tests and the overlay: quads in order.
+- `void buildQuads(float aspect, std::vector<Quad>& out) const`: Builds the quads to draw.
+- `glm::mat4 viewProj(float aspect) const`: The view and projection matrix.
+- `static glm::vec4 textureAxes(const glm::vec2 (&corners)[4], const glm::vec2 (&ab)[4])`: A quad's texture right (xy) and up (zw) as unit world directions, from its corners and their (a, b) in the cell (b down): how a normal map turns and flips.
+- `glm::vec3 lightAt(const glm::vec2& p, bool lit) const`: The 2D light reaching a point (ambient plus every light the shader takes), flat; the shader's mirror.
+- `std::vector<const Light2D*> lightsInView(float aspect, size_t most) const`: The lights the shader gets: all, or the `most` nearest the view.
+- `void shadowSegments(std::vector<glm::vec2>& out) const`: What casts 2D shadows, as edges (pairs of points): solid tiles of the colliding tilemaps (not one-way ones), rigid bodies and twod.occluder shapes.
+- `struct MapInfo`: A tilemap layer as the 2D editor lists it (task 67).
+- `std::vector<MapInfo> mapInfos() const`: Every tilemap layer.
+- `Tilemap* editableMap(int id)`: The tiles of a layer, to paint on (`set` and `setSolid` bump its version, so shadows and collision follow); null for an unknown id.
+- `const std::vector<uint32_t>& tileColours(int mapId) const`: The average colour of every cell of a layer's atlas picture, one packed RGBA (red lowest byte) per cell, cell 0 first (the editor paints tiles with them); empty when the layer has no atlas or the picture cannot be read. Read once per atlas, then remembered.
+- `struct TilePicture`: Cell `cell` of a layer's atlas as the editor's panels draw it: `texture` is a gui::TextureId (khy/Gui.h; draw with gui::image or DrawList::addImage), 0 until the game has drawn the layer once or with no atlas; `uv` is the cell in it (u0, v0, u1, v1).
+- `TilePicture tilePicture(int mapId, int cell) const`: The atlas picture of tile `cell` of map `mapId`, for drawing it in a tool panel.
+- `struct Mark`: A light, a sprite or an occluder, for the 2D editor's overlay.
+- `bool moveMark(const std::string& kind, int id, const glm::vec2& position)`: Moves a light or a sprite of that kind ("light", "sprite") by id; false when it is unknown, follows a body, or is already there. Save keeps it (tilemap_edits.json "marks"), the script's next run puts it there; a script that moves it every frame wins over the editor.
+- `std::vector<Mark> marks() const`: Every light, sprite and occluder with where it is.
+- `struct ObjectMark`: The objects of Tiled object layers (twod.tiled), for the 2D editor: move, delete and add them. The game gets the edited list on its next run (`objects` of the twod.tiled result); the running game keeps what it already made from them.
+- `const std::vector<ObjectMark>& objects() const`: Every object of the loaded maps, deleted ones included (their `deleted` flag set).
+- `bool moveObject(size_t index, const glm::vec2& position)`: Puts object `index` at `position` (world centre); false when there is no such object or it is there already.
+- `bool deleteObject(size_t index, bool deleted)`: Marks object `index` deleted (or brings it back with false); false when nothing changed.
+- `int addObject(const std::string& file, const std::string& name, const std::string& type, const glm::vec2& position)`: A new point object on the layer of the same map file; its index, or -1 when there is no object layer.
+- `struct ShapeMark`: Static physics shapes drawn in the editor (box, circle, polygon), made again with the script's tilemaps on every run (tilemap_edits.json "shapes"). They are real static bodies of the 2D physics world; `points` are relative to `position`.
+- `const std::vector<ShapeMark>& shapes() const`: Every shape drawn in the editor, deleted ones included (their `deleted` flag set).
+- `int addShape(const ShapeMark& shape)`: its index, or -1 (a polygon needs 3 to 8 points that are not in a line)
+- `bool moveShape(size_t index, const glm::vec2& position)`: Moves editor shape `index` (and its body); false when it is not there or did not move.
+- `bool deleteShape(size_t index, bool deleted)`: Deletes (or brings back) editor shape `index` and its body; false when nothing changed.
+- `std::filesystem::path mapEditsFile() const`: Where the tile edits are written, beside the scripts: tilemap_edits.json.
+- `[[nodiscard]] bool saveMapEdits(std::string* where = nullptr, std::string* error = nullptr) const`: Writes every layer's tiles to mapEditsFile(); a layer made again (same script, same order) gets them back. False with `error` set when it cannot.
+- `struct ProjectAtlas`: ---- Project tilemaps: made in the editor, kept in the project (docs/TWO_D.md "Project tilemaps"; task LESSONS, G1 and G2). A beginner needs no script: the 2D panel's "New tilemap" and "Tile picture" write twod_project.json in the project folder, and every run of the game makes the same atlases and tilemaps again (tiles and solid flags are kept in that file too). All of it goes through these calls.
+- `std::filesystem::path projectFolder() const`: The project's folder: KHY_PROJECT_DIR when the editor opened it, else the scripts' folder's parent (or the scripts' folder itself when it is not called scripts).
+- `std::filesystem::path projectFile() const`: Where the project's tilemaps are written: twod_project.json in the project's folder, beside game.json.
+- `bool addProjectAtlas(const std::string& name, const std::string& image, int tile, std::string* error = nullptr, bool smooth = true)`: Adds (or replaces, by name) an atlas: `image` is inside projectFolder(), `tile` the cell size in pixels. The picture's width and height must hold at least one cell.
+- `bool removeProjectAtlas(const std::string& name)`: Takes an atlas away again (undo), when no project tilemap uses it; false then.
+- `int addProjectMap(const std::string& name, const std::string& atlas, int width, int height, float tileSize, std::string* error = nullptr)`: Adds an empty tilemap of width x height cells, each `tileSize` world units; its layer id, or -1 with `error` set (bad name, size 1..512, unknown atlas).
+- `bool removeProjectMap(int id)`: Removes a project tilemap by layer id (undo); false for any other layer.
+- `const std::vector<ProjectAtlas>& projectAtlases() const`: The atlases and tilemaps made this way.
+- `std::string projectMapName(int id) const`: The project tilemap's name for a layer id, "" for a layer a script made.
+- `[[nodiscard]] bool saveProject(std::string* where = nullptr, std::string* error = nullptr) const`: Writes twod_project.json (atlases, tilemaps with their tiles and solid flags); false with `error` set when it cannot.
+- `[[nodiscard]] bool loadProject(std::string* error = nullptr)`: Reads twod_project.json when there is one (once, at the game's start; the first update does it): false with `error` set when the file is bad.
+- `struct ProjectDungeon`: ---- Project dungeons (G5): the engine's own dungeon generator (khy/Gen.h) drawn into a project tilemap, with the places a game needs. Settings in, results out. `rooms` are in cells (y up from the lower left, as Tilemap); every list is the same for the same seed.
+- `struct Room`: One room the generator made, in tile cells.
+- `bool makeProjectDungeon(ProjectDungeon& d, std::string* error = nullptr)`: Makes the dungeon and fills (or makes) the project tilemap of that name: walls get wallTile (solid), floor floorTile (not solid). Fills the result fields of `d`. False with `error` set (no tile picture yet, a size the map cannot be, the generator's own reason).
+- `const std::vector<ProjectDungeon>& projectDungeons() const`: The project's dungeons, as made.
+- `struct DungeonSnapshot`: For undo: everything about a dungeon and its tilemap before Make dungeon, and putting it back (a dungeon that did not exist is removed).
+- `bool isoScreen(const std::string& dungeon, const glm::vec2& plan, glm::vec2& screen) const`: The isometric view's two-way conversion (G12): a point on the dungeon's top-down collision grid (world units) to where it is drawn in the isometric picture, and back. A game moves things on the grid (where walls collide) and puts their sprites at isoScreen. False when the dungeon is not isometric.
+- `bool isoPlan(const std::string& dungeon, const glm::vec2& screen, glm::vec2& plan) const`: The other way: a point in the isometric picture back to the collision grid.
+- `DungeonSnapshot snapshotProjectDungeon(const std::string& name) const`: The dungeon and tilemap of that name as they are now (for Make dungeon's undo step).
+- `void restoreProjectDungeon(const std::string& name, const DungeonSnapshot& before)`: Puts a snapshot back; a dungeon that did not exist then is removed.
+- `struct ViewRect`: The part of the window the 2D layer's view is (fractions, top-left origin): the editor sets it to its scene view so the layer is centred and sized there instead of behind the panels. A game never calls it; the whole window by default.
+- `void setViewRect(const ViewRect& r)`: Sets the part of the window the game is seen in (the editor's scene view).
+- `void setPixelsPerUnit(float ppu)`: Pixels a world unit is drawn as (0 = the camera's height decides): whole-number zoom, the camera on whole pixels. Kept in twod_project.json.
+- `float pixelsPerUnit() const`: Pixels a world unit is drawn as (0: the camera's height decides).
+- `void setFramePixels(float h)`: The frame's height in pixels (the draw sets it; a test may).
+- `glm::vec2 cameraCentre() const`: The 2D camera now (what twod.camera returns): where it looks and how many world units tall the view is.
+- `float cameraHeight() const`: How many world units tall the camera's view is.
+- `void setCameraBounds(const glm::vec2& min, const glm::vec2& max)`: Keeps the view inside a box of the world (twod.bounds): the camera stops where the view would show past an edge, and a view wider or taller than the box is centred on it. min > max on either axis: no bounds.
+- `glm::vec2 boundedCamera(float aspect) const`: Where the camera looks once the bounds are applied, for a window `aspect` wide (width over height).
+- `World2D& world()`: The 2D world.
+- `RigidWorld2D& rigid()`: The 2D physics world.
+- `uint64_t stateHash() const`: The 2D simulation (bodies and rigid bodies), bit for bit; 0 with nothing 2D (replays).
+- `std::vector<const Tilemap*> collisionMaps() const`: every tilemap that collides (what characters walk on: ordinary grids)
+- `std::vector<const Tilemap*> rigidMaps() const`: those, and the isometric ones whose diamonds rigid bodies and light edges use

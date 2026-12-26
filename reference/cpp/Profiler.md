@@ -1,0 +1,57 @@
+# khy/Profiler.h
+
+A runtime CPU/GPU/memory profiler with capture files (docs/PROFILING.md).
+
+- `class Profiler`: Measures where CPU, GPU and memory time goes, and can record a capture file.
+- `static Profiler& get()`: The profiler everything uses.
+- `uint32_t intern(std::string_view name)`: ---- names: a zone or counter is a number, made once per name
+- `uint32_t moduleZone(const char* module, const char* stage)`: A module's call, "Physics.update": the pointers are the literals Module::name() and the stage argument return, so after the first call this is one lookup and no string building.
+- `std::string name(uint32_t id) const`: The name behind `id` ("?" for an id never made).
+- `bool capturing() const`: ---- zones
+- `double nowUs() const`: Microseconds since this profiler was made (steady clock).
+- `void zone(uint32_t id, double startUs, double durUs)`: Records a finished zone on the calling thread's track (a capture only).
+- `void counter(uint32_t id, double value)`: A value over time (a capture only): GPU ms, memory, a count.
+- `void nameThisThread(std::string_view name)`: Names the calling thread's track ("main", "physics worker 2").
+- `struct TracyZone`: One Tracy zone being tracked.
+- `TracyZone tracyBegin(uint32_t id)`: A zone named after `id`, on the calling thread. Only the process-wide profiler sends; other instances (tests) return an inactive zone.
+- `void tracyEnd(TracyZone zone)`: Ends a zone tracyBegin() started (nothing for an inactive one).
+- `class Scope`: RAII zone. Prefer the macro, which interns the name once.
+- `void addModuleTime(uint32_t id, double ms)`: ---- the always-on module timings (main thread only) Adds `ms` to the module call's total for this frame. Also a zone when capturing, ending now.
+- `void endFrame(double frameMs)`: Ends the frame: folds this frame's module times into the rolling stats, samples counters and counts a captured frame (stopping the capture when its frames are done). `frameMs` is the frame's wall time.
+- `struct ModuleStat`: One module's timing: average, worst and last frame time.
+- `std::vector<ModuleStat> moduleStats(size_t limit = 12) const`: Slowest first (by average), at most `limit`.
+- `double averageFrameMs() const`: The average frame over the last kWindow frames, ms (0 before any).
+- `double worstFrameMs() const`: The slowest of those frames, ms.
+- `double lastFrameMs() const`: The latest frame's wall time (0 before the first endFrame).
+- `void setGpuFrameMs(double ms)`: The whole GPU frame, from the renderer's first and last timestamps (a few frames late); negative until the GPU has reported one.
+- `double gpuFrameMs() const`: That GPU frame, ms (negative until there is one).
+- `void addGpuTime(uint32_t id, double ms)`: ---- GPU time per pass (Renderer's timestamp queries, a few frames late) Adds a pass's GPU time to this frame's total for it ("Water.render", "post"); kept like the module times, for the panel and profile.gpu().
+- `void gpuZone(uint32_t id, double startUs, double durUs)`: A finished GPU zone on the capture's "GPU" track, at CPU time `startUs` (placed from the frame's submit: the offset is approximate, the lengths are exact).
+- `std::vector<ModuleStat> gpuStats(size_t limit = 12) const`: Slowest first (by average), at most `limit`.
+- `void setAllocationTracking(bool wanted)`: ---- allocations (khy::alloc below): counted while the Performance panel is open, a capture runs, or KHY_ALLOC_STATS=1 the panel's request
+- `void addModuleAllocations(uint32_t id, uint64_t count, uint64_t bytes)`: Allocations a module call made (main thread), for the panel's table.
+- `struct AllocationStat`: Allocations by one module call or by the whole frame.
+- `AllocationStat frameAllocations() const`: What was allocated in the last frame.
+- `std::vector<AllocationStat> moduleAllocations(size_t limit = 12) const`: Most allocations first, at most `limit`.
+- `struct CaptureOptions`: ---- captures
+- `[[nodiscard]] bool startCapture(const CaptureOptions& options, std::string* error = nullptr)`: False (with `error`) when one is already running.
+- `[[nodiscard]] static bool parseEnvCapture(std::string_view text, CaptureOptions& out, int& startFrame)`: KHY_PROFILE's text: "trace.json" (600 frames), "trace.json:300" (300 frames), "trace.json:300@600" (300 frames from frame 600, after the loading and the first-use hitches: what a ranking wants). Fills `out.path` and `out.frames` and the frame to start at; false when no path is left.
+- `bool stopCapture(std::string* error = nullptr)`: Ends the capture and writes its file. False (with `error`) when none runs or the file can't be written.
+- `void setCounterSource(std::function<void(Profiler&)> source)`: Samples run once a frame while capturing (the GPU time, memory).
+- `struct CaptureState`: How a capture is going: whether it runs, where it saves, and how much it has.
+- `CaptureState captureState() const`: How the capture is going.
+- `std::string lastCapturePath() const`: Where the last finished capture went ("" before the first).
+- `std::string lastCaptureSummary() const`: The last capture's table as text: the ten longest zones (calls, total, avg, p95, max), then allocations a frame.
+- `struct ZoneSummary`: ---- what a capture holds
+- `static std::string newCapturePath()`: A fresh file name for a capture: profiles/profile-YYYYMMDD-HHMMSS.json in the game's user data folder (the working folder when there is none).
+- `std::string traceJson() const`: The trace as Chrome Trace Event JSON (what stopCapture writes), with the per-zone summary under "khySummary". Empty before a capture.
+- `std::vector<ZoneSummary> summary() const`: by total time, longest first
+- `struct Counts`: A count of allocations and their bytes.
+- `void setTracking(bool on)`: Turns allocation counting on or off.
+- `bool tracking()`: True when allocations are being counted.
+- `Counts total()`: every thread, since the process started (only while tracking)
+- `Counts thisThread()`: the calling thread's
+- `class Stopwatch`: khy::Stopwatch sw; m_fluid->step(dt); const double fluidMs = sw.lapMs(); m_block->step(dt, *m_fluid); const double meltMs = sw.lapMs();
+- `double ms() const`: Milliseconds since the start or the last lap.
+- `double lapMs()`: ms(), then starts the next lap.
+- `static const uint32_t KHY_PROFILE_CONCAT(khyProfileId_, __LINE__) = ::khy::Profiler::get().intern(name)`: 

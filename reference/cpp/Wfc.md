@@ -1,0 +1,72 @@
+# khy/Wfc.h
+
+Wave Function Collapse (task 162, docs/WFC.md): fills a grid of cells with tiles so that every pair of neighbours is allowed by a set of rules. The engine's tool for building worlds from pieces: dungeons, town blocks, rooms, clutter.
+
+- `enum class Grid : uint8_t`: What shape of grid it is: square, hex or cube.
+- `class Topology`: Directions come in opposite pairs, so opposite(d) == d ^ 1: square  0 +x  1 -x  2 +y  3 -y            (y is the row; in the world, z) hex     0 +q  1 -q  2 +r  3 -r  4 (+q,-r) 5 (-q,+r)   axial, pointy or flat as drawn cube    0 +x  1 -x  2 +y  3 -y  4 +z  5 -z           (y is up)
+- `static Topology square(int width, int height, bool wrapX = false, bool wrapY = false)`: A flat grid of width x height; wrap either side to make it loop.
+- `static Topology hex(int width, int height, bool wrapQ = false, bool wrapR = false)`: A hex grid; wrap either direction to make it loop.
+- `static Topology cube(int width, int height, int depth, bool wrapX = false, bool wrapY = false, bool wrapZ = false)`: A 3D grid; wrap any axis to make it loop.
+- `Grid grid() const`: Which kind of grid this is.
+- `int width() const`: Cells across.
+- `int height() const`: Cells down.
+- `int depth() const`: Cells deep (1 for a flat grid).
+- `int cellCount() const`: How many cells there are in all.
+- `int dirCount() const`: How many directions a cell has neighbours in.
+- `static constexpr int opposite(int dir)`: The direction that points back the way `dir` points.
+- `bool wraps(int axis) const`: Whether the grid loops round on that axis.
+- `int index(int x, int y, int z = 0) const`: The cell's number from its x, y, z.
+- `void coords(int cell, int& x, int& y, int& z) const`: The x, y, z of a cell number.
+- `int neighbor(int cell, int dir) const`: The neighbour of `cell` in `dir`, or -1 past an edge that doesn't wrap or on a cell the mask leaves out.
+- `static void offset(Grid grid, int dir, int& dx, int& dy, int& dz)`: The step one direction takes, in grid coordinates.
+- `static const char* dirName(Grid grid, int dir)`: Short names for the directions ("+x", "-r", ...), for files and Lua.
+- `static int dirFromName(Grid grid, const std::string& name)`: -1 if unknown
+- `void setMask(std::vector<uint8_t> mask)`: Cells left out (mask[cell] == 0) are not part of the grid: they get no tile and are nobody's neighbour. Empty mask = every cell.
+- `bool active(int cell) const`: Whether `cell` is part of the grid (see setMask).
+- `bool onBorder(int cell) const`: On the outer edge of the grid on any axis that doesn't wrap (the mask doesn't count: a hole's edge is not the border).
+- `class Rules`: Which tile may sit next to which, per direction, and how often each tile should be picked. allow(a, d, b) means: b may be the neighbour of a in direction d (and so a the neighbour of b in opposite(d)); the rules are always kept symmetric.
+- `int tileCount() const`: How many tiles there are.
+- `int dirCount() const`: How many directions the rules cover.
+- `void allow(int a, int dir, int b)`: Says tile `a` may have tile `b` next to it in direction `dir`.
+- `void disallow(int a, int dir, int b)`: Says tile `a` may not have tile `b` next to it in direction `dir`.
+- `bool allowed(int a, int dir, int b) const`: Whether tile `a` may have tile `b` next to it in direction `dir`.
+- `void allowAll(int a, int dir)`: Every tile may sit next to `a` in `dir` (and the reverse).
+- `void setWeight(int tile, double weight)`: Sets how often a tile is picked (higher is more common).
+- `double weight(int tile) const`: How often a tile is picked.
+- `void setName(int tile, std::string name)`: Optional names, for messages, files and Lua ("" when unnamed).
+- `const std::string& name(int tile) const`: A tile's name ("" when unnamed or out of range).
+- `int find(const std::string& name) const`: -1 if no tile has it
+- `const std::vector<int>& compatible(int dir, int tile) const`: The tiles that may be the neighbour of `tile` in `dir`, in id order. Built on the first call after a change.
+- `enum class Status : uint8_t`: How a solve is going: still running, done or failed.
+- `enum class Pick : uint8_t`: Which undecided cell to fill next.
+- `struct Options`: The solver's options: seed, how it picks the next cell, whether it backtracks, and limits.
+- `class Constraint`: A rule on the whole grid, beyond neighbour pairs (DeBroglie's constraints). Called after every propagation; it may ban tiles (Solver::ban) and returns false for a contradiction. Constraints must read their state from the solver (possible()), not keep their own, so backtracking undoes them for free.
+- `virtual const char* name() const = 0`: The constraint's name, for logs.
+- `[[nodiscard]] virtual bool apply(Solver& solver) = 0`: Applies the constraint to the solver; false when it cannot be met.
+- `struct Stats`: What a solve did: choices made, choices undone, tries and time.
+- `class Solver`: Solves a grid: fills cells one at a time, spreading what each choice rules out.
+- `bool ban(int cell, int tile)`: ---- before the first step: what the cells may be. Each is kept and applied again on a restart. False when it already leaves a cell with nothing (the problem can't be solved).
+- `bool fix(int cell, int tile)`: only this tile
+- `bool restrict(int cell, const std::vector<int>& tiles)`: only these
+- `bool restrictBorder(const std::vector<int>& tiles)`: Cells on the border (Topology::onBorder) may only be one of `tiles`.
+- `bool banBorder(const std::vector<int>& tiles)`: `tiles` may not be used anywhere on the border.
+- `void addConstraint(std::shared_ptr<Constraint> constraint)`: A rule of the whole grid, checked as the solver propagates (kept on restarts).
+- `Status step()`: ---- solving One choice and its propagation (a backtrack counts as a step).
+- `Status run()`: Steps until done or failed (with restarts, Options::maxTries).
+- `Status runFor(double ms)`: Steps for at most `ms` milliseconds (always at least one step), so a game can fill a grid a bit every frame. Restarts like run().
+- `Status status() const`: Running, Done or Failed.
+- `void restart()`: Starts over: the setup kept, a fresh try (the next derived seed).
+- `const Topology& topology() const`: ---- the state (also while running, for step mode and the editor view)
+- `const Rules& rules() const`: The rules it solves with.
+- `bool possible(int cell, int tile) const`: Whether `tile` is still possible in `cell`.
+- `int possibleCount(int cell) const`: How many tiles are still possible in `cell`.
+- `int decided(int cell) const`: The one tile left in `cell`, or -1 while it has more (or none).
+- `double entropy(int cell) const`: The cell's weighted Shannon entropy (0 once decided).
+- `std::vector<int> result() const`: A tile per cell, -1 where undecided or masked out.
+- `const std::vector<int>& order() const`: The order cells were last decided in (for watching a finished grid fill: replay it). Cells that were already forced by the setup or propagation come in the order they became single.
+- `const Stats& stats() const`: Tries, steps, bans, backtracks and time so far.
+- `const Options& options() const`: The options it was made with.
+- `const std::string& failure() const`: Why the last try failed ("" while it hasn't).
+- `struct Problem`: khy::BackgroundJobs jobs(1); auto ticket = jobs.submit([p = std::move(problem)] { return khy::wfc::solve(p); }); ... later frames: if (ticket->done()) build(ticket->take());
+- `struct Outcome`: The result of a solve: status, the tile of each cell, the order cells were filled, and stats.
+- `Outcome solve(const Problem& problem)`: Solves a problem and returns the outcome.

@@ -1,0 +1,62 @@
+# khy/TouchControls.h
+
+On-screen controls for phones, tablets and touch screens: a stick to move, a drag anywhere else to look, round buttons for the game's actions and a pause button, so every game plays with fingers alone. Players move, resize and rebind them in an edit mode (the Controls page of the game shell, "Touch controls"); the layout is saved with the bindings in the game's input file.
+
+- `struct TouchControl`: Pure logic, in pixels of the frame; InputModule feeds it fingers and applies it, UiModule draws it (khy/TouchOverlay). Tested in tests/test_touch_controls.cpp. See docs/TOUCH.md.
+- `enum class Kind : uint8_t`: What a control is.
+- `struct TouchLayoutOptions`: How to lay the controls out: how the player looks around and more.
+- `enum class Look : uint8_t`: How the player looks around: a drag anywhere free (third and first person), a right stick (games where a tap on the world matters, like pointing at a spot), or not at all.
+- `class TouchControls`: The on-screen controls: a stick, buttons and a drag to look.
+- `static std::vector<TouchControl> autoLayout(const InputMap& map, const TouchLayoutOptions& options = {})`: Guesses a layout from the actions of a map.
+- `static std::vector<std::string> buttonActions(const InputMap& map)`: Actions a button may hold, in the map's order: Button actions and Axis1D actions on a trigger, outside the menus and developer keys.
+- `static std::string lookAction(const InputMap& map)`: The axis action a look drag turns: "look.rate", else one on the right stick (not the orbit camera's, which has its own drag). Empty: none.
+- `void setDefaults(std::vector<TouchControl> controls)`: The game's layout; the shown one until the player edits theirs.
+- `const std::vector<TouchControl>& defaults() const`: The game's layout as setDefaults gave it.
+- `const std::vector<TouchControl>& layout() const`: The layout shown now (the player's, or the defaults).
+- `void setLayout(std::vector<TouchControl> controls)`: Shows this layout; every finger lets go first.
+- `void resetToDefaults()`: Back to the game's layout, opacity and look speed (Reset in the editing bar).
+- `bool hasDefaults() const`: True once setDefaults gave a layout.
+- `void setButtonLabels(std::vector<std::pair<std::string, std::string>> labels)`: The words on the buttons, by action, as the game says them right now ("light the torch" on interact; task 131c): every button of the defaults and of the shown layout gets its action's label here, or none (the action's own label) when the list leaves it out. Changes the words only: a finger on a button or a stick keeps holding it. Kept for later layouts (a new guess, the player's saved one).
+- `const std::vector<std::pair<std::string, std::string>>& buttonLabels() const`: The words setButtonLabels gave, by action.
+- `void setScreen(const glm::vec2& size, const ScreenRect& safe)`: ---- the screen, in pixels: the whole frame and its safe area
+- `const glm::vec2& screenSize() const`: what setScreen gave, pixels (0 before)
+- `void setPortraitLift(float lift)`: How far the bottom sticks and buttons stand higher on a portrait screen (TouchLayoutOptions::portraitLift).
+- `void setStickReach(float radii)`: How far a stick takes a finger going down, in its radii (TouchLayoutOptions::stickReach).
+- `float reach(const TouchControl& c) const`: How far from its middle a control takes a finger going down, pixels (a stick's stickReach radii, a button's 1.1).
+- `void setKeepClear(float topPx, float marginPx)`: The top edge (y, screen pixels) of a bar along the bottom, and the gap (pixels) to keep above it: the bottom sticks and buttons all stand higher together until the lowest one is `marginPx` clear. topPx <= 0: no bar.
+- `float keepClearShift() const`: How far (pixels) the bottom controls are moved up for the bar now, 0 when none or already clear.
+- `struct KeepClearReport`: The bar's top and the lowest bottom control's bottom edge, pixels, and whether the gap is at least the margin.
+- `KeepClearReport keepClearReport() const`: The report for the bar set with setKeepClear (G267's log line and test).
+- `glm::vec2 centre(const TouchControl& c) const`: Where a control's centre is on screen, pixels (kept whole on screen).
+- `float radius(const TouchControl& c) const`: A control's radius in pixels (its size is in short sides of the screen).
+- `float shortSide() const`: The safe area's shorter side, pixels: the unit control sizes are in.
+- `float topCornerBottom(bool rightSide) const`: How far down the screen (0..1) the buttons in a top corner reach, 0 with none there: a panel in that corner starts below it. rightSide: the top right corner, else the top left one.
+- `int controlAt(const glm::vec2& px) const`: The control under a point (sticks reach a little further than they are drawn, so a thumb need not be exact), or -1. Never the look drag.
+- `void setOffered(const std::string& action, bool offered)`: A game takes an action's button off the screen while it means nothing (CB: "Set off your C4" with no C4 held, phone n108): not drawn, takes no finger. While editing the layout every button shows, so it can still be moved. A button let go of while held lets its action go too.
+- `bool offered(const std::string& action) const`: False when the game took that action's button off (setOffered).
+- `bool shows(const TouchControl& c) const`: True when the control is drawn now (offered and shown on this page).
+- `bool wouldTake(const glm::vec2& px) const`: Whether a finger landing here would be the controls' (a control, or the look drag when there is one). Editing: only controls.
+- `bool fingerDown(uint64_t id, const glm::vec2& px)`: ---- fingers, in pixels. Down returns true when the touch is the controls' (then its moves and lift are too).
+- `bool fingerMove(uint64_t id, const glm::vec2& px)`: A finger moved; false when it isn't the controls'.
+- `bool fingerUp(uint64_t id)`: A finger lifted; false when it wasn't the controls'.
+- `bool owns(uint64_t id) const`: True while that finger is the controls'.
+- `size_t fingerCount() const`: How many fingers the controls hold right now (sticks, buttons and look drags).
+- `int fingers() const`: fingerCount() as an int.
+- `void releaseAll()`: Lets go of every finger and latched button (their actions are released).
+- `glm::vec2 stick(int stick) const`: ---- what the fingers do A stick's value as a controller's: x right, y down, length up to 1.
+- `float sourceValue(const InputSource& source) const`: A gamepad-axis source's value from the sticks (any device, full range: the caller takes halves); 0 for everything else.
+- `bool held(int index) const`: True while control `index` is pressed (a finger on it, or latched on).
+- `void apply(InputMap& map, float dt)`: Buttons, axes and the look drag into `map` (call before its update; dt in seconds since the last apply). Editing applies nothing.
+- `bool takePause()`: True once after the pause button was tapped.
+- `void setEditing(bool editing)`: ---- editing: drag a control to move it; the rest goes through these
+- `bool editing() const`: True while the player edits the layout.
+- `int selected() const`: The control picked while editing, or -1.
+- `void select(int index)`: Picks a control to edit (-1 or a bad index: none).
+- `void resize(int index, float factor)`: Scales a control's size by `factor`, within the allowed sizes (not the look drag).
+- `void setAction(int index, const std::string& action)`: Gives a button another action.
+- `void setLatch(int index, bool latch)`: Makes a button latch: a tap turns it on, the next off (crouch, sprint).
+- `int addButton(const std::string& action)`: A new button in the middle of the screen, selected. Returns its index.
+- `void remove(int index)`: Takes the control out of the layout.
+- `nlohmann::json save() const`: Saved: the layout (only when it differs from the defaults, so a game's new defaults reach players who never edited), opacity and look speed. load() drops buttons whose action the map doesn't have.
+- `[[nodiscard]] bool load(const nlohmann::json& j, const InputMap& map)`: Reads what save() wrote; false when `j` is not an object.
+- `static const char* kindName(TouchControl::Kind kind)`: The control kind's name.

@@ -1,0 +1,29 @@
+# khy/Lightmap.h
+
+Learned from: xatlas (Jonathan Young, MIT, https://github.com/jpcy/xatlas): the lightmap unwrap, charts packed into one atlas. Cosine-weighted hemisphere samples (Malley's method: a disc sample lifted onto the hemisphere), as in Pharr, Jakob and Humphreys, "Physically Based Rendering", 4th ed., 13.6.3.
+
+- `struct LightmapMesh`: One mesh that never moves, in world space (its matrix applied).
+- `LightmapMesh lightmapMesh(const ModelData& model, const glm::mat4& transform)`: A model's static meshes (skinned ones are left out: they move) as one LightmapMesh, placed by `transform`.
+- `struct LightmapLayoutOptions`: How the atlas is laid out.
+- `struct LightmapLayout`: Where each mesh lies in the atlas. xatlas splits vertices along chart seams, so each mesh gets its own (longer) vertex list: `from` says which input vertex each one copies.
+- `struct Placed`: One mesh, placed in the atlas.
+- `LightmapLayout layoutLightmap(const std::vector<LightmapMesh>& meshes, const LightmapLayoutOptions& options = {})`: Unwraps every mesh into one atlas (xatlas). An empty mesh list, or one with an index out of range, gives an empty layout with `error` set.
+- `struct LightmapLights`: The light that is baked: the sun, the sky and point lights, in linear colour (the engine's light units).
+- `struct Point`: Lamps.
+- `struct LightmapBakeOptions`: How the bake samples.
+- `struct LightmapImage`: The baked light: one linear RGB texel per atlas texel (what reaches the surface; the lit shader multiplies it by the surface's colour). `covered` marks the texels a triangle lies on; the others are padding.
+- `const glm::vec3& at(uint32_t x, uint32_t y) const`: The texel at (x, y), y down from the top row.
+- `LightmapImage bakeLightmap(const std::vector<LightmapMesh>& meshes, const LightmapLayout& layout, const LightmapLights& lights, const LightmapBakeOptions& options = {})`: Bakes `lights` onto the atlas: each covered texel's world point and facing come from its triangle; the sun and the lamps by one shadow ray each, the sky by `skyRays` rays. Deterministic for a seed, whatever the thread count.
+- `void dilateLightmap(LightmapImage& image, int passes)`: Spreads covered texels into the padding around them, `passes` texels out (each uncovered texel takes the mean of its covered neighbours) (and on from the padding an earlier call filled, LightmapImage::dilated), so bilinear filtering at a chart's edge never mixes in black.
+- `bool writeLightmapHdr(const LightmapImage& image, const std::filesystem::path& file)`: Writes the light as a Radiance .hdr (RGBE, linear). False when the file could not be written.
+- `LightmapImage bakeLightmask(const std::vector<LightmapMesh>& meshes, const LightmapLayout& layout, const glm::vec3& sunDirection, const LightmapBakeOptions& options = {})`: Step 2: what the lit shader draws with (docs/LIGHTMAPS.md "Drawing"). Not the light itself but how much of it gets through, so the live sun keeps its colour and strength (and the sky its own) while the shadows of still things come baked: red = the share of the sun's disc seen from the texel (0 where it faces away), green = the share of the sky seen (cosine weighted), blue 0. The sun is `sunDirection` (toward the sun), as it stands while the level is played.
+- `bool writeLightmaskPng(const LightmapImage& image, const std::filesystem::path& file)`: Writes a mask as an 8-bit PNG, the shares stored as they are (linear: ModelModule loads it as data, not colour). False when the file could not be written.
+- `LightmapMesh lightmapMesh(const std::vector<Vertex>& vertices, const std::vector<uint32_t>& indices, const glm::mat4& transform = glm::mat4(1.0f))`: A mesh of khy::Vertex (a khy::DynamicMeshRenderer's, a level built in code) as a LightmapMesh, placed by `transform`.
+- `void lightmappedVertices(const std::vector<Vertex>& vertices, const LightmapLayout::Placed& placed, std::vector<Vertex>& outVertices, std::vector<uint32_t>& outIndices)`: That mesh cut along the atlas's seams for DynamicMeshRenderer::setLightmap: each vertex a copy of its input one (position, colour, normal) with its uv set to its place in the atlas. `placed` is the mesh's entry in the layout.
+- `struct LightmappedPart`: One mesh part of a model, cut along the atlas's seams: what khy::ModelModule::setLightmap draws in place of the part. Vertices in the model's own space, copied from the part's (uv, normal and all); `lightmapUv` one per vertex.
+- `std::vector<LightmappedPart> lightmappedParts(const ModelData& model, const LightmapMesh& mesh, const LightmapLayout::Placed& placed)`: Every mesh part of `model` laid out in `placed` (its entry in a layout of meshes made by lightmapMesh(model, ...)): one per part, in ModelData::meshes order. Empty when `mesh` has no part ranges or they don't match the model.
+- `struct LightmapRecord`: A bake kept with its level (task 87, the rest after step 3): which copies, in which order, how fine, and for which scene, so the game draws the same copies with the picture again with no script. The editor's Bake writes it beside the picture as lightmaps/<name>.lightmap.json; opening that scene (or the game's own world, scene "") loads it.
+- `std::filesystem::path lightmapRecordFile(const std::filesystem::path& picture)`: The record's file for a picture: "lightmaps/level.png" -> "lightmaps/level.lightmap.json".
+- `std::string lightmapRecordJson(const LightmapRecord& record)`: As JSON text, as the editor writes it.
+- `bool parseLightmapRecord(const std::string& text, LightmapRecord& out, std::string* error = nullptr)`: Read back from that text: false and why (not JSON, no picture, no copies, a copy that is no id).
+- `std::vector<LightmapRecord> lightmapRecordsIn(const std::filesystem::path& folder, std::vector<std::string>* problems = nullptr)`: Every record in a folder (*.lightmap.json), by file name; a damaged one is left out and named in `problems`.

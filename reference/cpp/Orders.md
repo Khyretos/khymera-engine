@@ -1,0 +1,81 @@
+# khy/Orders.h
+
+Orders: what the player tells companions and squads to do (docs/COMMANDS.md).
+
+- `enum class OrderKind : uint8_t`: What an order asks for: move, follow, stay, attack, take cover and so on.
+- `const char* orderName(OrderKind kind)`: Stable name for files, Lua and logs: "move", "focus", ... ("" for None, "custom" for Custom).
+- `OrderKind orderFromName(const std::string& name)`: Accepts orderName() spellings; OrderKind::None if unknown.
+- `const char* orderLabel(OrderKind kind)`: What a button or the radial menu shows: "Go there", "Focus fire", ...
+- `bool orderNeedsTarget(OrderKind kind)`: Needs a thing (Attack, FocusFire, Fetch, Follow, Pet) / a point (Move).
+- `bool orderNeedsPoint(OrderKind kind)`: True only for Move.
+- `bool validOrderName(const std::string& name)`: A game's own order name ("defend", "get_crates"): 1-64 letters, digits, '_', '-' or '.', starting with a letter.
+- `enum class Formation : uint8_t`: How a group lines up when it moves: line, wedge, column, circle.
+- `const char* formationName(Formation f)`: The formation's name.
+- `Formation formationFromName(const std::string& name, Formation fallback = Formation::Wedge)`: Finds a formation from its name, or gives the fallback.
+- `glm::vec3 yawForward(float yawDegrees)`: Where `count` units stand in formation `f` around `center`, facing `yawDegrees` (CameraRig's convention: yaw 0 faces -Z, 90 faces +X; see yawForward). `spacing` metres between neighbours. Slot 0 is the front/leader slot. Heights are `center.y`. (sin, 0, -cos)
+- `float yawOf(const glm::vec3& direction)`: inverse of yawForward (XZ only); 0 for a zero vector
+- `std::vector<glm::vec3> formationSlots(Formation f, int count, const glm::vec3& center, float yawDegrees, float spacing)`: The slots, slot 0 at the front (see above).
+- `std::vector<int> assignSlots(const std::vector<glm::vec3>& units, const std::vector<glm::vec3>& slots)`: Which slot each unit takes so the squad travels the least in total (Hungarian method, exact; units and slots matched by index, sizes equal). result[unit] = slot. Paths then rarely cross.
+- `struct FollowSettings`: A companion that follows must never block the player: it keeps to one side and a little behind, stays on the side it is already on (no crossing in front), and moves further aside the faster the player goes.
+- `glm::vec3 followSlot(const glm::vec3& leader, const glm::vec3& leaderVelocity, float headingDegrees, const glm::vec3& follower, const FollowSettings& s = {})`: Where the follower should be. `heading` is the leader's facing (yaw, degrees) and only matters when they stand still; moving, their velocity decides.
+- `bool inLeadersWay(const glm::vec3& leader, const glm::vec3& leaderVelocity, const glm::vec3& point, const FollowSettings& s = {})`: Whether `point` is where the leader will walk in the next `lookAhead` seconds (within `pathWidth` of the path). A brain uses it to step aside.
+- `class Selection`: Who the next order goes to. Keeps insertion order (the first selected leads a formation). Control groups 1-9 as in every RTS: Ctrl+1 stores, 1 recalls.
+- `void clear()`: Selects nobody.
+- `void select(uint32_t id)`: only this one
+- `void set(const std::vector<uint32_t>& ids)`: Selects these (in order, no zeros or repeats).
+- `void add(uint32_t id)`: Adds one at the end (not a zero or one already in).
+- `void toggle(uint32_t id)`: Shift+click
+- `void remove(uint32_t id)`: also from every group (a unit died)
+- `bool contains(uint32_t id) const`: Whether a unit is selected.
+- `bool empty() const`: Whether nobody is selected.
+- `size_t size() const`: How many are selected.
+- `const std::vector<uint32_t>& ids() const`: The selected units, in order.
+- `void storeGroup(int group)`: 1..9; others ignored
+- `bool recallGroup(int group)`: false if empty (the selection is kept)
+- `const std::vector<uint32_t>& group(int group) const`: A control group (empty for one outside 1..9).
+- `struct ScreenUnit`: Units whose screen position lies in the rectangle between two corners (any order), for a drag-box (mouse) or a two-corner touch selection.
+- `std::vector<uint32_t> unitsInRect(const std::vector<ScreenUnit>& units, const glm::vec2& a, const glm::vec2& b)`: The units on screen inside the rectangle between `a` and `b` (see above).
+- `uint32_t unitNear(const std::vector<ScreenUnit>& units, const glm::vec2& point, float radius)`: The unit nearest `point` within `radius` pixels, 0 if none (tap/click).
+- `enum class Relation : uint8_t`: What the pointer (mouse, finger, a controller's reticle) is on.
+- `struct PointerTarget`: What the pointer is over: ground, a thing, an item, an enemy, and where.
+- `struct UnitAbilities`: What the units can do: a pet fetches but doesn't fight; a soldier fights but doesn't fetch (a soldier sent to an item goes there).
+- `struct PointerModifiers`: The keys held with a click: force (Ctrl) and queue (Shift).
+- `Order contextOrder(const std::vector<uint32_t>& units, const PointerTarget& target, const UnitAbilities& can, const PointerModifiers& mods = {}, uint32_t issuer = 0)`: Works out the order a click means, from what is under the pointer, what the units can do and the keys held.
+- `class RadialMenu`: A ring of choices picked with a stick (controller), a drag (mouse held, finger held): item 0 at the top, then clockwise. The direction picks; near the centre nothing is picked. The pick is sticky within a few degrees of the border so a worn stick doesn't flicker between two.
+- `void setItems(int items)`: Sets how many items the radial menu has.
+- `int items() const`: How many items it has.
+- `int updateStick(const glm::vec2& stick, float deadzone = 0.45f)`: Stick in -1..1 (y down, SDL's convention); returns the picked item, -1 = none.
+- `int updatePointer(const glm::vec2& offset, float deadzonePixels = 28.0f)`: Pointer offset from where the wheel opened, in pixels.
+- `int picked() const`: The item picked now, -1 none.
+- `void reset()`: Nothing picked.
+- `glm::vec2 direction(int i) const`: Unit direction of item `i` on screen (y down), for drawing it.
+- `struct Order`: An order: its kind, who it is for, the target and the point.
+- `struct UnitOrder`: One unit's share of an order: the unit's own slot, the shared target.
+- `enum class Status : uint8_t`: How an order is going: given, running, done or failed.
+- `std::string orderNameOf(const UnitOrder& o)`: The name an order goes by: a Custom one's own name, else orderName(kind).
+- `class OrderBoard`: Every unit's current order and queue. Give orders with issue(); a brain reads current(), marks it running, then done or failed, and the next queued order (or Free) takes over. Listeners hear every change, which is how the "Ordered" / "OrderDone" events and the HUD learn of them.
+- `void setPositionFn(PositionFn position)`: Tells the board how to find a unit's position.
+- `uint64_t issue(const Order& order, std::string* why = nullptr)`: Validates (a Fetch needs a target, ...), splits it per unit (formation slots for Move/Regroup, and for Stay with a point) and gives it. Returns the order id, 0 if it was invalid (`why` says).
+- `const UnitOrder* current(uint32_t unit) const`: A unit's current order, or null.
+- `OrderKind currentKind(uint32_t unit) const`: The kind of a unit's current order.
+- `size_t queued(uint32_t unit) const`: orders waiting after the current one
+- `void markRunning(uint32_t unit)`: A brain took up its current order (Given to Running).
+- `void complete(uint32_t unit, bool ok = true)`: The current order ended; the next queued one starts (or none).
+- `void cancel(uint32_t unit)`: current and queued orders go; the unit is free
+- `void forget(uint32_t unit)`: the unit is gone (died, removed): no events after this
+- `void targetGone(uint32_t thing)`: A thing left the world (a target died, a ball was removed): orders about it end, Attack/FocusFire as done, Fetch/Follow/Pet as failed.
+- `std::vector<uint32_t> units() const`: Every unit the board knows.
+- `struct Listener`: Functions the board calls when orders change.
+- `std::function<void(uint32_t unit, const UnitOrder&)> ordered`: a new current order
+- `std::function<void(uint32_t unit, const UnitOrder&, bool ok)> finished`: done / failed
+- `int listen(Listener l)`: returns a handle for unlisten
+- `void unlisten(int handle)`: Stops calling the listener with that handle.
+- `struct IntentSample`: A good companion acts before being told: it looks where you look, goes ahead the way you are heading, comes to you when you stop near it, and gets out of your way. IntentReader turns the player's own movement and view into those hints; brains decide what to do with them.
+- `struct IntentCandidate`: One thing the player might mean, with its position and what it is to the player.
+- `struct Intent`: What the player seems to be doing or wanting right now.
+- `enum class Kind : uint8_t`: The kinds of intent: idle, walking, running, looking at something, heading to something.
+- `struct IntentSettings`: How fast is walking or running, and how long before idle.
+- `class IntentReader`: Reads the player's movement and guesses what they want.
+- `const Intent& update(const IntentSample& player, const std::vector<IntentCandidate>& things, float dt)`: Feeds it the player and the things around; returns the intent.
+- `const Intent& intent() const`: The latest intent.
+- `const char* intentName(Intent::Kind kind)`: The intent kind's name.

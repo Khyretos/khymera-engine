@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>online · Khymera manual</title><meta name="description" content="Online play of the dungeon demo"><link rel="canonical" href="https://khyretos.github.io/khymera-engine/reference/lua/online.html">
+<meta property="og:site_name" content="Khymera Engine"><meta property="og:title" content="online · Khymera manual"><meta property="og:description" content="Online play of the dungeon demo"><meta property="og:image" content="https://khyretos.github.io/khymera-engine/_static/og-image.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<link rel="alternate" type="text/markdown" href="online.md" title="This page as Markdown">
+<link rel="icon" href="../../_static/favicon.ico" sizes="48x48"><link rel="icon" href="../../_static/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../../_static/apple-touch-icon.png"><meta name="theme-color" content="#0A0A0A">
+<link rel="stylesheet" href="../../_static/book.css">
+<script src="../../_static/theme.js"></script>
+</head><body class="kind-gen page-online">
+<a class="skip" href="#content">Skip to the text</a>
+<div class="layout">
+<aside class="sidebar" id="sidebar" aria-label="The manual">
+<a class="brand" href="../../index.html"><img class="on-dark" src="../../_static/logo.png" alt=""><img class="on-light" src="../../_static/mark-light.svg" alt=""><span>Khymera Engine<small>Manual</small></span></a>
+<form class="search" action="../../search.html" role="search"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 10m-7 0a7 7 0 1 0 14 0a7 7 0 1 0 -14 0" /><path d="M21 21l-6 -6" /></svg><input name="q" type="search" autocomplete="off" placeholder="Search the manual" aria-label="Search the manual"><kbd>/</kbd><div class="results" hidden></div></form>
+<nav class="tree" data-up="../.." data-here="reference/lua/online.html" aria-label="Chapters"><a href="../../contents.html">Contents</a></nav>
+</aside>
+<div class="main">
+<header class="topbar"><button type="button" class="menu" aria-label="Chapters" aria-controls="sidebar"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l16 0" /><path d="M4 12l16 0" /><path d="M4 18l16 0" /></svg></button><ol class="crumbs"><li><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l-2 0l9 -9l9 9l-2 0" /><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-7" /><path d="M9 21v-6a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v6" /></svg><span class="sr">Home</span></a></li><li><a href="../../parts/reference.html">Reference</a></li><li><a href="../lua-api.html">Lua API</a></li><li aria-current="page">online</li></ol>
+<div class="tools"><a class="tool" href="online.md" title="This page as plain Markdown (for AI tools)"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5m0 2a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2z" /><path d="M7 15v-6l2 2l2 -2v6" /><path d="M14 13l2 2l2 -2m-2 2v-6" /></svg><span>Markdown</span></a>
+<button type="button" class="tool theme" aria-label="Light or dark"><svg class="icon dark-only" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454z" /></svg><svg class="icon light-only" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 12m-4 0a4 4 0 1 0 8 0a4 4 0 1 0 -8 0" /><path d="M3 12h1m8 -9v1m8 8h1m-9 8v1m-6.4 -15.4l.7 .7m12.1 -.7l-.7 .7m0 11.4l.7 .7m-12.1 -.7l-.7 .7" /></svg></button></div></header>
+<div class="content-wrap"><main id="content"><article class="doc">
+<p class="kicker">Lua table · module </p>
+<h1 id="online"><code>online</code></h1>
+<p class="lead">Online play of the dungeon demo</p>
+<h2 id="description">Description<a class="anchor" href="#description">#</a></h2>
+<p>Host and joiner helpers of the dungeon demo: remote players, held items, shared world options. A demo table, not the engine.</p>
+<h2 id="functions">Functions<a class="anchor" href="#functions">#</a></h2>
+<div class="table-wrap"><table class="summary"><thead><tr><th>Returns</th><th>Function</th><th>What it does</th></tr></thead><tbody>
+<tr><td><code class="type">boolean</code></td><td><a href="#adopt"><code>online.adopt(options, force?)</code></a></td><td>On a joiner: builds the host&#x27;s world; true when the scripts load again to do it.</td></tr>
+<tr><td><code class="type">nothing</code></td><td><a href="#bot"><code>online.bot(slot, opts?)</code></a></td><td>Host: shows one of its own characters to the others as a network player; nil removes it.</td></tr>
+<tr><td><code class="type">nothing</code></td><td><a href="#endstrike"><code>online.endStrike(id)</code></a></td><td>Stops the strike clip playing on a friend&#x27;s body.</td></tr>
+<tr><td><code class="type">boolean</code></td><td><a href="#hold"><code>online.hold(id, model, opts?)</code></a></td><td>Puts a model in a friend&#x27;s hands; nil puts it away.</td></tr>
+<tr><td><code class="type">nothing</code></td><td><a href="#onheld"><code>online.onHeld(fn)</code></a></td><td>Calls fn(id, top, head, raise) after a friend&#x27;s body placed its item.</td></tr>
+<tr><td><code class="type">boolean, string</code></td><td><a href="#option"><code>online.option(name)</code></a></td><td>A world option of the host this screen joined.</td></tr>
+<tr><td><code class="type">integer</code></td><td><a href="#playerid"><code>online.playerId(slot?)</code></a></td><td>This screen&#x27;s network id for local player 1 or 2.</td></tr>
+<tr><td><code class="type">table</code></td><td><a href="#remotes"><code>online.remotes()</code></a></td><td>Every other player (and the host&#x27;s bots) with where this screen draws them.</td></tr>
+<tr><td><code class="type">integer</code></td><td><a href="#replicatecrates"><code>online.replicateCrates(ids)</code></a></td><td>Makes the level&#x27;s breakable boxes break along the host&#x27;s cuts.</td></tr>
+<tr><td><code class="type">nothing</code></td><td><a href="#setheld"><code>online.setHeld(kind, flags?, slot?)</code></a></td><td>Tells the others what this screen&#x27;s player holds, and its flags.</td></tr>
+<tr><td><code class="type">nothing</code></td><td><a href="#setworld"><code>online.setWorld(options)</code></a></td><td>Host: the options this dungeon was built with.</td></tr>
+<tr><td><code class="type">string, boolean</code></td><td><a href="#state"><code>online.state()</code></a></td><td>Offline, host or client, and whether a connection is up.</td></tr>
+<tr><td><code class="type">nothing</code></td><td><a href="#stepaside"><code>online.stepAside(slot?)</code></a></td><td>Steps a just-placed player clear of anyone standing there.</td></tr>
+<tr><td><code class="type">boolean</code></td><td><a href="#strike"><code>online.strike(id, clips, opts?)</code></a></td><td>Plays an arm clip on a friend&#x27;s body, for a swing seen by the others.</td></tr>
+</tbody></table></div>
+<h2 id="function-descriptions">Function descriptions<a class="anchor" href="#function-descriptions">#</a></h2>
+<section class="api-fn" id="adopt"><h3><code>online.adopt(options, force?) -&gt; reloading</code><a class="anchor" href="#adopt">#</a></h3><p class="api-meta"><span class="badge side">client</span> <span class="badge warn">experimental</span></p>
+<p class="api-tip">On a joiner: builds the host&#x27;s world; true when the scripts load again to do it.</p>
+<p>Compares the host&#x27;s world options with the ones this screen built from. If they differ (or force is set on the first adopt) the scripts reload to build the host&#x27;s dungeon. Gives false on a host or offline.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>options</code></td><td><code>table</code></td><td></td><td>The world options of this script (strings, numbers, booleans)</td></tr><tr><td><code>force</code> <span class="badge">optional</span></td><td><code>boolean</code></td><td><code>false</code></td><td>Reload on the first adopt even when the options match</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>reloading</code> <code>boolean</code>: true when the scripts load again</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/demos/dungeon_demo/src/Online.cpp#L600">demos/dungeon_demo/src/Online.cpp:600</a></p>
+</section>
+<section class="api-fn" id="bot"><h3><code>online.bot(slot, opts?)</code><a class="anchor" href="#bot">#</a></h3><p class="api-meta"><span class="badge side">client</span> <span class="badge warn">experimental</span></p>
+<p class="api-tip">Host: shows one of its own characters to the others as a network player; nil removes it.</p>
+<p>The others draw it from online.remotes (character &quot;dungeon.bot&quot;). Only works while hosting.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>slot</code></td><td><code>integer</code></td><td></td><td>A bot slot (2 and up)</td></tr><tr><td><code>opts</code> <span class="badge">optional</span></td><td><code>table</code></td><td></td><td>{pos, facing, state, flags, speed, health, name}; nil removes the bot</td></tr></tbody></table></div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/demos/dungeon_demo/src/Online.cpp#L646">demos/dungeon_demo/src/Online.cpp:646</a></p>
+</section>
+<section class="api-fn" id="endstrike"><h3><code>online.endStrike(id)</code><a class="anchor" href="#endstrike">#</a></h3><p class="api-meta"><span class="badge side">client</span> <span class="badge warn">experimental</span></p>
+<p class="api-tip">Stops the strike clip playing on a friend&#x27;s body.</p>
+<p>See online.strike.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>id</code></td><td><code>integer</code></td><td></td><td>The remote player id</td></tr></tbody></table></div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/demos/dungeon_demo/src/Online.cpp#L541">demos/dungeon_demo/src/Online.cpp:541</a></p>
+</section>
+<section class="api-fn" id="hold"><h3><code>online.hold(id, model, opts?) -&gt; ok</code><a class="anchor" href="#hold">#</a></h3><p class="api-meta"><span class="badge side">client</span> <span class="badge warn">experimental</span></p>
+<p class="api-tip">Puts a model in a friend&#x27;s hands; nil puts it away.</p>
+<p>Gives false when there is no body for that player yet.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>id</code></td><td><code>integer</code></td><td></td><td>The remote player id</td></tr><tr><td><code>model</code></td><td><code>integer</code></td><td></td><td>A model id; nil puts it away</td></tr><tr><td><code>opts</code> <span class="badge">optional</span></td><td><code>table</code></td><td></td><td>{grip = 0.25, radius = 0.02}</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>ok</code> <code>boolean</code>: true when the body took it</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/demos/dungeon_demo/src/Online.cpp#L494">demos/dungeon_demo/src/Online.cpp:494</a></p>
+</section>
+<section class="api-fn" id="onheld"><h3><code>online.onHeld(fn)</code><a class="anchor" href="#onheld">#</a></h3><p class="api-meta"><span class="badge side">client</span> <span class="badge warn">experimental</span></p>
+<p class="api-tip">Calls fn(id, top, head, raise) after a friend&#x27;s body placed its item.</p>
+<p>For effects that must follow the held item without lag.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>fn</code></td><td><code>function</code></td><td></td><td>fn(id, top, head, raise); nil to stop</td></tr></tbody></table></div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/demos/dungeon_demo/src/Online.cpp#L568">demos/dungeon_demo/src/Online.cpp:568</a></p>
+</section>
+<section class="api-fn" id="option"><h3><code>online.option(name) -&gt; has, value</code><a class="anchor" href="#option">#</a></h3><p class="api-meta"><span class="badge side">client</span> <span class="badge warn">experimental</span></p>
+<p class="api-tip">A world option of the host this screen joined.</p>
+<p>Gives false when this screen has not joined a host&#x27;s world; otherwise true and the value (nil when unset).</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>name</code></td><td><code>string</code></td><td></td><td>The option name</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>has</code> <code>boolean</code>: true once joined</li><li><code>value</code> <code>string</code>: The value the host set, or nil</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/demos/dungeon_demo/src/Online.cpp#L546">demos/dungeon_demo/src/Online.cpp:546</a></p>
+</section>
+<section class="api-fn" id="playerid"><h3><code>online.playerId(slot?) -&gt; id</code><a class="anchor" href="#playerid">#</a></h3><p class="api-meta"><span class="badge side">client</span> <span class="badge warn">experimental</span></p>
+<p class="api-tip">This screen&#x27;s network id for local player 1 or 2.</p>
+<p>0 while not connected.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>slot</code> <span class="badge">optional</span></td><td><code>integer</code></td><td><code>0</code></td><td>0 for player 1, 1 for player 2</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>id</code> <code>integer</code>: The id</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/demos/dungeon_demo/src/Online.cpp#L425">demos/dungeon_demo/src/Online.cpp:425</a></p>
+</section>
+<section class="api-fn" id="remotes"><h3><code>online.remotes() -&gt; players</code><a class="anchor" href="#remotes">#</a></h3><p class="api-meta"><span class="badge side">client</span> <span class="badge warn">experimental</span></p>
+<p class="api-tip">Every other player (and the host&#x27;s bots) with where this screen draws them.</p>
+<p>One entry per remote player each call.</p>
+
+<p class="api-label">Gives back</p><ul class="returns"><li><code>players</code> <code>table</code>: A list of {id, name, character, pos, facing, netPos, yaw, speed, state, held, flags, health, top, head, body}</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/demos/dungeon_demo/src/Online.cpp#L439">demos/dungeon_demo/src/Online.cpp:439</a></p>
+</section>
+<section class="api-fn" id="replicatecrates"><h3><code>online.replicateCrates(ids) -&gt; n</code><a class="anchor" href="#replicatecrates">#</a></h3><p class="api-meta"><span class="badge side">client</span> <span class="badge warn">experimental</span></p>
+<p class="api-tip">Makes the level&#x27;s breakable boxes break along the host&#x27;s cuts.</p>
+<p>Tells the network layer which breakable ids to keep in step between host and joiners.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>ids</code></td><td><code>table</code></td><td></td><td>A list of breakable ids</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>n</code> <code>integer</code>: How many were registered</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/demos/dungeon_demo/src/Online.cpp#L628">demos/dungeon_demo/src/Online.cpp:628</a></p>
+</section>
+<section class="api-fn" id="setheld"><h3><code>online.setHeld(kind, flags?, slot?)</code><a class="anchor" href="#setheld">#</a></h3><p class="api-meta"><span class="badge side">client</span> <span class="badge warn">experimental</span></p>
+<p class="api-tip">Tells the others what this screen&#x27;s player holds, and its flags.</p>
+<p>Sent with the player&#x27;s state.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>kind</code></td><td><code>integer</code></td><td></td><td>What is held (0 to 255; 0 nothing)</td></tr><tr><td><code>flags</code> <span class="badge">optional</span></td><td><code>integer</code></td><td><code>0</code></td><td>Bits of flags (0 to 255)</td></tr><tr><td><code>slot</code> <span class="badge">optional</span></td><td><code>integer</code></td><td><code>0</code></td><td>0 for player 1, 1 for player 2</td></tr></tbody></table></div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/demos/dungeon_demo/src/Online.cpp#L431">demos/dungeon_demo/src/Online.cpp:431</a></p>
+</section>
+<section class="api-fn" id="setworld"><h3><code>online.setWorld(options)</code><a class="anchor" href="#setworld">#</a></h3><p class="api-meta"><span class="badge side">client</span> <span class="badge warn">experimental</span></p>
+<p class="api-tip">Host: the options this dungeon was built with.</p>
+<p>Joiners compare these with their own in online.adopt.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>options</code></td><td><code>table</code></td><td></td><td>World options (strings, numbers, booleans)</td></tr></tbody></table></div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/demos/dungeon_demo/src/Online.cpp#L595">demos/dungeon_demo/src/Online.cpp:595</a></p>
+</section>
+<section class="api-fn" id="state"><h3><code>online.state() -&gt; role, connected</code><a class="anchor" href="#state">#</a></h3><p class="api-meta"><span class="badge side">client</span> <span class="badge warn">experimental</span></p>
+<p class="api-tip">Offline, host or client, and whether a connection is up.</p>
+<p>A host counts as connected.</p>
+
+<p class="api-label">Gives back</p><ul class="returns"><li><code>role</code> <code>string</code>: &quot;offline&quot;, &quot;host&quot; or &quot;client&quot;</li><li><code>connected</code> <code>boolean</code>: Connected</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/demos/dungeon_demo/src/Online.cpp#L419">demos/dungeon_demo/src/Online.cpp:419</a></p>
+</section>
+<section class="api-fn" id="stepaside"><h3><code>online.stepAside(slot?)</code><a class="anchor" href="#stepaside">#</a></h3><p class="api-meta"><span class="badge side">client</span> <span class="badge warn">experimental</span></p>
+<p class="api-tip">Steps a just-placed player clear of anyone standing there.</p>
+<p>A joiner calls it once placed; the host may then see it.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>slot</code> <span class="badge">optional</span></td><td><code>integer</code></td><td><code>0</code></td><td>0 for player 1, 1 for player 2</td></tr></tbody></table></div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/demos/dungeon_demo/src/Online.cpp#L560">demos/dungeon_demo/src/Online.cpp:560</a></p>
+</section>
+<section class="api-fn" id="strike"><h3><code>online.strike(id, clips, opts?) -&gt; ok</code><a class="anchor" href="#strike">#</a></h3><p class="api-meta"><span class="badge side">client</span> <span class="badge warn">experimental</span></p>
+<p class="api-tip">Plays an arm clip on a friend&#x27;s body, for a swing seen by the others.</p>
+<p>Plays the first of the clip names it finds. rate must be above 0 and hitAt 0 or more.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>id</code></td><td><code>integer</code></td><td></td><td>The remote player id</td></tr><tr><td><code>clips</code></td><td><code>table</code></td><td></td><td>A list of clip names</td></tr><tr><td><code>opts</code> <span class="badge">optional</span></td><td><code>table</code></td><td></td><td>{rate = 1, mirror = false, hitAt = 0}: speed, flip left and right, time of the impact (s)</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>ok</code> <code>boolean</code>: true when a clip played</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/demos/dungeon_demo/src/Online.cpp#L517">demos/dungeon_demo/src/Online.cpp:517</a></p>
+</section>
+</article><nav class="pager" aria-label="Previous and next"><a class="prev" href="net.html"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l14 0" /><path d="M5 12l6 6" /><path d="M5 12l6 -6" /></svg><span><small>Previous</small>net</span></a><a class="next" href="order.html"><span><small>Next</small>order</span><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l14 0" /><path d="M13 18l6 -6" /><path d="M13 6l6 6" /></svg></a></nav>
+<footer class="foot"><a href="https://kreative-kompas.com/"><img class="kk-sig on-light" src="../../_static/kk-signature-light.png" alt="A product of Kreative Kompas"><img class="kk-sig on-dark" src="../../_static/kk-signature-dark.png" alt="A product of Kreative Kompas"></a><p>Khymera Engine manual · built 2026-12-26 from <code>docs/</code> by <code>tools/docs_site/book.py</code> ·
+MIT licence · <a href="../../contents.html">Contents</a> · <a href="../../llms.txt">llms.txt</a></p></footer></main>
+<aside class="toc" aria-label="On this page"><p>On this page</p><ul><li class="l2"><a href="#description">Description</a></li><li class="l2"><a href="#functions">Functions</a></li><li class="l2"><a href="#function-descriptions">Function descriptions</a></li><li class="l3"><a href="#adopt">online.adopt</a></li><li class="l3"><a href="#bot">online.bot</a></li><li class="l3"><a href="#endstrike">online.endStrike</a></li><li class="l3"><a href="#hold">online.hold</a></li><li class="l3"><a href="#onheld">online.onHeld</a></li><li class="l3"><a href="#option">online.option</a></li><li class="l3"><a href="#playerid">online.playerId</a></li><li class="l3"><a href="#remotes">online.remotes</a></li><li class="l3"><a href="#replicatecrates">online.replicateCrates</a></li><li class="l3"><a href="#setheld">online.setHeld</a></li><li class="l3"><a href="#setworld">online.setWorld</a></li><li class="l3"><a href="#state">online.state</a></li><li class="l3"><a href="#stepaside">online.stepAside</a></li><li class="l3"><a href="#strike">online.strike</a></li></ul></aside></div></div></div>
+<script src="../../nav.js"></script><script src="../../_static/book.js"></script>
+</body></html>

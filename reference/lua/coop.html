@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>coop · Khymera manual</title><meta name="description" content="The second player of the dungeon demo"><link rel="canonical" href="https://khyretos.github.io/khymera-engine/reference/lua/coop.html">
+<meta property="og:site_name" content="Khymera Engine"><meta property="og:title" content="coop · Khymera manual"><meta property="og:description" content="The second player of the dungeon demo"><meta property="og:image" content="https://khyretos.github.io/khymera-engine/_static/og-image.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<link rel="alternate" type="text/markdown" href="coop.md" title="This page as Markdown">
+<link rel="icon" href="../../_static/favicon.ico" sizes="48x48"><link rel="icon" href="../../_static/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../../_static/apple-touch-icon.png"><meta name="theme-color" content="#0A0A0A">
+<link rel="stylesheet" href="../../_static/book.css">
+<script src="../../_static/theme.js"></script>
+</head><body class="kind-gen page-coop">
+<a class="skip" href="#content">Skip to the text</a>
+<div class="layout">
+<aside class="sidebar" id="sidebar" aria-label="The manual">
+<a class="brand" href="../../index.html"><img class="on-dark" src="../../_static/logo.png" alt=""><img class="on-light" src="../../_static/mark-light.svg" alt=""><span>Khymera Engine<small>Manual</small></span></a>
+<form class="search" action="../../search.html" role="search"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 10m-7 0a7 7 0 1 0 14 0a7 7 0 1 0 -14 0" /><path d="M21 21l-6 -6" /></svg><input name="q" type="search" autocomplete="off" placeholder="Search the manual" aria-label="Search the manual"><kbd>/</kbd><div class="results" hidden></div></form>
+<nav class="tree" data-up="../.." data-here="reference/lua/coop.html" aria-label="Chapters"><a href="../../contents.html">Contents</a></nav>
+</aside>
+<div class="main">
+<header class="topbar"><button type="button" class="menu" aria-label="Chapters" aria-controls="sidebar"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l16 0" /><path d="M4 12l16 0" /><path d="M4 18l16 0" /></svg></button><ol class="crumbs"><li><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l-2 0l9 -9l9 9l-2 0" /><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-7" /><path d="M9 21v-6a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v6" /></svg><span class="sr">Home</span></a></li><li><a href="../../parts/reference.html">Reference</a></li><li><a href="../lua-api.html">Lua API</a></li><li aria-current="page">coop</li></ol>
+<div class="tools"><a class="tool" href="coop.md" title="This page as plain Markdown (for AI tools)"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5m0 2a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2z" /><path d="M7 15v-6l2 2l2 -2v6" /><path d="M14 13l2 2l2 -2m-2 2v-6" /></svg><span>Markdown</span></a>
+<button type="button" class="tool theme" aria-label="Light or dark"><svg class="icon dark-only" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454z" /></svg><svg class="icon light-only" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 12m-4 0a4 4 0 1 0 8 0a4 4 0 1 0 -8 0" /><path d="M3 12h1m8 -9v1m8 8h1m-9 8v1m-6.4 -15.4l.7 .7m12.1 -.7l-.7 .7m0 11.4l.7 .7m-12.1 -.7l-.7 .7" /></svg></button></div></header>
+<div class="content-wrap"><main id="content"><article class="doc">
+<p class="kicker">Lua table · module </p>
+<h1 id="coop"><code>coop</code></h1>
+<p class="lead">The second player of the dungeon demo</p>
+<h2 id="description">Description<a class="anchor" href="#description">#</a></h2>
+<p>Local two-player helpers of the dungeon demo: the partner&#x27;s position, hands and buttons. A demo table, not the engine.</p>
+<h2 id="functions">Functions<a class="anchor" href="#functions">#</a></h2>
+<div class="table-wrap"><table class="summary"><thead><tr><th>Returns</th><th>Function</th><th>What it does</th></tr></thead><tbody>
+<tr><td><code class="type">Vec</code></td><td><a href="#facing"><code>coop.facing()</code></a></td><td>The way the second player faces, or nil before they join.</td></tr>
+<tr><td><code class="type">Vec, Vec</code></td><td><a href="#held"><code>coop.held()</code></a></td><td>The top and head of what the partner holds; nil when empty.</td></tr>
+<tr><td><code class="type">boolean</code></td><td><a href="#hold"><code>coop.hold(model, opts?)</code></a></td><td>Puts a model in the partner&#x27;s hands; nil puts it away.</td></tr>
+<tr><td><code class="type">nothing</code></td><td><a href="#onheld"><code>coop.onHeld(fn)</code></a></td><td>Calls fn(top, head, raise) each frame the partner holds something.</td></tr>
+<tr><td><code class="type">integer</code></td><td><a href="#players"><code>coop.players()</code></a></td><td>1, or 2 once someone joined the second seat.</td></tr>
+<tr><td><code class="type">Vec</code></td><td><a href="#position"><code>coop.position()</code></a></td><td>The second player&#x27;s feet, or nil before they join.</td></tr>
+<tr><td><code class="type">boolean</code></td><td><a href="#pressed"><code>coop.pressed(action)</code></a></td><td>Did the second player press an action this frame (their own controller only).</td></tr>
+<tr><td><code class="type">nothing</code></td><td><a href="#teleport"><code>coop.teleport(pos)</code></a></td><td>Puts the second player somewhere.</td></tr>
+</tbody></table></div>
+<h2 id="function-descriptions">Function descriptions<a class="anchor" href="#function-descriptions">#</a></h2>
+<section class="api-fn" id="facing"><h3><code>coop.facing() -&gt; dir</code><a class="anchor" href="#facing">#</a></h3><p class="api-meta"><span class="badge side">client</span> <span class="badge warn">experimental</span></p>
+<p class="api-tip">The way the second player faces, or nil before they join.</p>
+<p>A direction vector of the partner&#x27;s character.</p>
+
+<p class="api-label">Gives back</p><ul class="returns"><li><code>dir</code> <a href="../lua-types.html#vec"><code>Vec</code></a>: Facing direction</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/demos/dungeon_demo/src/Coop.cpp#L157">demos/dungeon_demo/src/Coop.cpp:157</a></p>
+</section>
+<section class="api-fn" id="held"><h3><code>coop.held() -&gt; top, head</code><a class="anchor" href="#held">#</a></h3><p class="api-meta"><span class="badge side">client</span> <span class="badge warn">experimental</span></p>
+<p class="api-tip">The top and head of what the partner holds; nil when empty.</p>
+<p>For effects on a held tool (a torch flame, a hammer head). Gives nothing when the partner has not joined or holds nothing.</p>
+
+<p class="api-label">Gives back</p><ul class="returns"><li><code>top</code> <a href="../lua-types.html#vec"><code>Vec</code></a>: Top of the held item</li><li><code>head</code> <a href="../lua-types.html#vec"><code>Vec</code></a>: Middle of its head</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/demos/dungeon_demo/src/Coop.cpp#L193">demos/dungeon_demo/src/Coop.cpp:193</a></p>
+</section>
+<section class="api-fn" id="hold"><h3><code>coop.hold(model, opts?) -&gt; ok</code><a class="anchor" href="#hold">#</a></h3><p class="api-meta"><span class="badge side">client</span> <span class="badge warn">experimental</span></p>
+<p class="api-tip">Puts a model in the partner&#x27;s hands; nil puts it away.</p>
+<p>The partner is the second local player. Gives false when they have not joined.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>model</code></td><td><code>integer</code></td><td></td><td>A model id (models.load); nil puts it away</td></tr><tr><td><code>opts</code> <span class="badge">optional</span></td><td><code>table</code></td><td></td><td>{grip = 0.25, radius = 0.02}: how far down the handle the hand is (m), and the handle radius</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>ok</code> <code>boolean</code>: true when it was done</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/demos/dungeon_demo/src/Coop.cpp#L174">demos/dungeon_demo/src/Coop.cpp:174</a></p>
+</section>
+<section class="api-fn" id="onheld"><h3><code>coop.onHeld(fn)</code><a class="anchor" href="#onheld">#</a></h3><p class="api-meta"><span class="badge side">client</span> <span class="badge warn">experimental</span></p>
+<p class="api-tip">Calls fn(top, head, raise) each frame the partner holds something.</p>
+<p>Runs right after the partner&#x27;s body placed the item, like player.onHeld, so a placed light or effect does not lag.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>fn</code></td><td><code>function</code></td><td></td><td>fn(top, head, raise): item top and head (Vec) and how far it is raised (number); nil to stop</td></tr></tbody></table></div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/demos/dungeon_demo/src/Coop.cpp#L203">demos/dungeon_demo/src/Coop.cpp:203</a></p>
+</section>
+<section class="api-fn" id="players"><h3><code>coop.players() -&gt; n</code><a class="anchor" href="#players">#</a></h3><p class="api-meta"><span class="badge side">client</span> <span class="badge warn">experimental</span></p>
+<p class="api-tip">1, or 2 once someone joined the second seat.</p>
+<p>Count of local players now playing.</p>
+
+<p class="api-label">Gives back</p><ul class="returns"><li><code>n</code> <code>integer</code>: 1 or 2</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/demos/dungeon_demo/src/Coop.cpp#L147">demos/dungeon_demo/src/Coop.cpp:147</a></p>
+</section>
+<section class="api-fn" id="position"><h3><code>coop.position() -&gt; pos</code><a class="anchor" href="#position">#</a></h3><p class="api-meta"><span class="badge side">client</span> <span class="badge warn">experimental</span></p>
+<p class="api-tip">The second player&#x27;s feet, or nil before they join.</p>
+<p>Where the partner&#x27;s character stands.</p>
+
+<p class="api-label">Gives back</p><ul class="returns"><li><code>pos</code> <a href="../lua-types.html#vec"><code>Vec</code></a>: Feet position</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/demos/dungeon_demo/src/Coop.cpp#L152">demos/dungeon_demo/src/Coop.cpp:152</a></p>
+</section>
+<section class="api-fn" id="pressed"><h3><code>coop.pressed(action) -&gt; pressed</code><a class="anchor" href="#pressed">#</a></h3><p class="api-meta"><span class="badge side">client</span> <span class="badge warn">experimental</span></p>
+<p class="api-tip">Did the second player press an action this frame (their own controller only).</p>
+<p>False while they have not joined.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>action</code></td><td><code>string</code></td><td></td><td>An input action name</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>pressed</code> <code>boolean</code>: true on the frame it went down</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/demos/dungeon_demo/src/Coop.cpp#L167">demos/dungeon_demo/src/Coop.cpp:167</a></p>
+</section>
+<section class="api-fn" id="teleport"><h3><code>coop.teleport(pos)</code><a class="anchor" href="#teleport">#</a></h3><p class="api-meta"><span class="badge side">client</span> <span class="badge warn">experimental</span></p>
+<p class="api-tip">Puts the second player somewhere.</p>
+<p>Does nothing before they join.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>pos</code></td><td><a href="../lua-types.html#vec"><code>Vec</code></a></td><td></td><td>Where their feet go</td></tr></tbody></table></div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/demos/dungeon_demo/src/Coop.cpp#L162">demos/dungeon_demo/src/Coop.cpp:162</a></p>
+</section>
+</article><nav class="pager" aria-label="Previous and next"><a class="prev" href="controls.html"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l14 0" /><path d="M5 12l6 6" /><path d="M5 12l6 -6" /></svg><span><small>Previous</small>controls</span></a><a class="next" href="crowd.html"><span><small>Next</small>crowd</span><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l14 0" /><path d="M13 18l6 -6" /><path d="M13 6l6 6" /></svg></a></nav>
+<footer class="foot"><a href="https://kreative-kompas.com/"><img class="kk-sig on-light" src="../../_static/kk-signature-light.png" alt="A product of Kreative Kompas"><img class="kk-sig on-dark" src="../../_static/kk-signature-dark.png" alt="A product of Kreative Kompas"></a><p>Khymera Engine manual · built 2026-12-26 from <code>docs/</code> by <code>tools/docs_site/book.py</code> ·
+MIT licence · <a href="../../contents.html">Contents</a> · <a href="../../llms.txt">llms.txt</a></p></footer></main>
+<aside class="toc" aria-label="On this page"><p>On this page</p><ul><li class="l2"><a href="#description">Description</a></li><li class="l2"><a href="#functions">Functions</a></li><li class="l2"><a href="#function-descriptions">Function descriptions</a></li><li class="l3"><a href="#facing">coop.facing</a></li><li class="l3"><a href="#held">coop.held</a></li><li class="l3"><a href="#hold">coop.hold</a></li><li class="l3"><a href="#onheld">coop.onHeld</a></li><li class="l3"><a href="#players">coop.players</a></li><li class="l3"><a href="#position">coop.position</a></li><li class="l3"><a href="#pressed">coop.pressed</a></li><li class="l3"><a href="#teleport">coop.teleport</a></li></ul></aside></div></div></div>
+<script src="../../nav.js"></script><script src="../../_static/book.js"></script>
+</body></html>

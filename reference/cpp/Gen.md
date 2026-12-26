@@ -1,0 +1,75 @@
+# khy/Gen.h
+
+Credit: see khy/Wfc.h.
+
+- `enum class ParamType : uint8_t`: The kind of a generator setting: whole number, number, flag, text or choice.
+- `const char* paramTypeName(ParamType type)`: The kind's name.
+- `struct Param`: One setting of a generator: its name, kind, default, range and a one-line tip.
+- `static Param integer(std::string name, int def, int lo, int hi, std::string tip)`: A whole-number setting with a default and a range.
+- `static Param real(std::string name, double def, double lo, double hi, std::string tip)`: A number setting with a default and a range.
+- `static Param flag(std::string name, bool def, std::string tip)`: A yes/no setting.
+- `static Param text(std::string name, std::string def, std::string tip)`: A text setting.
+- `static Param choice(std::string name, std::vector<std::string> choices, std::string def, std::string tip)`: A pick-one setting with its choices.
+- `std::string defaultText() const`: The default as it is written on a command line ("42", "0.5", "true", "dense").
+- `class Params`: Resolved parameter values: every schema entry present, checked against its range.
+- `int integer(const std::string& name) const`: An Int setting's value; throws std::out_of_range for a name the schema doesn't have (as do the others).
+- `double real(const std::string& name) const`: A Float setting's value.
+- `bool flag(const std::string& name) const`: A Bool setting's value.
+- `const std::string& text(const std::string& name) const`: Text and Choice
+- `uint64_t seed() const`: The `seed` setting.
+- `const std::vector<std::pair<std::string, std::string>>& written() const`: As written on a command line, in schema order ("seed" first).
+- `struct Node`: A room, area or place in the generator's graph (the dungeon's rooms, the town's blocks).
+- `struct Link`: A link between two nodes of a layout (a door), with a key level that opens it.
+- `struct Marker`: What stands somewhere, for a theme or a game to dress: a torch, a door, a chest, the spawn.
+- `struct Placement`: A kit piece placed by name (as SceneObject: centred on pos in x/z, bottom at pos.y).
+- `struct Collider`: A box a layout adds to the world: a wall, or a gate a game opens.
+- `struct StageTime`: How long one stage took.
+- `struct Layout`: What a generator made: its name, seed, settings, nodes, links, colliders and timings.
+- `char at(int x, int y) const`: '#' off the grid
+- `void fill(int w, int h, char c)`: Makes a w x h grid of glyph `c` (negative sizes count as 0).
+- `void set(int x, int y, char c)`: Sets one cell's glyph; ignored off the grid.
+- `glm::vec3 cellPos(int x, int y, float yUp = 0.0f) const`: A cell's middle in metres: the grid centred on the origin, rows along +z.
+- `size_t count(const std::string& markerKind) const`: How many markers of a kind there are.
+- `int nodeAt(int x, int y) const`: The node whose rectangle holds the cell (-1: none), and what made the cell ("" when unknown).
+- `std::string sourceAt(int x, int y) const`: What made the cell (cellSource), "" when unknown or off the grid.
+- `std::string toJson(const Layout& layout, bool withTimings = false)`: The layout as JSON (format "khy.layout" v1), keys and numbers written the same way every time.
+- `uint64_t fingerprint(const Layout& layout)`: hash64 of toJson without timings: the same parameters give the same number.
+- `std::string fingerprintHex(const Layout& layout)`: fingerprint() as 16 hex digits.
+- `SceneFile toScene(const Layout& layout)`: A level file: placements as objects, colliders as invisible boxes are left to the game, markers named in the description, the spawn, a ground under the grid (khy/Ground.h's rule: placed pieces sit on it, it never shows through them).
+- `class Context`: What a stage works with: the settings and the layout it is building.
+- `const Params& params() const`: The settings.
+- `uint64_t seed() const`: The seed this try runs on: the given seed on the first try, a seed made from it and the try after a reject() (so `--seed 42` is still the command that makes this layout again).
+- `int attempt() const`: Which try this is (0 the first; see reject()).
+- `Layout& layout()`: The layout being built.
+- `Rng rng(const std::string& stage, uint64_t salt = 0) const`: The seed tree: a generator for this stage (and, with salt, this cell or room). The same seed, stage and salt always give the same numbers, whatever ran before.
+- `const std::string& stage() const`: The stage running now (for rng() without a name).
+- `Rng rng(uint64_t salt = 0) const`: rng() for the stage running now.
+- `void note(std::string text)`: Adds a line to the layout's notes.
+- `void fail(std::string why)`: A stage that can't go on: the run stops and reports it.
+- `bool failed() const`: Whether a stage called fail().
+- `void reject(std::string why)`: The result breaks its rule book (task 195): the run starts over from the first stage with the next try's seed, up to the generator's `attempts` parameter (1 without one).
+- `bool rejected() const`: Whether a stage called reject().
+- `const std::string& failure() const`: Why the run failed ("" when it didn't).
+- `struct Stage`: One step of a generator: a name, a tip and the code that runs.
+- `std::function<void(Context&)> run`: The code that runs this stage.
+- `struct Generator`: A generator: a name, a title, its settings and its stages in order.
+- `const Param* param(const std::string& name) const`: One of its settings by name, or null.
+- `bool resolve(const Generator& generator, const std::map<std::string, std::string>& given, Params& out, std::string& error)`: The given values (as text: from the command line, Lua or the editor) checked against the schema, defaults filled in. False with a reason a person can act on (an unknown name with the names it has, a number out of range with the range, a choice with its choices).
+- `struct RunOptions`: How to run it: stop after a stage, a way to cancel.
+- `struct Result`: What a run gave: success or why not, the layout and the time.
+- `Result run(const Generator& generator, const Params& params, const RunOptions& options = {})`: Runs a generator with settings and returns the result.
+- `Result run(const Generator& generator, const std::map<std::string, std::string>& given, const RunOptions& options = {})`: resolve + run in one call (false ok + the reason when the parameters are wrong).
+- `std::string toCommand(const Generator& generator, const Params& params)`: The command that makes this layout again (the editor's "Copy as command"): only the parameters that differ from their defaults, and always the seed.
+- `std::string toLua(const Generator& generator, const Params& params)`: The same as Lua: gen.run("dungeon", { seed = 42, rooms = 12 })
+- `std::string describe(const Generator& generator)`: Every parameter, one a line, for --help.
+- `void addRuleParams(Generator& generator, const std::string& book = "")`: The rule-book parameters a grid generator takes: rules (the book: static, zelda, diggable, none), keys, cracked, shortcuts, fallback, attempts. -1 for keys/cracked/shortcuts: the book's.
+- `Stage rulesStage()`: The stage that runs the book over the layout's grid (khy/RuleBook.h plan()): needs rows, startCell and endCell; adds keys, doors, cracked walls and their fallback as glyphs, markers and gate colliders' cells; writes route, rules, rulesReport, node key levels and stats; and reject()s a layout that breaks the book, so the generator makes another.
+- `class Registry`: All the generators the engine knows, by name.
+- `void add(Generator generator)`: Adds a generator (or replaces the one with the same name).
+- `const Generator* find(const std::string& name) const`: A generator by name, or null.
+- `std::vector<const Generator*> all() const`: by name
+- `std::string closest(const std::string& name) const`: A close name for a typo ("dungen" -> "dungeon"), "" when none.
+- `Registry& registry()`: The process's registry, with the engine's own generators already in it.
+- `void registerBuiltins(Registry& registry)`: Adds the engine's own generators ("dungeon" and "wfc") to a registry.
+- `Generator dungeonGenerator()`: The engine's own (GenDungeon.cpp): "dungeon" rooms and corridors with a graph, "wfc" the Wave Function Collapse corridors of task 162 as a level.
+- `Generator wfcDungeonGenerator()`: The "wfc" generator (see dungeonGenerator above).

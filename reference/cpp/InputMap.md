@@ -1,0 +1,67 @@
+# khy/InputMap.h
+
+Action-based input, modelled on Escape from Tarkov's binding screen: games ask for *actions* ("jump", "lean.left", "move"), never for keys, and every action can be bound to any number of *sources* (a key, a mouse button, the wheel, mouse motion, a gamepad button, half of a stick axis, a hat direction, a HOTAS button, a gyro axis, ...) with: a trigger: Press, Release, Hold, Tap, DoubleTap, Continuous, Toggle, so one key can do different things when tapped, held or double-tapped (Tarkov's "Q tap = lean, Q hold = hold lean"); modifiers: other sources that must be held (Ctrl+E, LB+A, a HOSAS shift button), and a binding with more modifiers wins over one with fewer on the same source (Ctrl+E suppresses E); analog shaping: deadzone, response curve, invert, scale, and the threshold at which an analog source counts as pressed. Anything maps to anything: an axis half can press a button action, keys can drive an axis (W = +1, S = -1), mouse motion and gyro are axes.
+
+- `enum class SourceKind : uint8_t`: Where an input comes from: a key, a mouse button, a wheel, a pad button, a pad axis ...
+- `struct InputSource`: One input: its kind, the device, the key or button number, and which half of an axis.
+- `bool valid() const`: True when it names something.
+- `bool isRelative() const`: True for mouse movement and the like (changes, not positions).
+- `bool isAnalog() const`: True when it gives a range of values (a stick, a trigger).
+- `class InputState`: Current value of any source. Buttons 0/1, axes -1..1, relative sources per-frame deltas. `allowed` (may be null = everything) restricts "any device" sources to one player's devices in split screen.
+- `virtual float value(const InputSource& source, const std::vector<uint32_t>* allowed) const = 0`: Reads the current value of an input from the devices.
+- `enum class ActionType : uint8_t`: The kind of an action: a switch, an axis, a stick.
+- `enum class Trigger : uint8_t`: When an action fires: on press, release, hold, tap, double tap.
+- `struct Binding`: A binding: an action and the inputs that trigger it, with modifiers.
+- `struct ActionDef`: An action's definition: its id, label, group, kind and trigger.
+- `struct ActionState`: What an action is doing: held, pressed or released this update, and its value.
+- `class InputMap`: The actions and bindings of a game, and what the player is doing with them.
+- `void defineAction(const ActionDef& def)`: Declares an action.
+- `const std::vector<ActionDef>& actions() const`: Every action.
+- `const ActionDef* action(std::string_view id) const`: One action by id, or null.
+- `size_t addBinding(const Binding& b)`: Bindings. Indices are stable until a removal.
+- `void removeBinding(size_t index)`: Removes one binding (later indices move down one).
+- `void clearBindings(const std::string& action)`: Removes every binding of `action`.
+- `const std::vector<Binding>& bindings() const`: Every binding, in order.
+- `Binding& binding(size_t index)`: One binding, to change in place.
+- `std::vector<size_t> bindingsFor(const std::string& action) const`: The indices of `action`'s bindings.
+- `std::vector<size_t> conflicts(size_t index) const`: Other bindings (same context) that use the same source + modifiers + trigger: shown as conflicts in the bindings screen.
+- `void setContextEnabled(const std::string& context, bool enabled)`: Turns a group of actions on or off (a menu takes over the controls).
+- `bool contextEnabled(const std::string& context) const`: True when a group of actions is on.
+- `void setDevices(std::vector<uint32_t> devices)`: Devices this map listens to for "any device" sources (split screen).
+- `const std::vector<uint32_t>& devices() const`: The devices it listens to (empty: all of them).
+- `void update(const InputState& state, double now)`: Evaluates every binding. `now` in seconds (monotonic).
+- `const ActionState& state(std::string_view action) const`: By name; a literal or a string_view is looked up as it is (no std::string is built for the lookup).
+- `bool held(std::string_view a) const`: Whether the action is held now.
+- `bool pressed(std::string_view a) const`: Whether it went down this update.
+- `bool released(std::string_view a) const`: Whether it came up this update.
+- `double physicalHeldFor(std::string_view action) const`: How long a binding of `action` has been physically down, in seconds as of the last update (0 when none is), whatever its trigger: a Toggle action's held() flips per press, this is the button itself (CB's crouch: held long to lie down).
+- `bool pressedInTick(std::string_view a) const`: Whether it went down since the last endTick(): for code that runs at a fixed rate, which can miss a frame's pressed().
+- `bool releasedInTick(std::string_view a) const`: Whether it came up since the last endTick().
+- `void endTick()`: A fixed tick has read its input: the presses and releases it saw are spent (the next tick sees only newer ones).
+- `float axis(std::string_view a) const`: Its value now (an axis, or 0/1 for a button).
+- `glm::vec2 axis2(std::string_view a) const`: Its 2D value now (a stick).
+- `glm::vec2 axis2Raw(std::string_view a) const`: Its 2D value now before the look speed and invert (a direction to point with, such as a ring menu pick).
+- `void resetStates()`: Forget edges and toggles (after a rebind, a context switch, focus loss).
+- `void setToggleRelease(const std::string& action, const std::string& axis, float seconds)`: A Toggle binding of `action` lets go by itself once the 2D `axis` action has rested (length under 0.2) for `seconds`: a sprint started with a click of the left stick ends when the stick comes back to the middle, as in most third-person games, so the player never has to click again to walk. Held (Continuous) bindings, such as Shift, are not touched. defineCharacterActions sets it for sprint and move.
+- `void setScreenButton(const std::string& action, bool down)`: An on-screen button (a phone's tappable prompt) holding a Button action down, besides its bindings. A press and release between two updates still counts as one frame held, so a quick tap is never lost. Off while the action's context is.
+- `void setScreenAxis(const std::string& action, const glm::vec2& value)`: An on-screen control's value for an axis action (a touch button holding "throttle" at 1, a drag feeding "look.rate"), added to what its bindings give until set again; zero lets go. Off while the action's context is. See khy/TouchControls.h.
+- `enum class GyroAim : uint8_t`: When a controller's gyro turns the view (Settings > Controls "Gyro aim", G544): never, while "aim" is held, always.
+- `struct PlayerFeel`: The player's own feel from Settings > Controls (EngineSettings::Controls), on top of every binding the game made, so it reaches every game without the game reading the settings itself: stickDeadzone   a controller stick's dead zone, at least this (0 = each binding's own) triggerPoint    how far a controller trigger goes down before it counts as pressed (0 = the binding's) mouseLook       times the "look" action (mouse look), padLook times "look.rate" (stick, gyro, drag) invertX/Y       both look actions turned around gyroAim         a controller's gyro added to "look.rate" (G544): off, while "aim" is held, or always; gyroSpeed 1 = the controller turning kGyroFullLookDegrees a second is a full stick push
+- `void setPlayerFeel(const PlayerFeel& feel)`: Sets how the controls feel: sensitivity, deadzones and so on.
+- `const PlayerFeel& playerFeel() const`: How the controls feel.
+- `bool holdsToggle(const std::string& action) const`: Whether the player set `action`'s Toggle bindings to act while held (PlayerFeel::holdToggles).
+- `float deadzoneOf(const Binding& b) const`: What a binding's dead zone and press point are with the player's feel.
+- `float thresholdOf(const Binding& b) const`: The press point: the player's trigger point for a pad trigger, else the binding's own.
+- `nlohmann::json save() const`: Bindings as JSON (actions are code-defined). load() keeps actions and replaces bindings; unknown actions are dropped with a count.
+- `int load(const nlohmann::json& j)`: Returns how many bindings were dropped, or -1 when `j` holds no bindings list.
+- `void storeDefaults()`: Snapshot of the current bindings as the defaults, and back.
+- `void storeNewDefaults()`: Only for actions with no defaults yet: the earlier ones keep theirs. For a second commit after the player's own bindings were loaded, which must not become the defaults Reset goes back to.
+- `std::vector<Binding> defaultsFor(const std::string& action) const`: The default bindings of `action` (storeDefaults).
+- `void restoreDefaults(const std::string& action = {})`: 
+- `const char* toString(SourceKind k)`: JSON names for enums (used by save/load and the bindings UI).
+- `const char* toString(Trigger t)`: The trigger's JSON name.
+- `const char* toString(ActionType t)`: The action type's JSON name.
+- `SourceKind sourceKindFromString(const std::string& s)`: The kind from its JSON name; None when unknown.
+- `Trigger triggerFromString(const std::string& s)`: The trigger from its JSON name; Press when unknown.
+- `nlohmann::json toJson(const InputSource& s)`: A source as JSON: kind, code, and device and half when set.
+- `InputSource sourceFromJson(const nlohmann::json& j)`: A source from JSON (as toJson writes it).

@@ -1,0 +1,55 @@
+# khy/RuleBook.h
+
+Rule books for generated places (task 195, docs/RULE_BOOKS.md): a dungeon, a building or a level is only good when it can be finished. "Everything that starts must end" (Kees, as in BPMN): every place has a start and an end, there is a traced way from one to the other, and no choice the player makes (a bomb thrown at the wrong wall, a key used, a one-way drop) leaves them stuck. When a generator's result breaks its book, the generator makes another.
+
+- `struct Way`: A way between two places: one-way or not, and the key level that opens it.
+- `enum class ThingKind : uint8_t`: What a thing placed in a map is: a key, a pickup, a refill and so on.
+- `struct Thing`: A thing in the map: its kind, place, key level and item.
+- `struct Map`: A map to check: its places, the ways between, the things, and where the player starts.
+- `std::string placeName(int place) const`: A place's name.
+- `struct Book`: A rule book: a name, a title and the rules to run, with what a player may bring in.
+- `struct Analysis`: Every state a player can be in, for one loadout (what they bring in), and what follows.
+- `struct State`: One state: where the player is, what they opened, picked up and carry.
+- `enum class StepKind : uint8_t`: What a step of a walk was: walking through a way, or opening one.
+- `struct Step`: One step of a walk through the map: what it was, which way, where the player ends up and what was picked up.
+- `Analysis analyse(const Map& map, const Book& book, const std::vector<std::string>& loadout, size_t maxStates = 2000000)`: Walks every way a player could go and reports what is reachable.
+- `struct SoftLock`: A way to get stuck (task 212): the fewest moves after which the end can no longer be reached, told in plain words with what to change.
+- `struct Remedy`: What to add so the end is in reach again, as data (a tool can act on it): "items" (a refill of the used-up item) or "key" (of `level`).
+- `std::string text() const`: trace, cause and fixes as one message
+- `std::vector<SoftLock> softLocks(const Map& map, const Book& book, const Analysis& analysis, size_t most = 3)`: The fewest-move ways to get stuck, shortest first, at most `most`, each a different last move (one bomb on the wrong wall, one drop taken): traced from the analysis's states, which are found shortest first. Empty when nothing can get stuck, or when the analysis stopped at its limit (nothing is proved then).
+- `struct Finding`: One result of a rule: its name, whether it holds and why not.
+- `struct Report`: The report of a check: each rule's finding and how many states were walked.
+- `std::string text() const`: one line a rule
+- `std::string firstFailure() const`: "rule: why" of the first rule that failed, "" when all passed
+- `struct Rule`: A rule: a name, a tip and the code that checks the map.
+- `std::function<void(const Map&, const Book&, const Analysis& withOutside, const Analysis& alone, Finding&)> check`: Writes ok/why. `withOutside` is `full`; `alone` the analysis without outside items (the same as full for a book without them).
+- `void addRule(Rule rule)`: the same name replaces it
+- `const Rule* findRule(const std::string& name)`: null when no rule has that name
+- `std::vector<std::string> ruleNames()`: every rule's name, sorted
+- `void addBook(Book book)`: the same name replaces it
+- `const Book* findBook(const std::string& name)`: null when no book has that name
+- `std::vector<const Book*> books()`: every book, by name
+- `Report check(const Map& map, const Book& book)`: Runs the book's rules over the map (unknown rule names are a failed finding).
+- `struct GridGlyphs`: Which characters mean what when a grid is drawn as text.
+- `struct GridKey`: A key's cell and its level.
+- `struct Grid`: A grid drawn as text, with the start, the end and the keys.
+- `int width() const`: How many columns.
+- `int height() const`: How many rows.
+- `char at(glm::ivec2 c) const`: rock off the grid
+- `void set(glm::ivec2 c, char g)`: ignored off the grid
+- `bool isGate(char g) const`: a door, a cracked wall or an outside gate
+- `bool walkable(char g) const`: open floor (not rock, not a gate)
+- `struct PlanOptions`: What to plan: seed, how many keys, cracked walls and shortcuts.
+- `struct PlanResult`: What a plan made: success or why not, and counts of what it placed.
+- `PlanResult plan(Grid& grid, const Book& book, const PlanOptions& options = {})`: Adds a progression to the grid (keys, doors, cracked walls with their fallback) and checks it. The grid must have a start and an end on open cells joined by open cells. Same grid, book and options: the same result.
+- `struct GridFix`: A change to a grid that gets rid of a soft lock (task 212b): put one thing on a plain floor cell.
+- `std::vector<GridFix> gridFixes(const Grid& grid, const Book& book, size_t most = 3)`: The fixes for the soft locks of a grid, each tried on a copy and kept only when the copy passes every rule of the book (so applying one is safe). Empty when the grid has no soft lock or no data-level fix cures it (then softLocks() still says what to change).
+- `void applyGridFix(Grid& grid, const GridFix& fix)`: Applies a fix: puts its glyph on its cell (and a key's level on the grid's key list).
+- `struct SoftLockProblem`: A soft lock the editor lists in Problems (task 212b): what is wrong, in plain words, and the safe fix its button applies.
+- `void reportSoftLocks(const std::string& source, const Grid& grid, const Book& book)`: Records the soft locks of a grid under `source` (replacing what that source listed before; a grid with none clears it). Called by the Lua checks; the editor's Problems list reads them.
+- `std::vector<SoftLockProblem> softLockProblems()`: The listed soft locks, oldest first.
+- `[[nodiscard]] bool applySoftLockFix(int id, std::string* title = nullptr)`: Applies the first safe fix of problem `id` to its grid, re-checks and marks it fixed (it stays listed, saying so, until its source reports again). False when the id is unknown or no safe fix exists. `title` gets what was done.
+- `void clearSoftLockProblems()`: Forgets every listed soft lock.
+- `Map mapOf(const Grid& grid, const Book& book, std::vector<int>* cellPlace = nullptr)`: The grid as a Map: one place a connected open area between gates; the gates as ways. With `cellPlace`, which place each cell is in (-1 rock or gate), rows first.
+- `PlanResult checkGrid(const Grid& grid, const Book& book)`: Checks a grid as it is (plan() included this); fills report and route.
+- `std::vector<glm::ivec2> route(const Grid& grid, const Map& map, const Analysis& analysis)`: The analysis's solution as cells: every cell walked from the start to the end, through the keys, the bombs and the gates in the order the check found.

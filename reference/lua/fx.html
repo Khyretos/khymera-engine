@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>fx · Khymera manual</title><meta name="description" content="Particle effects by name - sparks, smoke, rain, dust; one-shots or running ones."><link rel="canonical" href="https://khyretos.github.io/khymera-engine/reference/lua/fx.html">
+<meta property="og:site_name" content="Khymera Engine"><meta property="og:title" content="fx · Khymera manual"><meta property="og:description" content="Particle effects by name - sparks, smoke, rain, dust; one-shots or running ones."><meta property="og:image" content="https://khyretos.github.io/khymera-engine/_static/og-image.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<link rel="alternate" type="text/markdown" href="fx.md" title="This page as Markdown">
+<link rel="icon" href="../../_static/favicon.ico" sizes="48x48"><link rel="icon" href="../../_static/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../../_static/apple-touch-icon.png"><meta name="theme-color" content="#0A0A0A">
+<link rel="stylesheet" href="../../_static/book.css">
+<script src="../../_static/theme.js"></script>
+</head><body class="kind-gen page-fx">
+<a class="skip" href="#content">Skip to the text</a>
+<div class="layout">
+<aside class="sidebar" id="sidebar" aria-label="The manual">
+<a class="brand" href="../../index.html"><img class="on-dark" src="../../_static/logo.png" alt=""><img class="on-light" src="../../_static/mark-light.svg" alt=""><span>Khymera Engine<small>Manual</small></span></a>
+<form class="search" action="../../search.html" role="search"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 10m-7 0a7 7 0 1 0 14 0a7 7 0 1 0 -14 0" /><path d="M21 21l-6 -6" /></svg><input name="q" type="search" autocomplete="off" placeholder="Search the manual" aria-label="Search the manual"><kbd>/</kbd><div class="results" hidden></div></form>
+<nav class="tree" data-up="../.." data-here="reference/lua/fx.html" aria-label="Chapters"><a href="../../contents.html">Contents</a></nav>
+</aside>
+<div class="main">
+<header class="topbar"><button type="button" class="menu" aria-label="Chapters" aria-controls="sidebar"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l16 0" /><path d="M4 12l16 0" /><path d="M4 18l16 0" /></svg></button><ol class="crumbs"><li><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l-2 0l9 -9l9 9l-2 0" /><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-7" /><path d="M9 21v-6a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v6" /></svg><span class="sr">Home</span></a></li><li><a href="../../parts/reference.html">Reference</a></li><li><a href="../lua-api.html">Lua API</a></li><li aria-current="page">fx</li></ol>
+<div class="tools"><a class="tool" href="fx.md" title="This page as plain Markdown (for AI tools)"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5m0 2a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2z" /><path d="M7 15v-6l2 2l2 -2v6" /><path d="M14 13l2 2l2 -2m-2 2v-6" /></svg><span>Markdown</span></a>
+<button type="button" class="tool theme" aria-label="Light or dark"><svg class="icon dark-only" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454z" /></svg><svg class="icon light-only" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 12m-4 0a4 4 0 1 0 8 0a4 4 0 1 0 -8 0" /><path d="M3 12h1m8 -9v1m8 8h1m-9 8v1m-6.4 -15.4l.7 .7m12.1 -.7l-.7 .7m0 11.4l.7 .7m-12.1 -.7l-.7 .7" /></svg></button></div></header>
+<div class="content-wrap"><main id="content"><article class="doc">
+<p class="kicker">Lua table · module ScriptModule</p>
+<h1 id="fx"><code>fx</code></h1>
+<p class="lead">Particle effects by name - sparks, smoke, rain, dust; one-shots or running ones.</p>
+<h2 id="description">Description<a class="anchor" href="#description">#</a></h2>
+<p>Particle effects from the effect library (docs/PARTICLE_EFFECTS.md lists them; recipe effects.lua). One-shot bursts with fx.play, running effects with fx.start/move/stop. A script&#x27;s running effects stop when it reloads. Every function that takes a spot also takes options: normal, velocity, scale and floor.</p>
+<p class="see-guide"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 4v16h-12a2 2 0 0 1 -2 -2v-12a2 2 0 0 1 2 -2h12z" /><path d="M19 16h-12a2 2 0 0 0 -2 2" /><path d="M9 8h6" /></svg> The guide for this part of the engine: <a href="../../PARTICLE_EFFECTS.html">docs/PARTICLE_EFFECTS.md</a></p>
+<h2 id="functions">Functions<a class="anchor" href="#functions">#</a></h2>
+<div class="table-wrap"><table class="summary"><thead><tr><th>Returns</th><th>Function</th><th>What it does</th></tr></thead><tbody>
+<tr><td><code class="type">integer</code></td><td><a href="#count"><code>fx.count()</code></a></td><td>How many running effects this script has.</td></tr>
+<tr><td><code class="type">boolean|nil, string|nil</code></td><td><a href="#define"><code>fx.define(name, effect)</code></a></td><td>Adds an effect of your own (a Lua table shaped like the YAML); true, or nil and why.</td></tr>
+<tr><td><code class="type">table</code></td><td><a href="#flames"><code>fx.flames(look)</code></a></td><td>How every flame looks (core, edges, noise, flicker, heat haze); returns the look now.</td></tr>
+<tr><td><code class="type">nothing</code></td><td><a href="#move"><code>fx.move(id, pos, opts?)</code></a></td><td>Moves a running effect (and changes its options).</td></tr>
+<tr><td><code class="type">string[]</code></td><td><a href="#names"><code>fx.names()</code></a></td><td>The names of every effect in the library.</td></tr>
+<tr><td><code class="type">boolean|nil, string|nil</code></td><td><a href="#play"><code>fx.play(name, pos, opts?)</code></a></td><td>Plays a one-shot effect at pos; true, or nil and why (an unknown name).</td></tr>
+<tr><td><code class="type">integer</code></td><td><a href="#prepare"><code>fx.prepare(...)</code></a></td><td>Makes the effects now (while loading), not on the first fx call in play.</td></tr>
+<tr><td><code class="type">Handle|nil, string|nil</code></td><td><a href="#start"><code>fx.start(name, pos, opts?)</code></a></td><td>Starts a running effect at pos; returns its id, or nil and why.</td></tr>
+<tr><td><code class="type">nothing</code></td><td><a href="#stop"><code>fx.stop(id)</code></a></td><td>Stops a running effect; what is already in the air finishes.</td></tr>
+<tr><td><code class="type">nothing</code></td><td><a href="#wind"><code>fx.wind(wind)</code></a></td><td>Sets the wind that drifts smoke and flakes, in m/s.</td></tr>
+</tbody></table></div>
+<h2 id="function-descriptions">Function descriptions<a class="anchor" href="#function-descriptions">#</a></h2>
+<section class="api-fn" id="count"><h3><code>fx.count() -&gt; n</code><a class="anchor" href="#count">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">How many running effects this script has.</p>
+<p>The number of effects this script started (fx.start) and has not stopped.</p>
+
+<p class="api-label">Gives back</p><ul class="returns"><li><code>n</code> <code>integer</code>: Running effects</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/modules/ScriptModule.cpp#L1823">engine/src/modules/ScriptModule.cpp:1823</a></p>
+</section>
+<section class="api-fn" id="define"><h3><code>fx.define(name, effect) -&gt; ok, reason</code><a class="anchor" href="#define">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Adds an effect of your own (a Lua table shaped like the YAML); true, or nil and why.</p>
+<p>Adds (or replaces) an effect in the library from a Lua table with the same fields as an effect in the YAML files (docs/PARTICLE_EFFECTS.md).</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>name</code></td><td><code>string</code></td><td></td><td>The effect&#x27;s name</td></tr><tr><td><code>effect</code></td><td><code>table</code></td><td></td><td>Its emitters and settings</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>ok</code> <code>boolean</code>|<code>nil</code>: True when added</li><li><code>reason</code> <code>string</code>|<code>nil</code>: What is wrong with it</li></ul>
+<p class="api-label">Used in these recipes</p><div class="recipe-strip">
+<a class="recipe" href="../../cookbook/gameplay.html"><img loading="lazy" alt="" src="../../cookbook/media/effects.jpg"><span>Particle effects by name</span></a>
+</div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/modules/ScriptModule.cpp#L1845">engine/src/modules/ScriptModule.cpp:1845</a></p>
+</section>
+<section class="api-fn" id="flames"><h3><code>fx.flames(look) -&gt; now</code><a class="anchor" href="#flames">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">How every flame looks (core, edges, noise, flicker, heat haze); returns the look now.</p>
+<p>Sets how every flame looks (glow layers with <code>flame</code>, such as the built-in fire, campfire and torch; docs/PARTICLE_EFFECTS.md &quot;Flames&quot;). Fields left out keep their value; with no table it only returns the look. noise 0..1 (how torn and flickery the outline is, 0.65), core 0..1 (how white-hot the core is, 0.75), edge 0..1 (how deep red the edges go, 0.7), flicker (x how fast the noise rises, 1), haze 0..1 (the heat haze, 0.6; the player&#x27;s Heat haze setting scales it), hazeSize (x the flame, how far the haze reaches, 1.6).</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>look</code></td><td><code>table</code>|<code>nil</code></td><td></td><td>Any of noise, core, edge, flicker, haze, hazeSize</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>now</code> <code>table</code>: The look now, every field</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/modules/ScriptModule.cpp#L1865">engine/src/modules/ScriptModule.cpp:1865</a></p>
+</section>
+<section class="api-fn" id="move"><h3><code>fx.move(id, pos, opts?)</code><a class="anchor" href="#move">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Moves a running effect (and changes its options).</p>
+<p>Moves an effect started with fx.start, for a torch carried about or sparks off a moving car.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>id</code></td><td><a href="../lua-types.html#handle"><code>Handle</code></a></td><td></td><td>From fx.start</td></tr><tr><td><code>pos</code></td><td><a href="../lua-types.html#vec"><code>Vec</code></a></td><td></td><td>Where it is now</td></tr><tr><td><code>opts</code> <span class="badge">optional</span></td><td><code>table</code></td><td></td><td>normal, velocity, scale, floor (as fx.play)</td></tr></tbody></table></div>
+<p class="api-label">Errors</p><ul class="errors"><li>not an effect this script started</li></ul>
+<p class="api-label">Used in these recipes</p><div class="recipe-strip">
+<a class="recipe" href="../../cookbook/gameplay.html"><img loading="lazy" alt="" src="../../cookbook/media/effects.jpg"><span>Particle effects by name</span></a>
+</div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/modules/ScriptModule.cpp#L1812">engine/src/modules/ScriptModule.cpp:1812</a></p>
+</section>
+<section class="api-fn" id="names"><h3><code>fx.names() -&gt; names</code><a class="anchor" href="#names">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">The names of every effect in the library.</p>
+<p>Every effect name fx.play and fx.start know, the game&#x27;s own fx.define ones too.</p>
+
+<p class="api-label">Gives back</p><ul class="returns"><li><code>names</code> <code>string[]</code>: Effect names</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/modules/ScriptModule.cpp#L1836">engine/src/modules/ScriptModule.cpp:1836</a></p>
+</section>
+<section class="api-fn" id="play"><h3><code>fx.play(name, pos, opts?) -&gt; ok, reason</code><a class="anchor" href="#play">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Plays a one-shot effect at pos; true, or nil and why (an unknown name).</p>
+<p>Fires an effect once (an explosion, a puff). It finishes by itself.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>name</code></td><td><code>string</code></td><td></td><td>An effect (fx.names())</td></tr><tr><td><code>pos</code></td><td><a href="../lua-types.html#vec"><code>Vec</code></a></td><td></td><td>Where</td></tr><tr><td><code>opts</code> <span class="badge">optional</span></td><td><code>table</code></td><td></td><td>Where and how big</td></tr><tr><td><code>opts.normal</code> <span class="badge">optional</span></td><td><a href="../lua-types.html#vec"><code>Vec</code></a></td><td><code>Vec(0, 1, 0)</code></td><td>Away from the surface it comes off (bursts spray around it)</td></tr><tr><td><code>opts.velocity</code> <span class="badge">optional</span></td><td><a href="../lua-types.html#vec"><code>Vec</code></a></td><td><code>Vec(0, 0, 0)</code></td><td>Of what it comes from (m/s)</td></tr><tr><td><code>opts.scale</code> <span class="badge">optional</span></td><td><code>number</code></td><td><code>1</code></td><td>Speed, size and area: 2 = twice as big</td></tr><tr><td><code>opts.floor</code> <span class="badge">optional</span></td><td><code>number</code></td><td><code>0</code></td><td>y of the ground: sparks bounce and flakes land there</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>ok</code> <code>boolean</code>|<code>nil</code>: True when played</li><li><code>reason</code> <code>string</code>|<code>nil</code>: When there is no such effect</li></ul>
+<div class="code" data-lang="lua"><div class="code-bar"><span>Example</span><button type="button" class="copy" aria-label="Copy the code"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></svg><span>Copy</span></button></div><pre><code class="language-lua"><a class="t-api" href="fx.html#play" title="Engine function: open its page">fx.play</a>(<span class="t-s">"sparks"</span>, hit.pos, {normal = hit.normal, scale = <span class="t-n">1.5</span>})</code></pre></div>
+<p class="api-label">Used in these recipes</p><div class="recipe-strip">
+<a class="recipe" href="../../cookbook/gameplay.html"><img loading="lazy" alt="" src="../../cookbook/media/effects.jpg"><span>Particle effects by name</span></a>
+</div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/modules/ScriptModule.cpp#L1793">engine/src/modules/ScriptModule.cpp:1793</a></p>
+</section>
+<section class="api-fn" id="prepare"><h3><code>fx.prepare(...) -&gt; known</code><a class="anchor" href="#prepare">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Makes the effects now (while loading), not on the first fx call in play.</p>
+<p>The particle pool and the effect library are made by the first fx.* call; that frame pays for it. Call it at the start; the names you pass are checked.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>...</code></td><td><code>string</code></td><td></td><td>Effects the game will use (fx.names())</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>known</code> <code>integer</code>: How many of the names are effects</li></ul>
+<div class="code" data-lang="lua"><div class="code-bar"><span>Example</span><button type="button" class="copy" aria-label="Copy the code"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></svg><span>Copy</span></button></div><pre><code class="language-lua"><a class="t-api" href="fx.html#prepare" title="Engine function: open its page">fx.prepare</a>(<span class="t-s">"torch"</span>, <span class="t-s">"campfire"</span>)</code></pre></div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/modules/ScriptModule.cpp#L1829">engine/src/modules/ScriptModule.cpp:1829</a></p>
+</section>
+<section class="api-fn" id="start"><h3><code>fx.start(name, pos, opts?) -&gt; id, reason</code><a class="anchor" href="#start">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Starts a running effect at pos; returns its id, or nil and why.</p>
+<p>Starts an effect that keeps going (smoke, a fire, rain) until fx.stop.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>name</code></td><td><code>string</code></td><td></td><td>An effect (fx.names())</td></tr><tr><td><code>pos</code></td><td><a href="../lua-types.html#vec"><code>Vec</code></a></td><td></td><td>Where</td></tr><tr><td><code>opts</code> <span class="badge">optional</span></td><td><code>table</code></td><td></td><td>normal, velocity, scale, floor (as fx.play)</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>id</code> <a href="../lua-types.html#handle"><code>Handle</code></a>|<code>nil</code>: For fx.move and fx.stop</li><li><code>reason</code> <code>string</code>|<code>nil</code>: When there is no such effect</li></ul>
+<div class="code" data-lang="lua"><div class="code-bar"><span>Example</span><button type="button" class="copy" aria-label="Copy the code"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></svg><span>Copy</span></button></div><pre><code class="language-lua"><span class="t-k">local</span> smoke = <a class="t-api" href="fx.html#start" title="Engine function: open its page">fx.start</a>(<span class="t-s">"smoke"</span>, <a class="t-api" href="Vec.html#vec">Vec</a>(<span class="t-n">0</span>, <span class="t-n">0</span>, -<span class="t-n">5</span>))</code></pre></div>
+<p class="api-label">Used in these recipes</p><div class="recipe-strip">
+<a class="recipe" href="../../cookbook/gameplay.html"><img loading="lazy" alt="" src="../../cookbook/media/effects.jpg"><span>Particle effects by name</span></a>
+</div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/modules/ScriptModule.cpp#L1799">engine/src/modules/ScriptModule.cpp:1799</a></p>
+</section>
+<section class="api-fn" id="stop"><h3><code>fx.stop(id)</code><a class="anchor" href="#stop">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Stops a running effect; what is already in the air finishes.</p>
+<p>Stops emitting; particles already out finish their lives.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>id</code></td><td><a href="../lua-types.html#handle"><code>Handle</code></a></td><td></td><td>From fx.start</td></tr></tbody></table></div>
+<p class="api-label">Errors</p><ul class="errors"><li>not an effect this script started</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/modules/ScriptModule.cpp#L1817">engine/src/modules/ScriptModule.cpp:1817</a></p>
+</section>
+<section class="api-fn" id="wind"><h3><code>fx.wind(wind)</code><a class="anchor" href="#wind">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Sets the wind that drifts smoke and flakes, in m/s.</p>
+<p>The wind the effects feel. The weather (weather.*) sets it too when its wind changes; the last one set wins.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>wind</code></td><td><a href="../lua-types.html#vec"><code>Vec</code></a></td><td></td><td>Metres per second</td></tr></tbody></table></div>
+<p class="api-label">Used in these recipes</p><div class="recipe-strip">
+<a class="recipe" href="../../cookbook/gameplay.html"><img loading="lazy" alt="" src="../../cookbook/media/effects.jpg"><span>Particle effects by name</span></a>
+</div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/modules/ScriptModule.cpp#L1859">engine/src/modules/ScriptModule.cpp:1859</a></p>
+</section>
+</article><nav class="pager" aria-label="Previous and next"><a class="prev" href="fsm.html"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l14 0" /><path d="M5 12l6 6" /><path d="M5 12l6 -6" /></svg><span><small>Previous</small>fsm</span></a><a class="next" href="gen.html"><span><small>Next</small>gen</span><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l14 0" /><path d="M13 18l6 -6" /><path d="M13 6l6 6" /></svg></a></nav><section class="backlinks"><h2>Pages that link here</h2><ul><li><a href="../../skills/lua-scripting/SKILL.html">The Lua skill (for people and AI)</a></li></ul></section>
+<footer class="foot"><a href="https://kreative-kompas.com/"><img class="kk-sig on-light" src="../../_static/kk-signature-light.png" alt="A product of Kreative Kompas"><img class="kk-sig on-dark" src="../../_static/kk-signature-dark.png" alt="A product of Kreative Kompas"></a><p>Khymera Engine manual · built 2026-12-26 from <code>docs/</code> by <code>tools/docs_site/book.py</code> ·
+MIT licence · <a href="../../contents.html">Contents</a> · <a href="../../llms.txt">llms.txt</a></p></footer></main>
+<aside class="toc" aria-label="On this page"><p>On this page</p><ul><li class="l2"><a href="#description">Description</a></li><li class="l2"><a href="#functions">Functions</a></li><li class="l2"><a href="#function-descriptions">Function descriptions</a></li><li class="l3"><a href="#count">fx.count</a></li><li class="l3"><a href="#define">fx.define</a></li><li class="l3"><a href="#flames">fx.flames</a></li><li class="l3"><a href="#move">fx.move</a></li><li class="l3"><a href="#names">fx.names</a></li><li class="l3"><a href="#play">fx.play</a></li><li class="l3"><a href="#prepare">fx.prepare</a></li><li class="l3"><a href="#start">fx.start</a></li><li class="l3"><a href="#stop">fx.stop</a></li><li class="l3"><a href="#wind">fx.wind</a></li></ul></aside></div></div></div>
+<script src="../../nav.js"></script><script src="../../_static/book.js"></script>
+</body></html>

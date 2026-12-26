@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>profile · Khymera manual</title><meta name="description" content="Profiling - frame times, the slowest modules and GPU passes, allocations, trace captures."><link rel="canonical" href="https://khyretos.github.io/khymera-engine/reference/lua/profile.html">
+<meta property="og:site_name" content="Khymera Engine"><meta property="og:title" content="profile · Khymera manual"><meta property="og:description" content="Profiling - frame times, the slowest modules and GPU passes, allocations, trace captures."><meta property="og:image" content="https://khyretos.github.io/khymera-engine/_static/og-image.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<link rel="alternate" type="text/markdown" href="profile.md" title="This page as Markdown">
+<link rel="icon" href="../../_static/favicon.ico" sizes="48x48"><link rel="icon" href="../../_static/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../../_static/apple-touch-icon.png"><meta name="theme-color" content="#0A0A0A">
+<link rel="stylesheet" href="../../_static/book.css">
+<script src="../../_static/theme.js"></script>
+</head><body class="kind-gen page-profile">
+<a class="skip" href="#content">Skip to the text</a>
+<div class="layout">
+<aside class="sidebar" id="sidebar" aria-label="The manual">
+<a class="brand" href="../../index.html"><img class="on-dark" src="../../_static/logo.png" alt=""><img class="on-light" src="../../_static/mark-light.svg" alt=""><span>Khymera Engine<small>Manual</small></span></a>
+<form class="search" action="../../search.html" role="search"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 10m-7 0a7 7 0 1 0 14 0a7 7 0 1 0 -14 0" /><path d="M21 21l-6 -6" /></svg><input name="q" type="search" autocomplete="off" placeholder="Search the manual" aria-label="Search the manual"><kbd>/</kbd><div class="results" hidden></div></form>
+<nav class="tree" data-up="../.." data-here="reference/lua/profile.html" aria-label="Chapters"><a href="../../contents.html">Contents</a></nav>
+</aside>
+<div class="main">
+<header class="topbar"><button type="button" class="menu" aria-label="Chapters" aria-controls="sidebar"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l16 0" /><path d="M4 12l16 0" /><path d="M4 18l16 0" /></svg></button><ol class="crumbs"><li><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l-2 0l9 -9l9 9l-2 0" /><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-7" /><path d="M9 21v-6a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v6" /></svg><span class="sr">Home</span></a></li><li><a href="../../parts/reference.html">Reference</a></li><li><a href="../lua-api.html">Lua API</a></li><li aria-current="page">profile</li></ol>
+<div class="tools"><a class="tool" href="profile.md" title="This page as plain Markdown (for AI tools)"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5m0 2a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2z" /><path d="M7 15v-6l2 2l2 -2v6" /><path d="M14 13l2 2l2 -2m-2 2v-6" /></svg><span>Markdown</span></a>
+<button type="button" class="tool theme" aria-label="Light or dark"><svg class="icon dark-only" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454z" /></svg><svg class="icon light-only" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 12m-4 0a4 4 0 1 0 8 0a4 4 0 1 0 -8 0" /><path d="M3 12h1m8 -9v1m8 8h1m-9 8v1m-6.4 -15.4l.7 .7m12.1 -.7l-.7 .7m0 11.4l.7 .7m-12.1 -.7l-.7 .7" /></svg></button></div></header>
+<div class="content-wrap"><main id="content"><article class="doc">
+<p class="kicker">Lua table · module ScriptProfile</p>
+<h1 id="profile"><code>profile</code></h1>
+<p class="lead">Profiling - frame times, the slowest modules and GPU passes, allocations, trace captures.</p>
+<h2 id="description">Description<a class="anchor" href="#description">#</a></h2>
+<p>The profiler (khy/Profiler.h, docs/PROFILING.md). Read where the frame&#x27;s time goes (CPU by module, GPU by pass, averages over the last 120 frames, in milliseconds), mark your own script&#x27;s zones, and record a trace that Perfetto (ui.perfetto.dev) opens. At 60 fps a frame has 16.7 ms.</p>
+<p class="see-guide"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 4v16h-12a2 2 0 0 1 -2 -2v-12a2 2 0 0 1 2 -2h12z" /><path d="M19 16h-12a2 2 0 0 0 -2 2" /><path d="M9 8h6" /></svg> The guide for this part of the engine: <a href="../../PROFILING.html">docs/PROFILING.md</a></p>
+<h2 id="functions">Functions<a class="anchor" href="#functions">#</a></h2>
+<div class="table-wrap"><table class="summary"><thead><tr><th>Returns</th><th>Function</th><th>What it does</th></tr></thead><tbody>
+<tr><td><code class="type">boolean</code></td><td><a href="#active"><code>profile.active()</code></a></td><td>True while a capture is recording.</td></tr>
+<tr><td><code class="type">table, table[]</code></td><td><a href="#allocations"><code>profile.allocations(on?)</code></a></td><td>Memory allocations per frame ({count, bytes, worst}) and the modules that make most.</td></tr>
+<tr><td><code class="type">string|nil, string|nil</code></td><td><a href="#capture"><code>profile.capture(seconds?, path?)</code></a></td><td>Records a trace (5 s) that Perfetto opens; returns its path, or nil and why.</td></tr>
+<tr><td><code class="type">number, number, number, number|nil</code></td><td><a href="#frame"><code>profile.frame()</code></a></td><td>Frame times in ms - the average and worst of 120 frames, the last one, and the GPU&#x27;s.</td></tr>
+<tr><td><code class="type">table[]</code></td><td><a href="#gpu"><code>profile.gpu(limit?)</code></a></td><td>The slowest GPU passes, slowest first ({name, avg, max, last} in ms).</td></tr>
+<tr><td><code class="type">table[]</code></td><td><a href="#modules"><code>profile.modules(limit?, order?)</code></a></td><td>The slowest engine modules&#x27; CPU time, slowest first ({name, avg, max, last} in ms).</td></tr>
+<tr><td><code class="type">nothing</code></td><td><a href="#pop"><code>profile.pop()</code></a></td><td>Closes the zone the last profile.push opened.</td></tr>
+<tr><td><code class="type">nothing</code></td><td><a href="#push"><code>profile.push(name)</code></a></td><td>Opens a named zone round part of your script, shown in a capture next to the engine&#x27;s.</td></tr>
+<tr><td><code class="type">string|nil, string|nil</code></td><td><a href="#stop"><code>profile.stop()</code></a></td><td>Ends a capture now and saves it; returns the path, or nil and why.</td></tr>
+</tbody></table></div>
+<h2 id="function-descriptions">Function descriptions<a class="anchor" href="#function-descriptions">#</a></h2>
+<section class="api-fn" id="active"><h3><code>profile.active() -&gt; active</code><a class="anchor" href="#active">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">True while a capture is recording.</p>
+<p>Between profile.capture and its end.</p>
+
+<p class="api-label">Gives back</p><ul class="returns"><li><code>active</code> <code>boolean</code>: Recording</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/modules/ScriptProfile.cpp#L54">engine/src/modules/ScriptProfile.cpp:54</a></p>
+</section>
+<section class="api-fn" id="allocations"><h3><code>profile.allocations(on?) -&gt; frame, modules</code><a class="anchor" href="#allocations">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Memory allocations per frame ({count, bytes, worst}) and the modules that make most.</p>
+<p>Counting costs a little, so it is off until profile.allocations(true). Averages over 120 frames; the second result lists up to 16 modules as {name, count, bytes}.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>on</code> <span class="badge">optional</span></td><td><code>boolean</code></td><td></td><td>Turn counting on or off</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>frame</code> <code>table</code>: {count, bytes, worst}</li><li><code>modules</code> <code>table[]</code>: {name, count, bytes} each</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/modules/ScriptProfile.cpp#L136">engine/src/modules/ScriptProfile.cpp:136</a></p>
+</section>
+<section class="api-fn" id="capture"><h3><code>profile.capture(seconds?, path?) -&gt; path, reason</code><a class="anchor" href="#capture">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Records a trace (5 s) that Perfetto opens; returns its path, or nil and why.</p>
+<p>Zones, frame times, GPU time and memory. The file is written when it ends (or profile.stop).</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>seconds</code> <span class="badge">optional</span></td><td><code>number</code></td><td></td><td>0..600 (default 5)</td></tr><tr><td><code>path</code> <span class="badge">optional</span></td><td><code>string</code></td><td></td><td>Where to write it (default a new file)</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>path</code> <code>string</code>|<code>nil</code>: The trace file</li><li><code>reason</code> <code>string</code>|<code>nil</code>: Why not</li></ul>
+<p class="api-label">Errors</p><ul class="errors"><li>seconds is outside 0..600</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/modules/ScriptProfile.cpp#L22">engine/src/modules/ScriptProfile.cpp:22</a></p>
+</section>
+<section class="api-fn" id="frame"><h3><code>profile.frame() -&gt; avg, worst, last, gpu</code><a class="anchor" href="#frame">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Frame times in ms - the average and worst of 120 frames, the last one, and the GPU&#x27;s.</p>
+<p>The GPU frame comes a few frames late and is nil until the GPU has timed one.</p>
+
+<p class="api-label">Gives back</p><ul class="returns"><li><code>avg</code> <code>number</code>: Average ms over 120 frames</li><li><code>worst</code> <code>number</code>: Worst ms</li><li><code>last</code> <code>number</code>: The last frame&#x27;s ms</li><li><code>gpu</code> <code>number</code>|<code>nil</code>: The GPU&#x27;s ms, or nil</li></ul>
+<div class="code" data-lang="lua"><div class="code-bar"><span>Example</span><button type="button" class="copy" aria-label="Copy the code"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></svg><span>Copy</span></button></div><pre><code class="language-lua"><span class="t-k">local</span> avg, worst = <a class="t-api" href="profile.html#frame" title="Engine function: open its page">profile.frame</a>()
+<a class="t-api" href="ui.html#text" title="Engine function: open its page">ui.text</a>(hud, <span class="t-s">"fps"</span>, <span class="t-bi">string.format</span>(<span class="t-s">"%.1f ms (worst %.1f)"</span>, avg, worst))</code></pre></div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/modules/ScriptProfile.cpp#L166">engine/src/modules/ScriptProfile.cpp:166</a></p>
+</section>
+<section class="api-fn" id="gpu"><h3><code>profile.gpu(limit?) -&gt; list</code><a class="anchor" href="#gpu">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">The slowest GPU passes, slowest first ({name, avg, max, last} in ms).</p>
+<p>Over the last 120 frames; empty where the GPU can&#x27;t time passes. limit is 1..64.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>limit</code> <span class="badge">optional</span></td><td><code>integer</code></td><td></td><td>How many (default 8)</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>list</code> <code>table[]</code>: {name = &quot;Water.render&quot;, avg, max, last} each</li></ul>
+<p class="api-label">Used in these recipes</p><div class="recipe-strip">
+<a class="recipe" href="../../cookbook/gameplay.html"><span>ENG-F06: variable-rate shading, each mode in turn on one scene, with what it saves</span></a>
+</div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/modules/ScriptProfile.cpp#L113">engine/src/modules/ScriptProfile.cpp:113</a></p>
+</section>
+<section class="api-fn" id="modules"><h3><code>profile.modules(limit?, order?) -&gt; list</code><a class="anchor" href="#modules">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">The slowest engine modules&#x27; CPU time, slowest first ({name, avg, max, last} in ms).</p>
+<p>Over the last 120 frames. limit is 1..64 (8 by default). The list also has the engine&#x27;s own parts (&quot;engine: sky prepare&quot;) and your profile.push zones (&quot;lua: name&quot;). Ordered by the average, or with &quot;last&quot; by the latest frame: what made a long frame long.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>limit</code> <span class="badge">optional</span></td><td><code>integer</code></td><td></td><td>How many (default 8)</td></tr><tr><td><code>order</code> <span class="badge">optional</span></td><td><code>string</code></td><td></td><td>&quot;avg&quot; (default) or &quot;last&quot;</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>list</code> <code>table[]</code>: {name = &quot;Physics.update&quot;, avg, max, last} each</li></ul>
+<p class="api-label">Errors</p><ul class="errors"><li>the order is &quot;avg&quot; or &quot;last&quot;</li></ul>
+<div class="code" data-lang="lua"><div class="code-bar"><span>Example</span><button type="button" class="copy" aria-label="Copy the code"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></svg><span>Copy</span></button></div><pre><code class="language-lua"><span class="t-k">local</span> _, _, last = <a class="t-api" href="profile.html#frame" title="Engine function: open its page">profile.frame</a>()
+<span class="t-k">if</span> last &gt; <span class="t-n">33</span> <span class="t-k">then</span>
+  <span class="t-k">for</span> _, m <span class="t-k">in</span> <span class="t-bi">ipairs</span>(<a class="t-api" href="profile.html#modules" title="Engine function: open its page">profile.modules</a>(<span class="t-n">5</span>, <span class="t-s">"last"</span>)) <span class="t-k">do</span> <a class="t-api" href="khy.html#log" title="Engine function: open its page">khy.log</a>(m.name .. <span class="t-s">" "</span> .. m.last) <span class="t-k">end</span>
+<span class="t-k">end</span></code></pre></div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/modules/ScriptProfile.cpp#L84">engine/src/modules/ScriptProfile.cpp:84</a></p>
+</section>
+<section class="api-fn" id="pop"><h3><code>profile.pop()</code><a class="anchor" href="#pop">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Closes the zone the last profile.push opened.</p>
+<p>Every push needs its pop in the same frame.</p>
+
+<p class="api-label">Errors</p><ul class="errors"><li>no profile.push is open</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/modules/ScriptProfile.cpp#L72">engine/src/modules/ScriptProfile.cpp:72</a></p>
+</section>
+<section class="api-fn" id="push"><h3><code>profile.push(name)</code><a class="anchor" href="#push">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Opens a named zone round part of your script, shown in a capture next to the engine&#x27;s.</p>
+<p>Close it with profile.pop. Zones nest, 64 deep at most; shown as &quot;lua- name&quot;. Always timed (two clock reads): profile.modules and the Performance panel list it as &quot;lua: name&quot;, so a long Scripts.update frame says which part of your script it was.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>name</code></td><td><code>string</code></td><td></td><td>The zone&#x27;s name</td></tr></tbody></table></div>
+<p class="api-label">Errors</p><ul class="errors"><li>more than 64 zones open (a missing profile.pop?)</li></ul>
+<div class="code" data-lang="lua"><div class="code-bar"><span>Example</span><button type="button" class="copy" aria-label="Copy the code"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></svg><span>Copy</span></button></div><pre><code class="language-lua"><a class="t-api" href="profile.html#push" title="Engine function: open its page">profile.push</a>(<span class="t-s">"pathfinding"</span>)
+<span class="t-c">-- the slow part</span>
+<a class="t-api" href="profile.html#pop" title="Engine function: open its page">profile.pop</a>()</code></pre></div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/modules/ScriptProfile.cpp#L65">engine/src/modules/ScriptProfile.cpp:65</a></p>
+</section>
+<section class="api-fn" id="stop"><h3><code>profile.stop() -&gt; path, reason</code><a class="anchor" href="#stop">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Ends a capture now and saves it; returns the path, or nil and why.</p>
+<p>Without a capture running there is nothing to save.</p>
+
+<p class="api-label">Gives back</p><ul class="returns"><li><code>path</code> <code>string</code>|<code>nil</code>: The trace file</li><li><code>reason</code> <code>string</code>|<code>nil</code>: Why not</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/modules/ScriptProfile.cpp#L40">engine/src/modules/ScriptProfile.cpp:40</a></p>
+</section>
+</article><nav class="pager" aria-label="Previous and next"><a class="prev" href="process.html"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l14 0" /><path d="M5 12l6 6" /><path d="M5 12l6 -6" /></svg><span><small>Previous</small>process</span></a><a class="next" href="ragdoll.html"><span><small>Next</small>ragdoll</span><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l14 0" /><path d="M13 18l6 -6" /><path d="M13 6l6 6" /></svg></a></nav><section class="backlinks"><h2>Pages that link here</h2><ul><li><a href="../../PROFILING.html">Profiling</a></li></ul></section>
+<footer class="foot"><a href="https://kreative-kompas.com/"><img class="kk-sig on-light" src="../../_static/kk-signature-light.png" alt="A product of Kreative Kompas"><img class="kk-sig on-dark" src="../../_static/kk-signature-dark.png" alt="A product of Kreative Kompas"></a><p>Khymera Engine manual · built 2026-12-26 from <code>docs/</code> by <code>tools/docs_site/book.py</code> ·
+MIT licence · <a href="../../contents.html">Contents</a> · <a href="../../llms.txt">llms.txt</a></p></footer></main>
+<aside class="toc" aria-label="On this page"><p>On this page</p><ul><li class="l2"><a href="#description">Description</a></li><li class="l2"><a href="#functions">Functions</a></li><li class="l2"><a href="#function-descriptions">Function descriptions</a></li><li class="l3"><a href="#active">profile.active</a></li><li class="l3"><a href="#allocations">profile.allocations</a></li><li class="l3"><a href="#capture">profile.capture</a></li><li class="l3"><a href="#frame">profile.frame</a></li><li class="l3"><a href="#gpu">profile.gpu</a></li><li class="l3"><a href="#modules">profile.modules</a></li><li class="l3"><a href="#pop">profile.pop</a></li><li class="l3"><a href="#push">profile.push</a></li><li class="l3"><a href="#stop">profile.stop</a></li></ul></aside></div></div></div>
+<script src="../../nav.js"></script><script src="../../_static/book.js"></script>
+</body></html>

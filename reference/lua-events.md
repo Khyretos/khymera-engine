@@ -1,0 +1,82 @@
+# Events (hooks)
+
+- `AnimEvent` (client): An animation reached a named event; e has instance, clip and name.
+- `Arrived` (client): A creature reached where it was sent; e has who, at and thing.
+- `Attacks` (client): A creature is close enough to attack; e has who and target.
+- `Break` (both): A breakable object broke into pieces; gets its id.
+- `BreakableHandover` (client): A script's breakable became one of the scene, or came back; keep its new id.
+- `BreakableHit` (both): The hits of DebrisHit as (pos, velocity, h), for a game that wants where and how fast.
+- `Calls` (client): A creature called out (howled, roared); e has who, where and why.
+- `Calmed` (client): A creature stopped running away; e.who is the creature.
+- `CameraDone` (client): A camera path (camera.path) reached its end.
+- `CellFailed` (client): A streamed world cell couldn't load; e has name and reason.
+- `CellLoaded` (client): A streamed world cell finished loading; e.name names it.
+- `CellUnloaded` (client): A streamed world cell was unloaded; e.name names it.
+- `Clicked` (client): Someone tapped or clicked a thing; e has thing, point and block.
+- `ConsoleFlag` (client): A developer console flag was switched (god, infinite_time ...); gets the name and on.
+- `Contact` (both): Two physics bodies touched; e has a, b, speed, materialA, materialB and pos.
+- `Crosses` (client): A creature set off over a jump, ladder or drop; e has who, kind, from, to.
+- `DataChanged` (both): A loaded data file changed on disk; its table already holds the new contents.
+- `Dawn` (client): The day/night clock passed sunrise; e.hour is the hour.
+- `DebrisHit` (both): A fast broken piece flew into a physics character; h has character, pos, speed and energy.
+- `Dusk` (client): The day/night clock passed sunset; e.hour is the hour.
+- `EditorPanel` (client): A button in a panel made with editor.panel was pressed.
+- `FastenerLetGo` (both): A nail, screw, bolt, strap or glue let go (pulled out, sheared, snapped or released).
+- `FellOver` (client): A person fell over, whatever knocked them; e has thing and block.
+- `Heard` (client): A creature heard a noise; e has who, where and by.
+- `Hit` (client): The bat hit someone (play blocks); e has target, by, point, push and block.
+- `Hour` (client): The day/night clock reached a new hour; e.hour is that hour.
+- `Init` (both): Runs once, when every script has loaded and the world is ready.
+- `InputStyle` (client): The player switched devices; gets the new prompt style ("xbox", "keyboard", ...).
+- `JointLetGo` (both): A joint (nail, screw, plaster, glue...) let go of two parts of a structure.
+- `Lands` (client): A creature got to the other end of a jump, ladder or drop.
+- `Lightning` (client): Lightning flashed; e has distance, bearing and delay (until its thunder).
+- `LostSight` (client): A creature lost track of someone; e has who and what.
+- `MusicBar` (client): The music reached the start of a bar; e has segment, beat and bar.
+- `MusicBeat` (client): The music reached a beat; e has segment, beat (0-based in the bar) and bar.
+- `MusicEnded` (client): A music segment ended with nothing after it; e.segment names it.
+- `MusicSegment` (client): A music segment began; e.segment names it.
+- `MusicStinger` (client): A stinger (a short musical hit) played; e.name names it.
+- `NetMessage` (both): A message sent with net.send arrived; gets name, data and who sent it.
+- `OrderDone` (client): Someone finished an order, or couldn't; e has unit, order and ok.
+- `Ordered` (client): Someone got a new order; e has unit, order, target, point and by.
+- `Placed` (client): A thing was put in the world; e has thing, point and block.
+- `PlayerJoin` (server): A player joined the server; gets their id and name.
+- `PlayerJoined` (client): A player joined on this screen (split screen, players 2 to 4).
+- `PlayerLeave` (server): A player left the server; gets their id and name.
+- `PlayerLeft` (client): A player on this screen left (players.leave).
+- `ProcessEnd` (client): A game process was won or lost; e.outcome is "win" or "lose".
+- `ProcessEnter` (client): A token of a game process reached a node; e has process and node.
+- `RagdollBump` (both): A ragdoll knocked or flung into another body passed the blow on.
+- `RainStarted` (client): Rain began to fall; e.weather is the weather bringing it.
+- `RainStopped` (client): The rain stopped; e.weather is the weather now.
+- `Restore` (server): A saved world object was rebuilt on load; gets its new id, kind and key.
+- `Scared` (client): A creature got scared and runs away; e has who and of.
+- `SceneChanged` (client): Another of the editor's scenes is open now (scene.switch); its name, spawn and turn.
+- `Settings` (client): The player changed a setting in the Settings menu; gets its key.
+- `Shutdown` (both): Runs once as the game or server stops; tidy up here.
+- `SnowStarted` (client): Snow began to fall; e.weather is the weather bringing it.
+- `SnowStopped` (client): The snow stopped; e.weather is the weather now.
+- `Spotted` (client): A creature noticed someone; e has who and what.
+- `StartsDoing` (client): A creature chose something new to do; e has who and action.
+- `StateChanged` (client): A state machine changed state; e has machine, state, from and thing.
+- `StoodUp` (client): A person stood up again; e has thing and block.
+- `Think` (both): Runs every frame with the frame's time step, in seconds.
+- `Thunder` (client): A lightning strike's thunder arrives now; e.distance says how far.
+- `Tick` (both): Runs at the fixed simulation rate, for rules that must be the same everywhere.
+- `TimelineActive` (client): A timeline turned something on or off; e has timeline, target and on.
+- `TimelineClip` (client): A timeline started an animation clip on a target.
+- `TimelineDone` (client): A timeline that doesn't wrap reached its end.
+- `TimelineEvent` (client): A timeline's event track fired; e has timeline, name, data and time.
+- `TimelineLoop` (client): A wrapping timeline went round again; e.count is how many times.
+- `TimelineMarker` (client): A timeline passed a marker; e has timeline, name and time.
+- `Touched` (client): Something bumped into a thing or landed on it; e has thing, other, with, point, block.
+- `TreeFall` (both): A tree being felled (felling.chop) started to fall.
+- `TreeLand` (both): A felled tree's top hit the ground; its branches that stopped hardest snapped off.
+- `WeaponStylePicked` (client): Weapon Styles view picked a style for another weapon; the game can take that weapon up.
+- `WeatherChanged` (client): The weather finished turning; e.weather is the one it reached.
+- `WeatherChanging` (client): The weather starts to turn; e has from and to.
+- `WindowClosed` (client): The player closed one of the game's extra windows (window.open, players.windows).
+- `Wire` (both): A wire sent an input that no thing handles; e has from, output, to, input and arg.
+- `ZoneEnter` (both): Something went into a trigger area (zone.add); e has zone, name, kind and id.
+- `ZoneLeave` (both): Something left a trigger area, or went away inside it; e has zone, name, kind and id.

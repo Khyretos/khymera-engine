@@ -1,0 +1,54 @@
+# khy/XrSession.h
+
+VR headsets through OpenXR (ENG-F20, docs/XR.md): SteamVR, Monado, WiVRn, Meta's PC runtime, any runtime with XR_KHR_vulkan_enable. khy::XrSession is the OpenXR side (instance, session, swapchains, poses, controllers); khy::XrModule (khy/modules/XrModule.h) puts it into the frame: one view per eye, the eyes copied into the headset after the frame is drawn.
+
+- `void request(bool on = true)`: Ask for a headset (call before making the Application). KHY_XR=1 asks too, KHY_XR=0 refuses whatever the game asked.
+- `bool wanted()`: KHY_XR if set (0 = no), else what request() asked
+- `struct Size`: An image's size in pixels.
+- `struct Pose`: A pose: where something is and which way it faces (OpenXR's axes, the engine's too: +Y up, -Z forward, metres).
+- `struct Fov`: An eye's field of view: the four angles OpenXR gives, in radians (left and down are negative).
+- `glm::mat4 eyeProjection(const Fov& fov, float nearPlane, float farPlane)`: The projection of one eye (asymmetric), in the engine's convention: the same as engineProjection() (glm's clip depth, Y flipped for Vulkan).
+- `glm::mat4 rigTransform(const glm::vec3& cameraPosition, const glm::vec3& cameraTarget)`: Where the player stands in the world: the game's camera position, turned to the camera's heading (yaw only, so the horizon stays level whatever the camera pitches). Tracking space is placed there: the headset's starting point is the camera.
+- `Pose worldPose(const glm::mat4& rig, const Pose& tracked)`: World-from-pose for something tracked (an eye, a hand) on that rig.
+- `glm::mat4 eyeViewMatrix(const Pose& world)`: The view matrix of an eye at `world` (the inverse of its pose).
+- `float coveringFovDegrees(const Fov& fov)`: The narrowest symmetric vertical field of view (degrees) that holds `fov`: what the engine's per-view camera uses (shadow cascades).
+- `struct PanelFollow`: Where the HUD panel hangs (XrSession::setPanel): level, in front of the head, turned to its heading. It stays put while the head looks around, and swings back smoothly once the head turned more than `lag` radians away or walked more than half a metre, so a menu can be read without it chasing every glance.
+- `void followHead(PanelFollow& follow, const Pose& head, float lag = 0.6f, float rate = 0.15f)`: Moves a panel to follow the head with some lag.
+- `Pose panelPose(const PanelFollow& follow, float distance)`: Where the panel is, a distance in front of the head.
+- `enum class HandJoint : uint8_t`: Hand tracking (XR_EXT_hand_tracking): the 26 joints of a hand, in OpenXR's order. Tips are the fingertips; Palm is the palm's centre.
+- `struct TrackedHand`: A hand tracked joint by joint: whether it is seen, and each joint's pose and size.
+- `const Pose& joint(HandJoint j) const`: A joint's pose.
+- `float pinchStrength(const TrackedHand& hand)`: How closed a pinch is, from the thumb and index tips: 1 touching (the skin gap 1 cm or less), 0 at 4 cm apart and more.
+- `class XrSession`: A VR session: eyes, hands, controllers and the headset's runtime.
+- `struct Hand`: One hand's controller: its pose, aim and buttons.
+- `struct Eye`: One eye: where it is and how wide it sees.
+- `static std::unique_ptr<XrSession> start(const std::string& appName, std::string* error)`: Makes the OpenXR instance and finds a headset, and tells the Vulkan device what the runtime needs (setVulkanDeviceNeeds). Null, with `error`, when there is no runtime or no headset.
+- `[[nodiscard]] bool bind(const GpuBinding& gpu, std::string* error)`: Once the device exists: the session, the eye swapchains, the tracking space and the controller actions. `windowFormat` is the window's swapchain format: the eyes get one that copies to it unchanged (sRGB stays sRGB). `gpu` is the render backend's (its own header defines it: the device and queue the headset draws with).
+- `[[nodiscard]] bool beginFrame()`: The start of a frame: runtime events, then (while the session runs) xrWaitFrame, xrBeginFrame and this frame's eye and hand poses. Returns true when the frame should be drawn into the headset.
+- `bool frameBegun() const`: beginFrame() began a frame that endFrame() has not ended
+- `bool shouldRender() const`: a frame is begun and the runtime wants it drawn
+- `void copyEyes(const ImageCopy& from)`: Copies the frame's picture into this frame's eye images, one rectangle per eye (the render backend's ImageCopy: its command buffer, the image, left as it was, and the two rectangles).
+- `void setPanel(bool on, float distanceMetres = 1.5f, float widthMetres = 1.2f)`: The HUD panel: what is drawn over the frame (menus, HUDs: the Renderer's overlay) shown in the headset on a flat panel `widthMetres` wide, `distanceMetres` in front of the player (xr::followHead). On by default; a game drawing its HUD in the world itself turns it off.
+- `bool panelOn() const`: setPanel() turned it on
+- `void copyPanel(const ImageCopy& from)`: Copies the overlay picture (premultiplied alpha, the window's format, left as it was) into this frame's panel image.
+- `xr::Pose panelPose() const`: in tracking space
+- `void endFrame()`: After the frame's command buffer was submitted: releases the eye images and ends the frame, with the eyes when they were copied (and the panel over them when it was).
+- `const std::array<Eye, 2>& eyes() const`: Both eyes.
+- `const Hand& hand(int i) const`: A hand (0 left, 1 right).
+- `bool handTrackingAvailable() const`: Bare hands, when the runtime and headset track them (Quest, Index with its knuckles, Ultraleap, Monado). False when they don't: then trackedHand() never says tracked. Controllers keep working either way.
+- `bool setPassthrough(bool on)`: Passthrough: the real world behind the game (XrModule::setPassthrough also has the Renderer draw for it). Uses the runtime's alpha-blend mode (Quest through WiVRn or ALVR, Pico, Varjo) or, on see-through glasses, additive (black is see-through). False when it has neither: the headset stays opaque.
+- `bool passthroughAvailable() const`: the runtime can show the real world (alpha blend or additive)
+- `bool passthrough() const`: passthrough is on now
+- `const xr::TrackedHand& trackedHand(int i) const`: 0 = left, 1 = right
+- `void vibrate(int hand, float amplitude, float seconds)`: Buzz a controller (0 left, 1 right) for `seconds` at `amplitude` 0..1.
+- `std::string runtimeName() const`: The name of the VR runtime.
+- `std::string systemName() const`: The name of the headset system.
+- `xr::Size eyeExtent() const`: The size of an eye's image.
+- `int state() const`: OpenXR's session state (XrSessionState: 1 idle .. 5 focused, 6 stopping).
+- `bool running() const`: the session runs (frames are being asked for)
+- `bool exitRequested() const`: The runtime ended the session (the headset's "quit" or it was unplugged).
+- `uint64_t framesSubmitted() const`: frames ended with eyes in them so far
+- `void requestEyeReadback()`: Tests: after the next copy, the mean colour (0..1, linear in what the image holds) of each eye's image as copied, read back once the frame's fence passed (call takeEyeMeans() a few frames later).
+- `bool takeEyeMeans(std::array<glm::vec3, 2>& means)`: false until the readback is in
+- `bool panelMean(glm::vec4& mean) const`: With takeEyeMeans(): the panel's mean (rgb premultiplied, a = how much of it is covered), and whether it was read.
+- `float eyeCoverage() const`: With takeEyeMeans(): how much of the eyes is opaque (alpha mean, 0..1).

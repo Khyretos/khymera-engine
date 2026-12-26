@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>clock · Khymera manual</title><meta name="description" content="Day and night - time passes, the sun and moon move, the light follows."><link rel="canonical" href="https://khyretos.github.io/khymera-engine/reference/lua/clock.html">
+<meta property="og:site_name" content="Khymera Engine"><meta property="og:title" content="clock · Khymera manual"><meta property="og:description" content="Day and night - time passes, the sun and moon move, the light follows."><meta property="og:image" content="https://khyretos.github.io/khymera-engine/_static/og-image.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<link rel="alternate" type="text/markdown" href="clock.md" title="This page as Markdown">
+<link rel="icon" href="../../_static/favicon.ico" sizes="48x48"><link rel="icon" href="../../_static/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../../_static/apple-touch-icon.png"><meta name="theme-color" content="#0A0A0A">
+<link rel="stylesheet" href="../../_static/book.css">
+<script src="../../_static/theme.js"></script>
+</head><body class="kind-gen page-clock">
+<a class="skip" href="#content">Skip to the text</a>
+<div class="layout">
+<aside class="sidebar" id="sidebar" aria-label="The manual">
+<a class="brand" href="../../index.html"><img class="on-dark" src="../../_static/logo.png" alt=""><img class="on-light" src="../../_static/mark-light.svg" alt=""><span>Khymera Engine<small>Manual</small></span></a>
+<form class="search" action="../../search.html" role="search"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 10m-7 0a7 7 0 1 0 14 0a7 7 0 1 0 -14 0" /><path d="M21 21l-6 -6" /></svg><input name="q" type="search" autocomplete="off" placeholder="Search the manual" aria-label="Search the manual"><kbd>/</kbd><div class="results" hidden></div></form>
+<nav class="tree" data-up="../.." data-here="reference/lua/clock.html" aria-label="Chapters"><a href="../../contents.html">Contents</a></nav>
+</aside>
+<div class="main">
+<header class="topbar"><button type="button" class="menu" aria-label="Chapters" aria-controls="sidebar"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l16 0" /><path d="M4 12l16 0" /><path d="M4 18l16 0" /></svg></button><ol class="crumbs"><li><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l-2 0l9 -9l9 9l-2 0" /><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-7" /><path d="M9 21v-6a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v6" /></svg><span class="sr">Home</span></a></li><li><a href="../../parts/reference.html">Reference</a></li><li><a href="../lua-api.html">Lua API</a></li><li aria-current="page">clock</li></ol>
+<div class="tools"><a class="tool" href="clock.md" title="This page as plain Markdown (for AI tools)"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5m0 2a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2z" /><path d="M7 15v-6l2 2l2 -2v6" /><path d="M14 13l2 2l2 -2m-2 2v-6" /></svg><span>Markdown</span></a>
+<button type="button" class="tool theme" aria-label="Light or dark"><svg class="icon dark-only" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454z" /></svg><svg class="icon light-only" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 12m-4 0a4 4 0 1 0 8 0a4 4 0 1 0 -8 0" /><path d="M3 12h1m8 -9v1m8 8h1m-9 8v1m-6.4 -15.4l.7 .7m12.1 -.7l-.7 .7m0 11.4l.7 .7m-12.1 -.7l-.7 .7" /></svg></button></div></header>
+<div class="content-wrap"><main id="content"><article class="doc">
+<p class="kicker">Lua table · module ScriptClock</p>
+<h1 id="clock"><code>clock</code></h1>
+<p class="lead">Day and night - time passes, the sun and moon move, the light follows.</p>
+<h2 id="description">Description<a class="anchor" href="#description">#</a></h2>
+<p>The day-night clock (khy/DayNight.h, docs/MOODS.md). Once started, the hour runs on (a whole day takes dayLength real seconds, 20 minutes by default), the sun and moon move, and the lighting goes from dawn through golden hour and dusk to a moonlit night. The hooks Dawn, Dusk and Hour (e.hour) fire as it passes them. Choosing a mood (mood.set, a scene) stops the clock, because that look wins.</p>
+<p class="see-guide"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 4v16h-12a2 2 0 0 1 -2 -2v-12a2 2 0 0 1 2 -2h12z" /><path d="M19 16h-12a2 2 0 0 0 -2 2" /><path d="M9 8h6" /></svg> The guide for this part of the engine: <a href="../../MOODS.html">docs/MOODS.md</a></p>
+<h2 id="functions">Functions<a class="anchor" href="#functions">#</a></h2>
+<div class="table-wrap"><table class="summary"><thead><tr><th>Returns</th><th>Function</th><th>What it does</th></tr></thead><tbody>
+<tr><td><code class="type">number</code></td><td><a href="#daylength"><code>clock.dayLength(seconds?)</code></a></td><td>Reads or sets how many real seconds a whole day takes.</td></tr>
+<tr><td><code class="type">number</code></td><td><a href="#hour"><code>clock.hour()</code></a></td><td>The hour now as a number, 0..24 (7.5 is half past seven).</td></tr>
+<tr><td><code class="type">boolean</code></td><td><a href="#isday"><code>clock.isDay()</code></a></td><td>True between sunrise and sunset.</td></tr>
+<tr><td><code class="type">string</code></td><td><a href="#mode"><code>clock.mode(mode?)</code></a></td><td>&quot;cycle&quot;, &quot;day&quot; or &quot;night&quot;: time passes, or it is always midday, or always midnight.</td></tr>
+<tr><td><code class="type">number</code></td><td><a href="#moon"><code>clock.moon(phase?)</code></a></td><td>Reads or sets the moon&#x27;s phase (0 new, 0.25 first quarter, 0.5 full).</td></tr>
+<tr><td><code class="type">number</code></td><td><a href="#moonlight"><code>clock.moonLight(scale?)</code></a></td><td>Reads or sets how strongly the moon lights the scene (0 none, 1 the engine&#x27;s, up to 3).</td></tr>
+<tr><td><code class="type">number</code></td><td><a href="#moonsky"><code>clock.moonSky(scale?)</code></a></td><td>Reads or sets the moonlit sky&#x27;s blue glow in the shadows (0 none, 1 the engine&#x27;s, to 3).</td></tr>
+<tr><td><code class="type">number</code></td><td><a href="#nightexposure"><code>clock.nightExposure(share?)</code></a></td><td>Reads or sets how much of the night&#x27;s exposure lift is kept (0 none, 1 the engine&#x27;s).</td></tr>
+<tr><td><code class="type">number</code></td><td><a href="#nightsaturation"><code>clock.nightSaturation(amount?)</code></a></td><td>How much colour is left at night, 0 grey to 1 the engine&#x27;s look.</td></tr>
+<tr><td><code class="type">nothing</code></td><td><a href="#pause"><code>clock.pause()</code></a></td><td>Stops time; the sky keeps the look it has.</td></tr>
+<tr><td><code class="type">nothing</code></td><td><a href="#resume"><code>clock.resume()</code></a></td><td>Time passes again after clock.pause.</td></tr>
+<tr><td><code class="type">boolean</code></td><td><a href="#running"><code>clock.running()</code></a></td><td>True while time is passing.</td></tr>
+<tr><td><code class="type">nothing</code></td><td><a href="#set"><code>clock.set(hour)</code></a></td><td>Jumps to an hour (18.5 is half past six); stays frozen unless started.</td></tr>
+<tr><td><code class="type">nothing</code></td><td><a href="#start"><code>clock.start(opts?)</code></a></td><td>Starts time passing, from an hour, with the day&#x27;s length and sun path.</td></tr>
+<tr><td><code class="type">nothing</code></td><td><a href="#stop"><code>clock.stop()</code></a></td><td>The clock lets go of the lighting, which stays as it was.</td></tr>
+<tr><td><code class="type">Vec, number</code></td><td><a href="#sun"><code>clock.sun()</code></a></td><td>The direction towards the sun and how high it stands, in degrees.</td></tr>
+<tr><td><code class="type">string</code></td><td><a href="#time"><code>clock.time()</code></a></td><td>The time now as text, &quot;07:30&quot;.</td></tr>
+</tbody></table></div>
+<h2 id="function-descriptions">Function descriptions<a class="anchor" href="#function-descriptions">#</a></h2>
+<section class="api-fn" id="daylength"><h3><code>clock.dayLength(seconds?) -&gt; seconds</code><a class="anchor" href="#daylength">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Reads or sets how many real seconds a whole day takes.</p>
+<p>1 to 864000 (ten real days).</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>seconds</code> <span class="badge">optional</span></td><td><code>number</code></td><td></td><td>Omit to read</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>seconds</code> <code>number</code>: The length now</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptClock.cpp#L279">engine/src/ScriptClock.cpp:279</a></p>
+</section>
+<section class="api-fn" id="hour"><h3><code>clock.hour() -&gt; hour</code><a class="anchor" href="#hour">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">The hour now as a number, 0..24 (7.5 is half past seven).</p>
+<p>For the time as text, use clock.time.</p>
+
+<p class="api-label">Gives back</p><ul class="returns"><li><code>hour</code> <code>number</code>: 0..24</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptClock.cpp#L219">engine/src/ScriptClock.cpp:219</a></p>
+</section>
+<section class="api-fn" id="isday"><h3><code>clock.isDay() -&gt; day</code><a class="anchor" href="#isday">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">True between sunrise and sunset.</p>
+<p>Whether the sun is up.</p>
+
+<p class="api-label">Gives back</p><ul class="returns"><li><code>day</code> <code>boolean</code>: The sun is up</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptClock.cpp#L231">engine/src/ScriptClock.cpp:231</a></p>
+</section>
+<section class="api-fn" id="mode"><h3><code>clock.mode(mode?) -&gt; string</code><a class="anchor" href="#mode">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">&quot;cycle&quot;, &quot;day&quot; or &quot;night&quot;: time passes, or it is always midday, or always midnight.</p>
+<p>A game offers it as its own setting (settings.add, a choice) and calls clock.mode(settings.get(key)). Day and night stand the clock still at the middle of the day or the night of its sunrise and sunset; clock.start, set and resume then leave the hour alone until the mode is &quot;cycle&quot; again. Lights the scene even when no script started the clock. With no argument it only returns the mode.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>mode</code> <span class="badge">optional</span></td><td><code>string</code></td><td></td><td>&quot;cycle&quot;, &quot;day&quot; or &quot;night&quot;.</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code></code> <code>string</code>: </li></ul>
+<div class="code" data-lang="lua"><div class="code-bar"><span>Example</span><button type="button" class="copy" aria-label="Copy the code"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></svg><span>Copy</span></button></div><pre><code class="language-lua"><a class="t-api" href="clock.html#mode" title="Engine function: open its page">clock.mode</a>(<a class="t-api" href="settings.html#get" title="Engine function: open its page">settings.get</a>(<span class="t-s">"mygame.dayNight"</span>))</code></pre></div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptClock.cpp#L203">engine/src/ScriptClock.cpp:203</a></p>
+</section>
+<section class="api-fn" id="moon"><h3><code>clock.moon(phase?) -&gt; phase</code><a class="anchor" href="#moon">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Reads or sets the moon&#x27;s phase (0 new, 0.25 first quarter, 0.5 full).</p>
+<p>A game moves it day by day; numbers wrap round (1.25 is 0.25).</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>phase</code> <span class="badge">optional</span></td><td><code>number</code></td><td></td><td>0..1; omit to read</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>phase</code> <code>number</code>: The phase now</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptClock.cpp#L248">engine/src/ScriptClock.cpp:248</a></p>
+</section>
+<section class="api-fn" id="moonlight"><h3><code>clock.moonLight(scale?) -&gt; scale</code><a class="anchor" href="#moonlight">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Reads or sets how strongly the moon lights the scene (0 none, 1 the engine&#x27;s, up to 3).</p>
+<p>The moon&#x27;s light also follows its phase (a full moon is brightest) and the weather (clouds dim it). A scale, so a game can have bright fairy-tale nights or near-black ones.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>scale</code> <span class="badge">optional</span></td><td><code>number</code></td><td></td><td>0..3; omit to read</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>scale</code> <code>number</code>: The scale now</li></ul>
+<div class="code" data-lang="lua"><div class="code-bar"><span>Example</span><button type="button" class="copy" aria-label="Copy the code"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></svg><span>Copy</span></button></div><pre><code class="language-lua"><a class="t-api" href="clock.html#moonlight" title="Engine function: open its page">clock.moonLight</a>(<span class="t-n">1.5</span>)</code></pre></div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptClock.cpp#L254">engine/src/ScriptClock.cpp:254</a></p>
+</section>
+<section class="api-fn" id="moonsky"><h3><code>clock.moonSky(scale?) -&gt; scale</code><a class="anchor" href="#moonsky">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Reads or sets the moonlit sky&#x27;s blue glow in the shadows (0 none, 1 the engine&#x27;s, to 3).</p>
+<p>Follows the phase too, and clouds in front of the moon take most of it away.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>scale</code> <span class="badge">optional</span></td><td><code>number</code></td><td></td><td>0..3; omit to read</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>scale</code> <code>number</code>: The scale now</li></ul>
+<div class="code" data-lang="lua"><div class="code-bar"><span>Example</span><button type="button" class="copy" aria-label="Copy the code"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></svg><span>Copy</span></button></div><pre><code class="language-lua"><a class="t-api" href="clock.html#moonsky" title="Engine function: open its page">clock.moonSky</a>(<span class="t-n">0.5</span>)</code></pre></div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptClock.cpp#L274">engine/src/ScriptClock.cpp:274</a></p>
+</section>
+<section class="api-fn" id="nightexposure"><h3><code>clock.nightExposure(share?) -&gt; share</code><a class="anchor" href="#nightexposure">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Reads or sets how much of the night&#x27;s exposure lift is kept (0 none, 1 the engine&#x27;s).</p>
+<p>At deep night the engine lifts the exposure to 2.2 so moonlit shapes read. A lamp-lit town washes out under it (its pools merge into one glow); a lower share keeps the night dark and the pools separate.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>share</code> <span class="badge">optional</span></td><td><code>number</code></td><td></td><td>0..1.5; omit to read</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>share</code> <code>number</code>: The share now</li></ul>
+<div class="code" data-lang="lua"><div class="code-bar"><span>Example</span><button type="button" class="copy" aria-label="Copy the code"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></svg><span>Copy</span></button></div><pre><code class="language-lua"><a class="t-api" href="clock.html#nightexposure" title="Engine function: open its page">clock.nightExposure</a>(<span class="t-n">0.4</span>)</code></pre></div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptClock.cpp#L268">engine/src/ScriptClock.cpp:268</a></p>
+</section>
+<section class="api-fn" id="nightsaturation"><h3><code>clock.nightSaturation(amount?) -&gt; amount</code><a class="anchor" href="#nightsaturation">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">How much colour is left at night, 0 grey to 1 the engine&#x27;s look.</p>
+<p>Below 1 the picture&#x27;s saturation eases down from dusk to deep night; 1 (the default) leaves it alone. Kept between 0 and 1.5. Without an argument it only reads.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>amount</code> <span class="badge">optional</span></td><td><code>number</code></td><td></td><td>0 grey .. 1 no grading .. 1.5</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>amount</code> <code>number</code>: The amount now</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptClock.cpp#L261">engine/src/ScriptClock.cpp:261</a></p>
+</section>
+<section class="api-fn" id="pause"><h3><code>clock.pause()</code><a class="anchor" href="#pause">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Stops time; the sky keeps the look it has.</p>
+<p>clock.resume goes on from here.</p>
+
+<p class="api-label">Used in these recipes</p><div class="recipe-strip">
+<a class="recipe" href="../../cookbook/gameplay.html"><span>A living sky: twinkling stars, the Milky Way, shooting stars, and clouds that change shape, take the sun&#x27;s and the moon&#x27;s light and drop shadows that drift over the ground</span></a>
+<a class="recipe" href="../../cookbook/gameplay.html"><span>Natural light, every way the engine lights a scene, on one courtyard under a living sky: the sun by day and the moon by night, with volumetric clouds drifting over (their shadows dim the direct light and, through each probe&#x27;s sun share, the bounce light too)</span></a>
+<a class="recipe" href="../../cookbook/gameplay.html"><img loading="lazy" alt="" src="../../cookbook/media/rays.jpg"><span>ENG-F86: sun and moon shadows, shadow map against ray query against our software rays, on one scene</span></a>
+<a class="recipe" href="../../cookbook/gameplay.html"><span>ENG-F06: variable-rate shading, each mode in turn on one scene, with what it saves</span></a>
+</div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptClock.cpp#L183">engine/src/ScriptClock.cpp:183</a></p>
+</section>
+<section class="api-fn" id="resume"><h3><code>clock.resume()</code><a class="anchor" href="#resume">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Time passes again after clock.pause.</p>
+<p>Starts the clock from where it is if it wasn&#x27;t running.</p>
+
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptClock.cpp#L187">engine/src/ScriptClock.cpp:187</a></p>
+</section>
+<section class="api-fn" id="running"><h3><code>clock.running() -&gt; running</code><a class="anchor" href="#running">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">True while time is passing.</p>
+<p>False when paused, stopped, or taken over by a mood.</p>
+
+<p class="api-label">Gives back</p><ul class="returns"><li><code>running</code> <code>boolean</code>: Time passes</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptClock.cpp#L235">engine/src/ScriptClock.cpp:235</a></p>
+</section>
+<section class="api-fn" id="set"><h3><code>clock.set(hour)</code><a class="anchor" href="#set">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Jumps to an hour (18.5 is half past six); stays frozen unless started.</p>
+<p>The light changes at once. Hours wrap round (25 is 1).</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>hour</code></td><td><code>number</code></td><td></td><td>0..24</td></tr></tbody></table></div>
+<p class="api-label">Errors</p><ul class="errors"><li>the hour must be a number (0-24)</li></ul>
+<div class="code" data-lang="lua"><div class="code-bar"><span>Example</span><button type="button" class="copy" aria-label="Copy the code"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></svg><span>Copy</span></button></div><pre><code class="language-lua"><a class="t-api" href="clock.html#set" title="Engine function: open its page">clock.set</a>(<span class="t-n">18.5</span>)</code></pre></div>
+<p class="api-label">Used in these recipes</p><div class="recipe-strip">
+<a class="recipe" href="../../cookbook/gameplay.html"><span>A living sky: twinkling stars, the Milky Way, shooting stars, and clouds that change shape, take the sun&#x27;s and the moon&#x27;s light and drop shadows that drift over the ground</span></a>
+<a class="recipe" href="../../cookbook/gameplay.html"><span>Natural light, every way the engine lights a scene, on one courtyard under a living sky: the sun by day and the moon by night, with volumetric clouds drifting over (their shadows dim the direct light and, through each probe&#x27;s sun share, the bounce light too)</span></a>
+<a class="recipe" href="../../cookbook/gameplay.html"><img loading="lazy" alt="" src="../../cookbook/media/rays.jpg"><span>ENG-F86: sun and moon shadows, shadow map against ray query against our software rays, on one scene</span></a>
+</div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptClock.cpp#L175">engine/src/ScriptClock.cpp:175</a></p>
+</section>
+<section class="api-fn" id="start"><h3><code>clock.start(opts?)</code><a class="anchor" href="#start">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Starts time passing, from an hour, with the day&#x27;s length and sun path.</p>
+<p>Every field is optional; ones left out keep what they were.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>opts</code> <span class="badge">optional</span></td><td><code>table</code></td><td></td><td>The day</td></tr><tr><td><code>opts.hour</code> <span class="badge">optional</span></td><td><code>number</code></td><td><code>12</code></td><td>0..24 to start at</td></tr><tr><td><code>opts.dayLength</code> <span class="badge">optional</span></td><td><code>number</code></td><td><code>1200</code></td><td>Real seconds for a whole day (1..864000)</td></tr><tr><td><code>opts.noon</code> <span class="badge">optional</span></td><td><code>number</code></td><td><code>62</code></td><td>Degrees the sun climbs (5..90; low is a northern winter)</td></tr><tr><td><code>opts.sunrise</code> <span class="badge">optional</span></td><td><code>number</code></td><td><code>6</code></td><td>The hour the sun comes up</td></tr><tr><td><code>opts.sunset</code> <span class="badge">optional</span></td><td><code>number</code></td><td><code>18</code></td><td>The hour it goes down</td></tr><tr><td><code>opts.moon</code> <span class="badge">optional</span></td><td><code>number</code></td><td><code>0.5</code></td><td>Phase 0 new, 0.5 full</td></tr><tr><td><code>opts.warmth</code> <span class="badge">optional</span></td><td><code>number</code></td><td><code>1</code></td><td>How orange dawn and dusk are: 1 the engine&#x27;s look, 0 the day&#x27;s colours, up to 1.5</td></tr></tbody></table></div>
+<p class="api-label">Errors</p><ul class="errors"><li>the hour must be a number (0-24)</li></ul>
+<div class="code" data-lang="lua"><div class="code-bar"><span>Example</span><button type="button" class="copy" aria-label="Copy the code"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></svg><span>Copy</span></button></div><pre><code class="language-lua"><a class="t-api" href="clock.html#start" title="Engine function: open its page">clock.start</a>{hour = <span class="t-n">7</span>, dayLength = <span class="t-n">1200</span>}</code></pre></div>
+<p class="api-label">Used in these recipes</p><div class="recipe-strip">
+<a class="recipe" href="../../cookbook/gameplay.html"><span>Instant bounce: a room lit only by light bouncing in through its door and off its walls, with a lamp that switches on and off and walks along the room, and the sun going round fast</span></a>
+<a class="recipe" href="../../cookbook/gameplay.html"><span>A living sky: twinkling stars, the Milky Way, shooting stars, and clouds that change shape, take the sun&#x27;s and the moon&#x27;s light and drop shadows that drift over the ground</span></a>
+<a class="recipe" href="../../cookbook/gameplay.html"><span>Natural light, every way the engine lights a scene, on one courtyard under a living sky: the sun by day and the moon by night, with volumetric clouds drifting over (their shadows dim the direct light and, through each probe&#x27;s sun share, the bounce light too)</span></a>
+<a class="recipe" href="../../cookbook/gameplay.html"><img loading="lazy" alt="" src="../../cookbook/media/rays.jpg"><span>ENG-F86: sun and moon shadows, shadow map against ray query against our software rays, on one scene</span></a>
+<a class="recipe" href="../../cookbook/gameplay.html"><span>ENG-F06: variable-rate shading, each mode in turn on one scene, with what it saves</span></a>
+<a class="recipe" href="../../cookbook/algorithms.html"><img loading="lazy" alt="" src="../../cookbook/media/valley.jpg"><span>An open valley with the engine&#x27;s terrain and a day going by in a minute</span></a>
+</div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptClock.cpp#L156">engine/src/ScriptClock.cpp:156</a></p>
+</section>
+<section class="api-fn" id="stop"><h3><code>clock.stop()</code><a class="anchor" href="#stop">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">The clock lets go of the lighting, which stays as it was.</p>
+<p>Time stops and a mood or a script can light the scene again.</p>
+
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptClock.cpp#L196">engine/src/ScriptClock.cpp:196</a></p>
+</section>
+<section class="api-fn" id="sun"><h3><code>clock.sun() -&gt; towards, elevation</code><a class="anchor" href="#sun">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">The direction towards the sun and how high it stands, in degrees.</p>
+<p>The elevation is below 0 at night.</p>
+
+<p class="api-label">Gives back</p><ul class="returns"><li><code>towards</code> <a href="../lua-types.html#vec"><code>Vec</code></a>: Unit vector towards the sun</li><li><code>elevation</code> <code>number</code>: Degrees above the horizon</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptClock.cpp#L240">engine/src/ScriptClock.cpp:240</a></p>
+</section>
+<section class="api-fn" id="time"><h3><code>clock.time() -&gt; text</code><a class="anchor" href="#time">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">The time now as text, &quot;07:30&quot;.</p>
+<p>Hours and minutes, 24-hour.</p>
+
+<p class="api-label">Gives back</p><ul class="returns"><li><code>text</code> <code>string</code>: &quot;HH:MM&quot;</li></ul>
+<div class="code" data-lang="lua"><div class="code-bar"><span>Example</span><button type="button" class="copy" aria-label="Copy the code"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></svg><span>Copy</span></button></div><pre><code class="language-lua"><a class="t-api" href="ui.html#text" title="Engine function: open its page">ui.text</a>(hud, <span class="t-s">"clock"</span>, <a class="t-api" href="clock.html#time" title="Engine function: open its page">clock.time</a>())</code></pre></div>
+<p class="api-label">Used in these recipes</p><div class="recipe-strip">
+<a class="recipe" href="../../cookbook/algorithms.html"><img loading="lazy" alt="" src="../../cookbook/media/valley.jpg"><span>An open valley with the engine&#x27;s terrain and a day going by in a minute</span></a>
+</div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptClock.cpp#L224">engine/src/ScriptClock.cpp:224</a></p>
+</section>
+</article><nav class="pager" aria-label="Previous and next"><a class="prev" href="city.html"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l14 0" /><path d="M5 12l6 6" /><path d="M5 12l6 -6" /></svg><span><small>Previous</small>city</span></a><a class="next" href="codeedit.html"><span><small>Next</small>codeedit</span><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l14 0" /><path d="M13 18l6 -6" /><path d="M13 6l6 6" /></svg></a></nav><section class="backlinks"><h2>Pages that link here</h2><ul><li><a href="../../MOODS.html">Moods: sky, fog, look</a></li></ul></section>
+<footer class="foot"><a href="https://kreative-kompas.com/"><img class="kk-sig on-light" src="../../_static/kk-signature-light.png" alt="A product of Kreative Kompas"><img class="kk-sig on-dark" src="../../_static/kk-signature-dark.png" alt="A product of Kreative Kompas"></a><p>Khymera Engine manual · built 2026-12-26 from <code>docs/</code> by <code>tools/docs_site/book.py</code> ·
+MIT licence · <a href="../../contents.html">Contents</a> · <a href="../../llms.txt">llms.txt</a></p></footer></main>
+<aside class="toc" aria-label="On this page"><p>On this page</p><ul><li class="l2"><a href="#description">Description</a></li><li class="l2"><a href="#functions">Functions</a></li><li class="l2"><a href="#function-descriptions">Function descriptions</a></li><li class="l3"><a href="#daylength">clock.dayLength</a></li><li class="l3"><a href="#hour">clock.hour</a></li><li class="l3"><a href="#isday">clock.isDay</a></li><li class="l3"><a href="#mode">clock.mode</a></li><li class="l3"><a href="#moon">clock.moon</a></li><li class="l3"><a href="#moonlight">clock.moonLight</a></li><li class="l3"><a href="#moonsky">clock.moonSky</a></li><li class="l3"><a href="#nightexposure">clock.nightExposure</a></li><li class="l3"><a href="#nightsaturation">clock.nightSaturation</a></li><li class="l3"><a href="#pause">clock.pause</a></li><li class="l3"><a href="#resume">clock.resume</a></li><li class="l3"><a href="#running">clock.running</a></li><li class="l3"><a href="#set">clock.set</a></li><li class="l3"><a href="#start">clock.start</a></li><li class="l3"><a href="#stop">clock.stop</a></li><li class="l3"><a href="#sun">clock.sun</a></li><li class="l3"><a href="#time">clock.time</a></li></ul></aside></div></div></div>
+<script src="../../nav.js"></script><script src="../../_static/book.js"></script>
+</body></html>

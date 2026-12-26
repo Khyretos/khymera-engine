@@ -1,0 +1,79 @@
+# khy/modules/NetModule.h
+
+Multiplayer for a game (docs/NETWORKING.md): host a game (your game is the server, you play in it), join one by address or from the LAN list, or stay offline. Owns the transport (ENet) and a NetServer or NetClient; the game tells it about its player and its bodies and draws the others.
+
+- `class NetModule : public Module`: Replays (ENG-F54, docs/DETERMINISM.md "Online games"): everything the session receives is recorded into the session's replay (a net::TapeTransport over the encrypted connection), and so is KHY_NET. Playing that replay, hosting and joining use the recording instead of the network: the other players play as they did. The clock the session runs on is the frames' time (Application::replayTime), so it replays too.
+- `enum class Role : uint8_t`: What this machine is in a session: on its own, hosting, or joined to a host.
+- `void setTransport(const std::string& name)`: Which transport carries the game (khy/net/TransportRegistry.h): "enet" by default. LAN search and the relay need ENet and are off with another one.
+- `const std::string& transport() const`: The transport's name now.
+- `bool host(uint16_t port = 0, std::string* error = nullptr)`: --- sessions 0 = first free from kDefaultPort
+- `bool join(const std::string& address, uint16_t port = kDefaultPort, std::string* error = nullptr)`: `address`: an address, or a join code ("K7M-Q2P", or "K7M-Q2P@relay.example.org").
+- `bool joinTyped(const std::string& typed, uint16_t port = kDefaultPort, std::string* error = nullptr)`: What a player typed into a Join menu: a join code, a name or an IP, with or without ":port" ("192.168.1.20:27961", "[::1]:27961", "my-pc.lan"). Without a port, `port`. Empty is an error.
+- `static bool splitTypedAddress(const std::string& typed, std::string& address, uint16_t& port)`: The address and port in what was typed (the code itself for a join code). False when the port isn't a number from 1 to 65535.
+- `void leave()`: Ends hosting or leaves the game (and its join code); back to offline.
+- `Role role() const`: Offline, Host or Client.
+- `bool authority() const`: offline or host: this game's physics is the truth
+- `[[nodiscard]] bool connected() const`: True while hosting, or joined and connected.
+- `[[nodiscard]] bool busy() const`: True while hosting, joining, connected or waiting to try a join again: the game must keep running (a frozen game never sends or tries again).
+- `const std::string& statusText() const`: What the network is doing, in words (the panel's status line).
+- `uint8_t localPlayerId() const`: This game's player id from the host (0: the host itself, or offline).
+- `const std::string& gameId() const`: The game's id (NetConfig::gameId): only games with the same id join each other.
+- `bool browseDirectory(const std::string& directory, std::string* error = nullptr)`: Asks `directory` ("host:port") for this game's public servers; the answer arrives over the next frames (directoryServers()).
+- `const std::vector<server::DirectoryEntry>& directoryServers() const`: The servers the last browseDirectory answered with (empty until it answers).
+- `const std::string& serverListStatus() const`: What the server list is doing, in words: "asking host:port...", "2 servers", "no answer (...)", or "" before any ask.
+- `bool joinListed(const server::DirectoryEntry& entry, std::string* error = nullptr)`: Joins one of directoryServers() (row 83): false with `error` when it asks for a password the player hasn't set, or the join can't start. The Network panel, the game menu's Play online page and KHY_NET=list all join through this.
+- `static bool listJoinsOverUdp()`: True when this game can join servers over UDP (desktop, phone); false in a browser build (WebSocket only).
+- `bool hasJoinPassword() const`: True when the player set a password to join with (NetConfig::password, KHY_NET_PASSWORD, the panel).
+- `struct LanGame`: Games on the LAN and on this PC (the panel's Search LAN, for a game's own menu): searchLan() asks, answers come in over the next second. Offline only (hosting or joining stops the search).
+- `void searchLan()`: Starts looking for games on the local network.
+- `bool searchingLan() const`: True while looking.
+- `std::vector<LanGame> lanGames() const`: The games found.
+- `std::string joinCode() const`: while hosting with a relay: "K7M-Q2P@relay" once it gave one
+- `uint16_t browserPort() const`: while hosting: the TCP port browsers join (0 = none)
+- `void setLocalPlayer(const net::NetPlayerState& state)`: --- the game's side
+- `void addLocalPlayer(int slot, const std::string& who, const std::string& character = "")`: Adds a local player in a slot.
+- `void removeLocalPlayer(int slot)`: Removes a local player.
+- `void setLocalPlayer(int slot, const net::NetPlayerState& state)`: slot 0: the same as setLocalPlayer(state)
+- `uint8_t localPlayerId(int slot) const`: The player id that slot has in the game (slot 0: localPlayerId()); 0 for a guest until the host gave it one, or offline.
+- `bool isLocalPlayer(uint8_t playerId) const`: one of this screen's players (in a game)
+- `std::function<void(int slot, const glm::vec3&)> onLocalCorrection`: the host put a guest back there
+- `const std::vector<net::RemotePlayer>& remotePlayers() const`: The other players in the game now (net::RemotePlayer).
+- `uint16_t replicateBody(RigidWorld::BodyId body)`: A body the same on every machine; returns its network id. Call in the same order everywhere (e.g. right after spawning a level's crates).
+- `void clearBodies()`: The set changed (a level reset): forget them all, everywhere.
+- `bool dentBody(uint16_t netId, const glm::vec3& centre, float radius)`: Host: presses a dent into replicated body `netId` here (RigidWorld::dent; `centre` world, m) and sends it, in the body's own space, with the other events of its net tick to every client, which presses it into its copy (Kontact lanes, G807). False: not the host, no such body, or the body takes no dents.
+- `void sendEvent(uint16_t kind, const std::vector<uint8_t>& payload)`: Sends a game event: the host to every player, a client to the host; nothing offline.
+- `void relayEvent(const net::GameEventMsg& e)`: host: pass a client's event on to the others
+- `void sendEventTo(uint8_t playerId, uint16_t kind, const std::vector<uint8_t>& payload)`: host: to one player (a reply)
+- `void setPlayerGroup(uint8_t playerId, uint16_t group)`: Host: groups and solidity (net::NetServer "groups"; docs/NETWORKING.md "Groups"). No-ops elsewhere.
+- `uint16_t playerGroup(uint8_t playerId) const`: Host: the player's group (0 by default, and elsewhere).
+- `void showGroups(uint8_t playerId, std::vector<uint16_t> groups)`: Host: the other groups this player is also sent (a spectator watching a court).
+- `void setBodyGroup(uint16_t netId, uint16_t group)`: Host: the group of a replicated body (spawned ones too).
+- `void setSolid(uint8_t playerId, bool solid)`: Host: whether the player's capsule pushes bodies (true by default; false for a spectator).
+- `std::function<void(const net::GameEventMsg&)> onEvent`: Called when a game event arrives.
+- `void addEventListener(std::function<void(const net::GameEventMsg&)> listener)`: More receivers of the same events, for modules other than the game's own (ScriptModule's net.* takes kScriptEventKind). Each sees every event.
+- `void addPlayerListener(std::function<void(uint8_t id, bool joined)> listener)`: The same for players coming and going (onPlayer is the game's own).
+- `std::function<void(const glm::vec3&)> onCorrection`: Called when the server moves the player back.
+- `std::function<void(uint8_t id, bool joined)> onPlayer`: Called when a player joins or leaves.
+- `uint16_t replicateBreakable(uint32_t handle)`: --- breakables (docs/NETWORKING.md "Breakables") A level breakable the same on every machine; returns its network id. Call in the same order everywhere, like replicateBody. `handle` is the breakable's id in `link`: a khy::RigidBreakables (pieces on Jolt), or without `link` a FEMFX PhysicsModule handle. The same for a FEMFX breakable (a PhysicsModule handle).
+- `uint16_t replicateBreakable(uint32_t handle, net::BreakableLink& link)`: The same for a breakable in `link` (e.g. a khy::RigidBreakables).
+- `void clearBreakables()`: the level's breakables are gone (spawned ones stay)
+- `void forgetBreakables(const net::BreakableLink& link)`: `link` is going away (a game's RigidBreakables): forget its breakables.
+- `uint16_t spawn(uint16_t kind, const std::vector<uint8_t>& desc, bool persistent = true)`: Host: every client (and, if persistent, every later one) gets `kind` + `desc` in its spawn listeners. Returns the network id, or 0 when not hosting (offline: nothing to tell anyone).
+- `void respawn(uint16_t id, uint16_t kind, const std::vector<uint8_t>& desc)`: Host: `id`'s description changed (a spawned body's colour or size): everyone gets it again, and players who join later get this one. A client's spawn listener sees an id it already built and updates its copy.
+- `void despawn(uint16_t id)`: host: gone everywhere; also unbinds it here
+- `void bindSpawnedBody(uint16_t id, RigidWorld::BodyId body)`: Either side: `id` is this body / breakable here (host: snapshots and breaks go out for it; client: it follows the host's).
+- `void bindSpawnedBreakable(uint16_t id, uint32_t handle)`: FEMFX
+- `void bindSpawnedBreakable(uint16_t id, uint32_t handle, net::BreakableLink& link)`: any kind
+- `void addSpawnListener(std::function<void(const net::SpawnMsg&)> listener)`: Client: build / remove your copy. Listeners that don't know the kind ignore it.
+- `void addDespawnListener(std::function<void(uint16_t id)> listener)`: Client: told when the host removes a spawned object.
+- `void sendVoice(net::VoiceChannel channel, uint16_t seq, const std::vector<uint8_t>& opusFrame)`: --- voice chat (docs/NETWORKING.md "Voice"; khy::VoiceModule captures and plays) One Opus frame of ours; the server decides who hears it.
+- `void addVoiceListener(std::function<void(const net::VoiceMsg&)> listener)`: Voice for us to play (speaker = their player id).
+- `std::function<glm::vec3(uint8_t id)> replaySpawn`: Host: where a joining player's character starts. Unset: beside the host's own player.
+- `void setPlayer(Locomotion* locomotion, RigidWorld::CharacterId character)`: The game's own player. With input replay a client's stepPlayer() moves it; the host runs everyone else's the same way.
+- `bool stepPlayer(const net::InputFrame& in, float frameDt)`: Each frame, instead of Locomotion::update(). True: NetModule moved the player (a client of an input-replay host: predicted in fixed ticks, corrected by the host). False: step it yourself as always (offline, hosting, or no input replay).
+- `bool predicting() const`: the host moves our player (input replay)
+- `glm::vec3 playerDrawOffset() const`: Add to the player's feet when drawing: hides a correction's jump.
+- `size_t predictionCorrections() const`: How many times the host corrected our predicted player (input replay); 0 when not predicting.
+- `size_t refusedMoves() const`: How many moves the server refused.
+- `double sharedTime() const`: The session's shared clock, seconds: the host's own session time, a client's estimate of it, offline the game's own time. Everyone in a session reads (nearly) the same number at the same moment, so things computed from it alone (surf waves, khy/SurfWave.h) need nothing sent. Lua net.time().
+- `double remoteDrawTime() const`: The shared clock other players are drawn at: sharedTime() less NetConfig::interpolationDelay (remotePlayers()' states are from then). What khy::net::AnimSync::apply and read take for a remote player (row 82).

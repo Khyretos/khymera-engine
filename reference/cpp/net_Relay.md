@@ -1,0 +1,82 @@
+# khy/net/Relay.h
+
+Join codes: play with friends without opening a port on anyone's router (docs/SERVER_HOSTING.md "Join codes", issue #44). What Core Keeper's Game ID and Valheim's crossplay do, without Steam or PlayFab: the relay is a program anyone can run (khy_server --roles relay).
+
+- `std::string newJoinCode()`: random ("" when the system has no secure random source)
+- `[[nodiscard]] std::optional<std::string> normalizeJoinCode(const std::string& typed)`: What a player typed -> the code: case, dashes and spaces don't matter; O reads as 0, I and L as 1. nullopt when it isn't a code.
+- `std::string formatJoinCode(const std::string& code)`: "K7MQ2P" -> "K7M-Q2P"
+- `struct JoinTarget`: "K7M-Q2P" (the game's default relay) or "K7M-Q2P@relay.example.org[:port]".
+- `[[nodiscard]] std::optional<JoinTarget> parseJoinTarget(const std::string& text, const std::string& defaultRelay, std::string* error = nullptr)`: `defaultRelay` "host[:port]", used when the text names none.
+- `bool looksLikeJoinCode(const std::string& text)`: A code (with or without a relay) rather than an address: for one box that takes either.
+- `[[nodiscard]] bool parseRelayAddress(const std::string& text, std::string& host, uint16_t& port)`: "relay.example.org" or "relay.example.org:27970" -> host and port (kDefaultRelayPort when none).
+- `class RawSocket`: Datagrams sent and received on the game's own UDP socket, next to its connections: the NAT mapping the relay sees is the one players use.
+- `virtual bool sendRaw(const std::string& host, uint16_t port, const std::vector<uint8_t>& data) = 0`: Sends one datagram from the game's own socket. False: not sent; the callers repeat (punches, lookups and registrations run on timers).
+- `virtual std::string resolve(const std::string& host)`: A name to the address datagrams from it will carry ("relay.example.org" -> "203.0.113.7"); "" when it can't be found. May block (DNS).
+- `std::function<void(const std::string& host, uint16_t port, const std::vector<uint8_t>& data)> onRaw`: Relay datagrams (isRelayDatagram) that arrived on the socket.
+- `enum class Type : uint8_t`: The kinds of relay datagram.
+- `struct Register`: A server tells the relay it exists and wants a join code.
+- `struct Registered`: The relay's answer: the code and where it sees the server.
+- `struct Lookup`: A player asks the relay for a server by its code.
+- `struct Found`: The relay's answer to a Lookup: where the server is and its key.
+- `struct Refused`: The relay refusing, with a reason.
+- `struct Introduce`: The relay tells the server a player is coming and which relay port is theirs.
+- `struct Punch`: A hole-punch packet between player and server.
+- `struct Open`: The server opens its router toward the relay port.
+- `struct Bye`: The server leaves the relay.
+- `struct Queue`: Matchmaking. A player sends Queue every second while searching (padded to kLookupSize like a Lookup); the relay answers with where the search stands.
+- `struct Queued`: The relay's answer to Queue: how many are searching and how long this one waited.
+- `struct Matched`: The relay's answer when a match is found: seats, names and the host's code.
+- `struct Leave`: A player stops searching.
+- `bool isRelayDatagram(const uint8_t* data, size_t size)`: True when a datagram is one of the relay's.
+- `[[nodiscard]] std::optional<Type> typeOf(const std::vector<uint8_t>& d)`: Which kind of relay datagram it is, if it is one.
+- `std::vector<uint8_t> encode(const Register& m)`: Turns a Register into bytes.
+- `std::vector<uint8_t> encode(const Registered& m)`: Turns a Registered into bytes.
+- `std::vector<uint8_t> encode(const Lookup& m)`: Turns a Lookup into bytes.
+- `std::vector<uint8_t> encode(const Found& m)`: Turns a Found into bytes.
+- `std::vector<uint8_t> encode(const Refused& m)`: Turns a Refused into bytes.
+- `std::vector<uint8_t> encode(const Introduce& m)`: Turns an Introduce into bytes.
+- `std::vector<uint8_t> encode(const Punch& m)`: Turns a Punch into bytes.
+- `std::vector<uint8_t> encode(const Open& m)`: Turns an Open into bytes.
+- `std::vector<uint8_t> encode(const Bye& m)`: Turns a Bye into bytes.
+- `std::vector<uint8_t> encode(const Queue& m)`: Turns a Queue into bytes.
+- `std::vector<uint8_t> encode(const Queued& m)`: Turns a Queued into bytes.
+- `std::vector<uint8_t> encode(const Matched& m)`: Turns a Matched into bytes.
+- `std::vector<uint8_t> encode(const Leave& m)`: Turns a Leave into bytes.
+- `[[nodiscard]] std::optional<Register> decodeRegister(const std::vector<uint8_t>& d)`: nullopt: not that message, damaged, or out of range (it came off the network).
+- `[[nodiscard]] std::optional<Registered> decodeRegistered(const std::vector<uint8_t>& d)`: Reads a Registered from bytes (nullopt as above).
+- `[[nodiscard]] std::optional<Lookup> decodeLookup(const std::vector<uint8_t>& d)`: Reads a Lookup from bytes (nullopt as above).
+- `[[nodiscard]] std::optional<Found> decodeFound(const std::vector<uint8_t>& d)`: Reads a Found from bytes (nullopt as above).
+- `[[nodiscard]] std::optional<Refused> decodeRefused(const std::vector<uint8_t>& d)`: Reads a Refused from bytes (nullopt as above).
+- `[[nodiscard]] std::optional<Introduce> decodeIntroduce(const std::vector<uint8_t>& d)`: Reads an Introduce from bytes (nullopt as above).
+- `[[nodiscard]] std::optional<Punch> decodePunch(const std::vector<uint8_t>& d)`: Reads a Punch from bytes (nullopt as above).
+- `[[nodiscard]] std::optional<Open> decodeOpen(const std::vector<uint8_t>& d)`: Reads an Open from bytes (nullopt as above).
+- `[[nodiscard]] std::optional<Bye> decodeBye(const std::vector<uint8_t>& d)`: Reads a Bye from bytes (nullopt as above).
+- `[[nodiscard]] std::optional<Queue> decodeQueue(const std::vector<uint8_t>& d)`: Reads a Queue from bytes (nullopt as above).
+- `[[nodiscard]] std::optional<Queued> decodeQueued(const std::vector<uint8_t>& d)`: Reads a Queued from bytes (nullopt as above).
+- `[[nodiscard]] std::optional<Matched> decodeMatched(const std::vector<uint8_t>& d)`: Reads a Matched from bytes (nullopt as above).
+- `[[nodiscard]] std::optional<Leave> decodeLeave(const std::vector<uint8_t>& d)`: Reads a Leave from bytes (nullopt as above).
+- `class RelayHost`: A server's side of join codes: registers with the relays and keeps the code alive.
+- `struct Saved`: `relays`: "host[:port]" each. `saved`: the code and secret from last time (keepCode) so players' saved codes keep working.
+- `[[nodiscard]] bool start(const std::vector<std::string>& relays, const std::string& game, const relay::Key& serverKey, const Saved* saved = nullptr, std::string* error = nullptr)`: Starts registering with the relays; false (with a reason) when it can't.
+- `void stop()`: says bye, so the code frees at once
+- `void update(double now)`: Call every frame with the time: re-registers with every relay every 10 s and forgets relayed players after an hour.
+- `void onDatagram(const std::string& host, uint16_t port, const std::vector<uint8_t>& data)`: Relay datagrams from the socket (RawSocket::onRaw).
+- `[[nodiscard]] bool registered() const`: True once a relay has handed out a code.
+- `const std::string& code() const`: once registered()
+- `std::string joinText() const`: What players type: "K7M-Q2P" plus "@relay" when it isn't the only relay they'd know.
+- `Saved saved() const`: The code and secret to keep for next time (Saved for start()).
+- `std::string realAddress(const std::string& host, uint16_t port) const`: A relayed player's real address (bans, logs), by where their packets come from (the relay's port for them); "" = not relayed.
+- `std::function<void(const std::string& line)> log`: Where its log lines go.
+- `std::function<void(const std::string& code)> onCode`: registered, or the code changed
+- `class RelayJoin`: A player's side of a join code: looks the server up, punches through, and says when it is connected.
+- `enum class State : uint8_t`: Where the join is: looking up, punching, connected or failed.
+- `[[nodiscard]] bool start(const JoinTarget& target, const std::string& game, double now, std::string* error = nullptr)`: Starts joining a code or address.
+- `void update(double now)`: Call every frame with the time.
+- `void onDatagram(const std::string& host, uint16_t port, const std::vector<uint8_t>& data)`: Hand it every relay datagram that arrives.
+- `State state() const`: Where the join is.
+- `bool done() const`: True when it has finished, well or badly.
+- `const std::string& error() const`: Why it failed (empty otherwise).
+- `const std::string& status() const`: for the UI: "asking the relay", "trying a direct connection"
+- `const std::string& connectHost() const`: Once Direct or Relayed: connect there, and expect this server key.
+- `uint16_t connectPort() const`: The port to connect to once Direct or Relayed.
+- `const relay::Key& serverKey() const`: The server's key the relay gave: the connection must use this one.

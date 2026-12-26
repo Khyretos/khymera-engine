@@ -1,0 +1,43 @@
+# khy/Parts.h
+
+Parts (tasks 99-101, docs/PARTS.md): the scene layer. A **thing** is a named bag of **parts** (a model, a light, a trigger area, a body, some script state, anything a kind describes). Every kind of part describes its fields ONCE here (name, type, range, default, tooltip, how it is synced) and the editor's inspector, saving and loading, the network sync and the Lua index all read that description. Parts can be added and removed while the game runs, and things can be found by the parts they have ("everything that is a door and flammable"). Heavy systems (crowds, cloth, physics) keep their own storage; parts are the thin layer on top that says what a thing is.
+
+- `enum class FieldType : uint8_t`: The kind of value a part field holds.
+- `const char* fieldTypeName(FieldType t)`: "bool", "int", "float", "string", "vec3", "colour" or "enum".
+- `struct FieldDesc`: One field of a kind of part.
+- `struct KindDesc`: What a kind of part is.
+- `int find(const std::string& field) const`: -1: none
+- `struct Part`: A part on a thing: the values of its fields (missing ones are the defaults).
+- `struct Thing`: A thing: a name and its parts.
+- `const Part* find(const std::string& kind) const`: Its part of this kind, or null.
+- `Part* find(const std::string& kind)`: Its part of this kind, or null (to change it).
+- `std::string valueText(const Value& v)`: The value as text and back, for tooltips, JSON and the console. fromText returns false when it does not fit the field.
+- `bool valueFromJson(const FieldDesc& f, const std::string& json, Value& out)`: used by tests and tools
+- `bool fitValue(const FieldDesc& f, const Value& in, Value& out)`: A value made to fit a field: clamped to its range, an Enum word that exists, the type of the field. False: it can't be.
+- `enum class Change : uint8_t`: What changed in a store (the network and the editor listen).
+- `class Store`: The kinds there are, and the things that have parts.
+- `[[nodiscard]] bool registerKind(KindDesc kind)`: false: the name is taken or a field is wrong (reason in `why`)
+- `const KindDesc* kind(const std::string& name) const`: nullptr: no kind of that name
+- `std::vector<std::string> kindNames() const`: in the order registered
+- `ThingId create(const std::string& name = {})`: --- things
+- `[[nodiscard]] bool createWithId(ThingId id, const std::string& name)`: a thing another machine made
+- `bool destroy(ThingId id)`: its parts go (last first, each told), then the thing; false: no such thing
+- `const Thing* get(ThingId id) const`: nullptr: no such thing
+- `ThingId find(const std::string& name) const`: 0: none
+- `std::vector<ThingId> ids() const`: every thing, smallest id first
+- `size_t size() const`: how many things
+- `[[nodiscard]] bool rename(ThingId id, const std::string& name)`: false: no such thing
+- `bool addPart(ThingId id, const std::string& kind, const std::map<std::string, Value>& values = {})`: --- parts. Values are fitted to their fields; a field the kind does not have is refused (an `open` kind takes it).
+- `bool removePart(ThingId id, const std::string& kind)`: false: no such thing or part
+- `bool setField(ThingId id, const std::string& kind, const std::string& field, const Value& value)`: Sets one field of the thing's part (fitted to the field); false (reason in lastProblem) when it can't.
+- `bool hasPart(ThingId id, const std::string& kind) const`: the thing has a part of that kind
+- `bool getField(ThingId id, const std::string& kind, const std::string& field, Value& out) const`: The value of a field: the part's, else the field's default; empty variant (monostate) is not used: false when there is no such part or field.
+- `std::vector<ThingId> with(const std::vector<std::string>& kinds) const`: --- queries: everything that has all of these parts, oldest first (the smallest kind's list is walked, so 10,000 things cost microseconds).
+- `size_t count(const std::string& kind) const`: how many things have a part of that kind
+- `std::string toJson() const`: --- saving: every thing and part as JSON (floats at full precision), and back. Replaces what the store has.
+- `[[nodiscard]] bool fromJson(const std::string& text, std::string* error = nullptr)`: false (and why) on bad JSON
+- `[[nodiscard]] bool load(const std::string& file, std::string* error = nullptr)`: fromJson of a file (no file: true, nothing changes)
+- `[[nodiscard]] bool save(const std::string& file, std::string* error = nullptr) const`: toJson into the file (written beside it, then moved over)
+- `void clearThings()`: destroys every thing (the kinds stay); ids start at 1 again
+- `std::function<void(ThingId, const std::string& kind, Change)> onChange`: Told after every change (a module makes the real object: a zone, a light, a model).
+- `void registerBuiltinKinds(Store& store)`: The kinds the engine itself describes: transform, model, body, light, zone, state. A game adds its own.

@@ -1,0 +1,8 @@
+# khy/GpuSkin.h
+
+GPU skinning (ENG-G08); khy::ModelModule packs these buffers and engine/shaders/skin.comp reads them, writing khy::Vertex into each skinned part's vertex buffer; tests/test_gpu_skin.cpp checks the CPU copy of the shader against skinVertex. kSkinBindVec4s: vec4s per bind vertex: (position, uv.x), (normal, uv.y), weights, joints as floats. kSkinVec4sPerBone: vec4s per skin matrix (its four columns). kSkinVec4sPerZone: vec4s per jiggle zone: (centre, radius), (offset, 0). kSkinFloatsPerVertex: floats the shader writes per vertex, khy::Vertex's layout. kSkinGroupSize: the shader's local_size_x. SkinPush: the shader's push constants. packSkinBind: a mesh's bind vertices for the shader, kSkinBindVec4s per vertex. packSkinData: the skin matrices, then the jiggle zones, into out (replacing what it held). skinPackedVertex: the shader's maths on the CPU for vertex v: writes kSkinFloatsPerVertex floats to out.
+
+- `struct SkinPush`: SkinPush: the shader's push constants.
+- `std::vector<glm::vec4> packSkinBind(const std::vector<ModelVertex>& vertices)`: packSkinBind: a mesh's bind vertices for the shader (kSkinBindVec4s per vertex).
+- `void packSkinData(const std::vector<glm::mat4>& skin, const std::vector<SkinJiggleOffset>& zones, std::vector<glm::vec4>& out)`: packSkinData: the skin matrices, then the jiggle zones, into out (replacing what it held).
+- `void skinPackedVertex(const glm::vec4* bind, const glm::vec4* data, const SkinPush& pc, uint32_t v, float* out)`: skinPackedVertex: the shader's maths on the CPU for vertex v (writes kSkinFloatsPerVertex floats to out).

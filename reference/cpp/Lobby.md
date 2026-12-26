@@ -1,0 +1,78 @@
+# khy/Lobby.h
+
+The start menu of a local multiplayer game, as pure logic (no window, no SDL): who is playing, on which controller, what each player looks like, and player 1's game settings (how many CPU players, how hard each one is, and whatever rows the game or another module adds, like "Host game"). khy::LobbyModule turns real devices into Press events, shows it with RmlUi and hands the result to the game; see docs/LOBBY.md.
+
+- `class Lobby`: Each seat moves a cursor through its rows: the game's look fields (colour, name, ...) and, for player 1 only, the options and Start. Left and right change the row's value, A goes to the next row (or presses an action row), Start from player 1 starts the game.
+- `enum class Device : uint8_t`: What a seat plays with: any, keyboard and mouse, or a pad.
+- `struct LookField`: A thing each player picks for themselves: a colour, a name, a hat.
+- `struct Option`: A row of player 1's settings. With choices it's a value to pick (left / right); without, an action (A presses it).
+- `std::function<void()> onPress`: an action row
+- `std::function<void(int value)> onChange`: 
+- `struct Seat`: One seat: whether someone joined, with which device, and the pad's state.
+- `struct Press`: One frame of one device's menu buttons, as edges (just pressed).
+- `bool any() const`: True when any button was pressed.
+- `struct Row`: What a seat's cursor is on.
+- `enum class Kind : uint8_t`: A look field, a settings option, or the Start button.
+- `struct Toast`: A short message shown to the players.
+- `void addLookField(LookField field)`: ---- set up by the game
+- `const std::vector<LookField>& lookFields() const`: The look fields, in the order added.
+- `int addOption(Option option)`: Adds a row to player 1's settings, before Start. Returns its index.
+- `Option* option(const std::string& id)`: The option with this id, or null.
+- `const std::vector<Option>& options() const`: Player 1's settings rows, in order.
+- `int addTextOption(std::string id, std::string label, std::string placeholder = {}, std::function<void(const std::string&)> onDone = {})`: A row player 1 types into (an address, a join code): A on it opens an on-screen keyboard; on the keyboard, just type (Enter keeps it, Esc puts back what was there). Saved with the other options. `onDone` runs when they finish typing (kept, not cancelled).
+- `bool isTextOption(const std::string& id) const`: True when the row with this id is one players type into.
+- `std::string text(const std::string& id) const`: What a text row holds now (empty for an unknown id).
+- `std::string placeholder(const std::string& id) const`: The grey hint a text row shows while empty.
+- `void setText(const std::string& id, std::string text)`: Sets a text row's text (only the characters an address or code can hold).
+- `static const std::vector<std::vector<std::string>>& keyboardKeys()`: ---- typing into a text row (player 1 only; the others carry on) The on-screen keyboard: rows of keys; the last row is the actions.
+- `bool editing() const`: True while a player edits a name.
+- `const std::string& editingId() const`: Who is editing.
+- `int keyRow() const`: The row of the on-screen keyboard.
+- `int keyCol() const`: The column of the on-screen keyboard.
+- `void startEditing(const std::string& id)`: Starts editing a player's name.
+- `void typeText(const std::string& typed)`: Adds what was typed, keeping only what an address or a code can hold (letters, digits and . : - _ @ [ ]).
+- `void backspace()`: Deletes the last letter typed.
+- `void finishEditing(bool keep)`: keep = false puts back the text from before.
+- `void setDifficulties(std::vector<std::string> names)`: The CPU players' difficulty names, easiest first (default Easy, Normal, Hard, Expert). Resets every CPU to the second one.
+- `const std::vector<std::string>& difficulties() const`: The CPU difficulty names, easiest first.
+- `void setMaxCpus(int count)`: 0 hides the CPU rows (a game without CPU players).
+- `int cpuCount() const`: ---- the settings
+- `void setCpuCount(int count)`: Sets how many CPU players (0 to the maximum); a new one starts as hard as the one before it.
+- `int cpuDifficulty(int cpu) const`: index into difficulties()
+- `void setCpuDifficulty(int cpu, int difficulty)`: Sets CPU `cpu`'s difficulty (an index into difficulties()).
+- `const Seat& seat(int i) const`: ---- seats
+- `int joinedCount() const`: How many seats are in.
+- `std::vector<int> joinedSeats() const`: The seats that are in, in order (player 1 first).
+- `int seatOfPad(uint32_t pad) const`: The seat a pad belongs to, or -1.
+- `int seatOfKeyboard() const`: The seat on the keyboard and mouse, or -1.
+- `int join(Device device, uint32_t pad = 0)`: Joins the next free seat on a device (false when full or taken).
+- `void leave(int seat)`: A seat leaves (never player 1's): a toast says so.
+- `bool setSeatDevice(int seat, Device device, uint32_t pad = 0)`: Moves a joined seat onto another device (a pause menu's "change controller"): a controller (or flight stick) by its ref, or the keyboard and mouse. Never onto one another seat holds: false then, and nothing changes. Choosing the device it already has is true.
+- `int seatOfDevice(Device device, uint32_t pad = 0) const`: The seat holding a device (-1: free). Player 1 before their first press holds nothing.
+- `std::string seatName(int seat) const`: "Player 2", or the seat's choice of a look field with id "name".
+- `std::vector<Row> rows(int seat) const`: The rows a seat's cursor moves through.
+- `void setLook(int seat, int field, int choice)`: Sets a seat's choice for look field `field`.
+- `std::vector<uint32_t> devicesFor(int seat, const std::vector<uint32_t>& pads, const std::vector<uint32_t>& keyboardMice) const`: Which device refs each seat listens to. `pads` and `keyboardMice` are every connected device of each kind. A pinned seat gets its own; player 1 before pinning gets everything nobody else has (and, while no one else has claimed a pad, the first pad counts as theirs).
+- `bool isOpen() const`: ---- events The menu is open (the lobby screen) or closed (in game: only joins).
+- `void setOpen(bool open)`: Opens or closes the menu (every cursor goes back to the top).
+- `void handle(const Press& press, const std::vector<uint32_t>& connectedPads = {})`: 
+- `void tapRow(int seat, int row, int side)`: A tap (or a click) on a joined seat's row: on a value it steps the value (`side` -1 back, else on), on an action row or Start it presses it, and the seat's cursor moves there. Phones have no d-pad: this is how a finger plays the menu.
+- `void tapKey(int keyRow, int keyCol)`: A tap on a key of the on-screen keyboard while typing.
+- `void padConnected(uint32_t pad, bool atStartup = false)`: A controller came in: its seat's is back, or a toast says how to join (not at startup).
+- `void padDisconnected(uint32_t pad)`: A seat's controller was unplugged: a toast asks to plug it back in.
+- `void update(float dt)`: ages the toasts
+- `bool takeStart()`: True once when player 1 asked to start.
+- `void toast(const std::string& text, float seconds = 4.0f)`: Shows a short message for `seconds`.
+- `const std::vector<Toast>& toasts() const`: The messages showing now.
+- `uint64_t revision() const`: Bumped on every change a UI would show.
+- `std::function<void(int seat)> onJoin, onLeave`: Called when a seat joins or leaves.
+- `struct OnlinePlayer`: ---- online (docs/LOBBY.md "Online"): the players on the other machines of a network game, shown beside this screen's seats with the looks they picked. Every machine runs the same game, so a look goes over the network as its choice numbers ("look:2.0.5"), as the NetModule player's character; a game may add its own words after a '|' ("look:2.0.5|cpu").
+- `static std::string lookText(const std::vector<int>& look)`: "look:" and the choices of `look`.
+- `std::string lookText(int seat) const`: a seat's own
+- `std::vector<int> lookFromText(const std::string& character) const`: The choices in a character ("look:2.0.5|cpu"), one per look field (missing or out of range: 0); empty when it isn't one.
+- `static std::string characterExtra(const std::string& character)`: The game's words after the '|' ("cpu"), or empty.
+- `std::string lookChoice(const std::vector<int>& look, int field) const`: A look choice's name and swatch, for any look (a seat's or an online player's).
+- `void setOnlinePlayers(std::vector<OnlinePlayer> players)`: bumps revision() only when it changed
+- `const std::vector<OnlinePlayer>& onlinePlayers() const`: The players on the other machines.
+- `nlohmann::json save() const`: ---- saved between runs: every seat's looks and player 1's settings (no devices: controllers are claimed again each time).
+- `void load(const nlohmann::json& j)`: Reads back what save() wrote.

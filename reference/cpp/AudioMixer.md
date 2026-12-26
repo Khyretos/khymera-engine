@@ -1,0 +1,77 @@
+# khy/AudioMixer.h
+
+Mono PCM, float -1..1. Every sound the mixer plays is one of these: synthesized impacts (khy::ImpactSynth) or decoded files (AudioModule).
+
+- `struct SoundBuffer`: Mono PCM, float -1..1. Every sound the mixer plays is one of these: synthesized impacts (khy::ImpactSynth) or decoded files (AudioModule).
+- `float seconds() const`: How long the sound is, in seconds.
+- `class LoadingSound`: A sound still being decoded on another thread (AudioModule decodes the sound library's recordings on a worker, task 162e: a long file decoded inside the frame cost 60 to 100 ms). The worker publishes the result once; the mixer reads it when ready() says so. A null result means it would not load.
+- `void publish(SoundHandle sound)`: Hands over the decoded sound (null: it would not load); call once, from the worker.
+- `[[nodiscard]] bool ready() const`: True when the sound has finished loading.
+- `SoundHandle sound() const`: The sound, once ready() (null before, and when it would not load).
+- `class AudioStream`: Sound that arrives while it plays (voice chat: khy::VoiceModule): the producer pushes mono samples at the mixer's rate, the mixer pulls them block by block. Runs dry: silence until more comes. Holds at most `capacity` samples (older ones are dropped: latency stays bounded). Thread-safe; a voice playing it ends once close() is called and it is empty.
+- `void push(const float* samples, size_t count)`: Adds samples to the stream.
+- `size_t read(float* out, size_t count)`: fills all `count`; returns how many were real samples
+- `size_t buffered() const`: How many samples wait to be read.
+- `void close()`: No more samples will come: a voice playing it ends once it is read empty.
+- `bool finished() const`: closed and empty
+- `uint64_t underruns() const`: How many reads ran dry before close() (more samples were wanted than had come).
+- `enum class SoundCategory : uint8_t`: What a sound *is*, for the accessibility visualizer and captions, and for per-category volume. Every sound carries one (docs/AUDIO.md).
+- `const char* soundCategoryName(SoundCategory c)`: The category's name, for the editor and captions.
+- `enum class SpatialMode : uint8_t`: How spatial sounds reach the two ears (docs/AUDIO.md "Binaural"): Stereo pans between the speakers (constant power); Binaural is for headphones: each ear hears the sound a little later and darker when it faces away (a spherical head: Woodworth's delay and Brown & Duda's head shadow), which gives real left/right and a better sense of front/back. Hrtf: a measured-HRTF backend (AudioMixer::setSpatializer, e.g. khy::SteamAudioSpatializer) places each sound, elevation included.
+- `const char* spatialModeName(SpatialMode m)`: The mode's name, for the editor and settings.
+- `struct VoiceDesc`: What to play: a sound, where, how loud, how fast and whether it loops.
+- `struct DuckRule`: One category ducking another (docs/AUDIO.md "Buses, ducking and snapshots"): while `by` plays louder than `threshold`, `target` drops to `gain`, getting there in about `attack` seconds and coming back in about `release` seconds after `by` goes quiet. Dialogue over music is { Voice, Music, 0.35 }.
+- `struct Listener`: The ears. forward/up need not be normalized.
+- `struct ActiveSound`: One sound that is playing right now, as the visualizer sees it.
+- `class Spatializer`: A backend that turns one voice's mono block into two ears (an HRTF), for SpatialMode::Hrtf. Called from the mixer's thread, under its lock: no allocation, no waiting. `voice` is the voice's id (per-voice filter state); `direction` is where the sound is, unit, in the listener's own space (+x right, +y up, -z ahead). Adds to `out` (interleaved stereo), the gain gliding from gainFrom to gainTo over the block.
+- `virtual const char* name() const = 0`: The spatializer's name.
+- `virtual void process(uint32_t voice, const float* mono, int frames, const glm::vec3& direction, float gainFrom, float gainTo, float* out) = 0`: Spatializes one voice: takes mono samples and a direction and writes stereo.
+- `virtual void release(uint32_t voice) = 0`: The voice has ended: its state may be reused.
+- `class AudioMixer`: Threading: play/stop/setListener/setTransmission are called from the game thread, mix() from the audio device's thread; one mutex guards the voice list. The lock is held for one block (~5 ms of audio) at a time; a lock-free command queue is the known next step if that ever shows up in a profile (docs/AUDIO.md).
+- `int sampleRate() const`: The sample rate, in Hz.
+- `int maxVoices() const`: How many sounds can play at once.
+- `uint32_t play(const VoiceDesc& desc)`: 0 when the sound was dropped (budget, silent, out of range).
+- `struct VoiceSchedule`: Voices that start together at a musical moment (adaptive music, ENG-F39). `descs` are all started at the same sample, when the voice `reference` has played `atSeconds` of its own sound (looping: the next time round; pitch counted). The moment is found inside the mixer, block by block, so it is exact to the sample whatever the game's frame rate does. With no reference (0), or one that is gone or already past it, they start together at the next block. `fadeOut` voices begin fading to silence then, over `fadeOutSeconds`, and end. Streamed voices are not delayed. Returns an id per desc in order (0 for one that was dropped); a waiting voice is isPlaying() and can be stopped before it starts.
+- `std::vector<uint32_t> playScheduled(const std::vector<VoiceDesc>& descs, const VoiceSchedule& when)`: Starts several sounds at once, timed together; returns their voices.
+- `double voiceSeconds(uint32_t id) const`: Where a voice is in its own sound, in seconds (a looping voice: within the loop); 0 for a streamed or unknown voice.
+- `double voiceLength(uint32_t id) const`: The length of a voice's sound, in seconds; 0 for a streamed or unknown voice.
+- `void stop(uint32_t id)`: Ends the voice at once (no fade).
+- `void stopAll()`: Ends every voice at once.
+- `bool isPlaying(uint32_t id) const`: Whether the voice still plays (or waits to start, or for its sound to load).
+- `void setPosition(uint32_t id, const glm::vec3& position)`: Moves a spatial voice.
+- `void setGain(uint32_t id, float gain)`: The voice's own volume (its VoiceDesc::gain, 1 = the file as it is), at once; a fade multiplies it.
+- `void fade(uint32_t id, float gain, float seconds, bool stopWhenSilent = false)`: Glides the voice's gain to `gain` (its VoiceDesc::gain is 1x) over `seconds`; with stopWhenSilent a fade to 0 ends it. 0 seconds: at once.
+- `void setTransmission(uint32_t id, float transmission)`: 0..1: how much of the sound gets through to the listener (occlusion).
+- `void setVia(uint32_t id, const glm::vec3& via, float pathLength)`: The sound goes around a wall: it is heard from the direction of `via` (a door, a window), as far away as the path `pathLength` through it.
+- `void clearVia(uint32_t id)`: Back to straight through the wall (see setVia).
+- `void setRoom(float rt60, float damping, float wet, float preDelay)`: The room the listener is in (khy::probeRoom): the reverb every spatial sound is sent to. wet 0 = outdoors, no reverb.
+- `void setEchoes(const std::vector<EchoTap>& taps)`: Early reflections off the walls around the listener (khy::RoomTracker:: echoes): each a delayed copy of the room send, from the wall's side. Up to kMaxEchoes; a changed echo fades out and back in at its new delay (no clicks). An empty list fades them all out.
+- `static float airCutoff(float distance)`: How much the air muffles a sound at a distance: the low-pass cutoff.
+- `void setSpatialMode(SpatialMode m)`: Hrtf without a spatializer set plays Binaural
+- `SpatialMode spatialMode() const`: Which way spatial sounds reach the ears.
+- `void setSpatializer(std::shared_ptr<Spatializer> s)`: The measured-HRTF backend SpatialMode::Hrtf uses (null takes it off).
+- `bool hasSpatializer() const`: Whether a spatializer is set.
+- `void setListener(const Listener& l)`: Sets where the listener is.
+- `Listener listener() const`: Where the listener is.
+- `float categoryGain[size_t(SoundCategory::Count)] =`: The player's volumes (AudioModule::applyVolumes sets them).
+- `void setBusGain(SoundCategory bus, float gain, float seconds = 0.0f)`: Buses: the game's own gain per category, on top of the player's volumes, gliding to a new value over `seconds` (no clicks). A snapshot ("paused": music 0.4, effects 0) is several of these at once.
+- `float busGain(SoundCategory bus) const`: where it is now
+- `float busTarget(SoundCategory bus) const`: where it is going
+- `void addDuck(const DuckRule& rule)`: Ducking: rules apply from the next mixed block, one per (by, target) pair (adding a pair again replaces it), up to 32. A target ducked by two rules at once takes the lower gain.
+- `void clearDucks()`: Takes every ducking rule off.
+- `size_t duckCount() const`: How many ducking rules there are.
+- `float duckGain(SoundCategory c) const`: 1 = not ducked now
+- `void mix(float* out, int frames)`: Writes `frames` stereo frames (2 floats each) to out, overwriting.
+- `void startCapture(size_t reserveFrames)`: Keeps a copy of everything mix() writes from now on (a recording of the output, for WAV files and tests). `reserveFrames` is allocated up front so the audio thread rarely has to grow the buffer.
+- `std::vector<float> stopCapture()`: Stops capturing and hands over what was captured (interleaved stereo).
+- `bool capturing() const`: Whether startCapture() is recording.
+- `void setOutputTap(AudioStreamHandle tap)`: Everything mix() writes from now on, mono (left + right halved), is pushed to `tap` too (null: none): what the speakers play, for voice chat's echo canceller (khy::voice::VoiceCleaner).
+- `std::vector<ActiveSound> activeSounds() const`: The sounds playing now.
+- `size_t voiceCount() const`: How many voices are in use.
+- `uint64_t droppedCount() const`: How many sounds were dropped for lack of voices.
+- `uint64_t stolenCount() const`: How many voices were taken from quieter sounds.
+- `struct Spatial`: The spatial part on its own (used by mix, the visualizer and tests): gain from distance, pan -1 (left)..1 (right), azimuth, and whether the source is behind the listener.
+- `static Spatial spatialize(const Listener& l, const glm::vec3& pos, float minDistance, float maxDistance)`: The spatial part of a voice at `pos` as `l` hears it (see above).
+- `static float interauralDelay(float azimuth, float headRadius = kHeadRadius)`: Binaural pieces, public for tests. Interaural time difference (Woodworth): how much later the far ear hears a source at `azimuth`.
+- `struct Shelf`: Head shadow (Brown & Duda 1998) for an ear `angle` radians away from the source (0 = facing it, pi = opposite side): a one-pole shelf that lifts highs up to +6 dB facing the sound and cuts them ~-20 dB behind the head. y = b0 x + b1 x[-1] - a1 y[-1].
+- `static Shelf headShadow(float angle, int sampleRate, float headRadius = kHeadRadius)`: The shelf for an ear `angle` radians from the source (see above).

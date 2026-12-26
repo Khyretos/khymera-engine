@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 250" width="640" height="250" role="img" aria-label="Side view of a head twice. Left: a ball and a capsule stand in for the head, the nose and chin stick out of them and hair points end inside the real head. Right: the real outline is what hair touches, no point ends inside.">
+<title>Side view of a head twice. Left: a ball and a capsule stand in for the head, the nose and chin stick out of them and hair points end inside the real head. Right: the real outline is what hair touches, no point ends inside.</title>
+<style>
+text{font:12px system-ui,sans-serif;fill:#e9e7e3}.t{font:600 12px ui-monospace,monospace;letter-spacing:.06em;text-transform:uppercase;fill:#a09d97}
+.ln{stroke:#e9e7e3;fill:none;stroke-width:1.5}.faint{stroke:#2c2f34;fill:none;stroke-width:1}
+.solid{fill:#e9e7e3;fill-opacity:.22;stroke:#e9e7e3;stroke-width:1.5}
+.ac{stroke:#ff8a1f;fill:none;stroke-width:2}.acf{fill:#ff8a1f}.act{fill:#ff8a1f;font-weight:600}
+.bad{stroke:#f06a5a;fill:none;stroke-width:2;stroke-dasharray:6 4}.badt{fill:#f06a5a;font-weight:600}
+.good{fill:#5fd08a;font-weight:600}.dim{fill:#a09d97}.dot{fill:#a09d97}
+.band1{fill:#ff8a1f;opacity:.28}.band2{fill:#ff8a1f;opacity:.1}
+</style>
+<defs><marker id="ah" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#e9e7e3"/></marker></defs>
+<rect width="640" height="250" fill="#1a1c1f"/>
+<g fill="none" stroke="#e9e7e3" stroke-width="1.5">
+          <path d="M110 40 C160 40 185 75 183 105 L200 118 L184 126 C186 150 176 162 160 166 L156 200 L70 200 L74 160 C40 140 45 40 110 40 Z"/>
+          <path d="M430 40 C480 40 505 75 503 105 L520 118 L504 126 C506 150 496 162 480 166 L476 200 L390 200 L394 160 C360 140 365 40 430 40 Z"/>
+        </g>
+        <g fill="none" stroke="#c8641e" stroke-width="2" stroke-dasharray="5 4">
+          <circle cx="115" cy="103" r="62"/>
+          <rect x="88" y="150" width="54" height="60" rx="27"/>
+        </g>
+        <path d="M430 40 C480 40 505 75 503 105 L520 118 L504 126 C506 150 496 162 480 166" fill="none" stroke="#c8641e" stroke-width="3"/>
+        <g fill="#c8641e">
+          <circle cx="186" cy="112" r="3"/><circle cx="191" cy="118" r="3"/><circle cx="180" cy="128" r="3"/><circle cx="174" cy="150" r="3"/><circle cx="166" cy="160" r="3"/><circle cx="150" cy="172" r="3"/>
+        </g>
+        <g fill="#e9e7e3">
+          <circle cx="506" cy="100" r="3"/><circle cx="523" cy="117" r="3"/><circle cx="508" cy="128" r="3"/><circle cx="501" cy="150" r="3"/><circle cx="486" cy="166" r="3"/><circle cx="480" cy="182" r="3"/>
+        </g>
+        <g fill="#e9e7e3" font-size="12" font-family="inherit">
+          <text x="20" y="232">Usual: a ball and capsules (dashed). Hair points end</text>
+          <text x="20" y="247">inside the real nose, chin and neck (orange dots).</text>
+          <text x="340" y="232">Kontact: hair reads the real outline (orange line).</text>
+          <text x="340" y="247">Measured: no hair point inside.</text>
+        </g>
+      </svg>

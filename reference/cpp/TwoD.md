@@ -1,0 +1,67 @@
+# khy/TwoD.h
+
+Credit: see khy/EditorShell.h.
+
+- `class Tilemap`: A grid of tiles from one tileset (an atlas image of `columns` x `rows` tiles). Tile 0 is empty; tile n is the atlas cell n - 1, left to right, top to bottom. Solid tiles collide.
+- `int width() const`: The width in tiles.
+- `int height() const`: The height in tiles.
+- `float tileSize() const`: The size of a tile.
+- `glm::vec2 origin() const`: world position of cell (0, 0)'s lower-left corner
+- `uint16_t at(int x, int y) const`: 0 outside
+- `void set(int x, int y, uint16_t tile)`: Sets one cell's tile (0 empty); ignored outside the map.
+- `void fromText(const std::vector<std::string>& rows, const std::string& legend)`: Rows as text, the top row first: each character a tile from `legend` ('.' or ' ' = empty); unknown characters are empty. Resizes the map.
+- `void setSolid(uint16_t tile, bool solid)`: Which tiles collide (by tile id). All non-empty tiles by default.
+- `bool solid(uint16_t tile) const`: Whether a tile id collides (0 never does).
+- `bool solidAt(int x, int y) const`: Whether the tile in a cell collides.
+- `void setOneWay(uint16_t tile, bool oneWay)`: Tiles one-way platforms: solid only from above (you jump up through them).
+- `bool oneWay(uint16_t tile) const`: Whether a tile id is a one-way platform.
+- `void setSlope(uint16_t tile, float left, float right)`: Slope tiles: solid below a straight line from `left` to `right`, the heights (0..1 of a tile) at the tile's left and right edges. A 45-degree ramp up to the right is (0, 1); a gentle one over two tiles is (0, 0.5) then (0.5, 1). Bodies walk up and down them; their high side is a wall.
+- `void clearSlope(uint16_t tile)`: Makes a tile id flat again.
+- `bool slope(uint16_t tile, glm::vec2* leftRight = nullptr) const`: Whether a tile id is a slope, with its left and right heights.
+- `float slopeSurface(int x, int y, float worldX) const`: Height in world units of a slope cell's surface at world x (clamped to the cell).
+- `void setIsometric(const glm::vec2& cell, const glm::vec2& base, float unitsPerPixel)`: An isometric map's grid is not turned: its cells stay the logical grid (x across, y up) and the picture is drawn as diamonds. This says where a cell's diamond is in the world, so the collision follows the picture: `cell` is the diamond's width and height in pixels, `base` the world position of the picture's top-left corner (the map's pixel (0, 0)) and `unitsPerPixel` how big a pixel is. Then solidShapes() gives one diamond per solid cell and solidBoxes() none (a body that moves by grid cells can't use them).
+- `bool isometric() const`: set by setIsometric
+- `std::array<glm::vec2, 4> isoDiamond(int x, int y) const`: The corners of cell (x, y)'s diamond in the world, counter-clockwise from the left one (isometric maps).
+- `glm::ivec2 cellAt(const glm::vec2& world) const`: World <-> cell.
+- `glm::vec2 cellMin(int x, int y) const`: A cell's lower-left corner in the world.
+- `struct Box`: The solid tiles merged into as few rectangles as possible (greedy rows then down), for physics engines and debug drawing. One-way tiles apart.
+- `std::vector<Box> solidBoxes() const`: slope tiles are left out (see solidShapes)
+- `struct Shape`: Everything solid as convex polygons (counter-clockwise): the merged boxes, then one polygon per slope tile. What the rigid bodies collide with.
+- `std::vector<Shape> solidShapes() const`: The shapes, in that order.
+- `uint32_t version() const`: Changes whenever a tile or a tile's kind changes (to rebuild collision built from it).
+- `void setFlip(int x, int y, uint8_t flip)`: Flipped tiles (as drawn): 1 mirrored left-right, 2 upside down, 4 over the diagonal (Tiled's three flip bits; with 1 and 2 that turns a tile).
+- `uint8_t flip(int x, int y) const`: A cell's flip bits (0 when none).
+- `struct Animation`: Animated tiles: a tile shows `frames[i]` for `seconds[i]` in turn (Tiled's tile animations; twod.tileAnim). shown() is the tile drawn at `time`.
+- `void setAnimation(uint16_t tile, Animation animation)`: no frames: stops it
+- `uint16_t shown(uint16_t tile, float time) const`: The tile drawn for `tile` at `time` seconds (its animation's frame, or itself).
+- `bool animated() const`: Whether any tile is animated.
+- `static glm::vec4 tileUv(uint16_t tile, int columns, int rows)`: The atlas cell of a tile (0-based) and its UV rectangle (u0, v0, u1, v1; v down).
+- `struct SpriteAnim`: Frames of a sprite sheet played over time.
+- `int frameAt(float time) const`: The atlas cell at `time` seconds since it started.
+- `float length() const`: Seconds the whole animation takes once.
+- `bool finished(float time) const`: Whether a non-looping animation has played to the end.
+- `struct Body2D`: 2D physics for characters and things (axis-aligned boxes) against a tilemap and each other: move-and-slide, one axis at a time, so a box never ends up inside a wall at any speed (steps split to under a tile). Kinematic by design: games get crisp, predictable platforming rather than a rigid-body simulation (that is what Jolt is for in 3D).
+- `class World2D`: A 2D physics world of characters and obstacles.
+- `struct Obstacle`: Something solid that is neither a tile nor a body: a convex outline in the world and how it moves (a rigid body's, khy::RigidWorld2D::obstacles). Bodies stop against obstacles, stand on them and ride them.
+- `glm::vec2 velocityAt(const glm::vec2& p) const`: How fast an obstacle moves at a point.
+- `void setObstacles(std::vector<Obstacle> obstacles)`: Sets the obstacles.
+- `const std::vector<Obstacle>& obstacles() const`: The obstacles.
+- `struct Push`: What bodies did to dynamic obstacles in the last step: walked into one (a push sideways up to the speed it wanted) or stood on one (its weight).
+- `const std::vector<Push>& pushes() const`: The pushes of the last step.
+- `int add(const Body2D& body)`: returns its id: body.id if set (> 0) and free, else the next one
+- `void remove(int id)`: Takes the body with this id out of the world.
+- `Body2D* find(int id)`: The body with this id; null when there is none.
+- `const std::vector<Body2D>& bodies() const`: Every body.
+- `void step(float dt, const Tilemap* map)`: Advances every movable body by dt against the map (may be null) and the solid bodies. Overlaps of a body with a non-solid one (triggers) are listed in overlaps() after the step.
+- `void step(float dt, std::span<const Tilemap* const> maps)`: Several tilemaps at once (a Tiled map's layers, a level plus a breakable wall).
+- `const std::vector<std::pair<int, int>>& overlaps() const`: The pairs of bodies (ids) overlapping after the last step, where at least one is not solid.
+- `bool raycast(const glm::vec2& from, const glm::vec2& dir, float length, const Tilemap* map, glm::vec2& hit, int* bodyId = nullptr) const`: The first thing a ray from `from` along `dir` (up to `length`) hits: a solid tile (slopes too) or a solid body. False when nothing.
+- `bool raycast(const glm::vec2& from, const glm::vec2& dir, float length, std::span<const Tilemap* const> maps, glm::vec2& hit, int* bodyId = nullptr) const`: 
+- `struct ParallaxLayer`: A background layer that scrolls slower (far) or faster (near) than the camera: its offset is camera * (1 - factor) for factor 0 (fixed to the screen) .. 1 (moves with the world).
+- `glm::vec2 positionFor(const glm::vec2& camera) const`: Where to draw the layer's origin for a camera at `camera`.
+- `struct Light2D`: A point light in 2D (lit sprites take it per pixel in engine/shaders/sprite2d.frag): falls off smoothly to nothing at `radius`.
+- `glm::vec3 lightAt(const glm::vec2& at) const`: What it adds at `at` (the CPU mirror of the shader).
+- `glm::vec3 lightAt(const glm::vec2& at, const glm::vec3& normal) const`: On a normal-mapped pixel facing `normal` (world space, z out of the screen): brighter where the bump faces the light, darker facing away; a flat (0, 0, 1) normal as lightAt(at) (until the light is far and low).
+- `struct ShadowMap2D`: A 2D light's shadows, as Godot's 2D lights make them: one distance per direction around the light (kBins of them) to the first occluder edge, or the light's radius. A point is lit when it is no farther than that (plus the light's shadowDepth), blended between the two nearest directions for a soft edge. Occluders are line segments: the outlines of solid tiles, rigid bodies and twod.occluder shapes. engine/shaders/sprite2d.frag samples the same table; visibility() is its CPU mirror.
+- `void build(const Light2D& light, std::span<const glm::vec2> segments)`: `segments`: pairs of points (each edge from [2k] to [2k + 1]).
+- `float visibility(const Light2D& light, const glm::vec2& at) const`: 0 (in shadow) to 1 (lit).

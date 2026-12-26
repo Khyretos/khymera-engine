@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>players · Khymera manual</title><meta name="description" content="The players on one screen (split screen)"><link rel="canonical" href="https://khyretos.github.io/khymera-engine/reference/lua/players.html">
+<meta property="og:site_name" content="Khymera Engine"><meta property="og:title" content="players · Khymera manual"><meta property="og:description" content="The players on one screen (split screen)"><meta property="og:image" content="https://khyretos.github.io/khymera-engine/_static/og-image.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<link rel="alternate" type="text/markdown" href="players.md" title="This page as Markdown">
+<link rel="icon" href="../../_static/favicon.ico" sizes="48x48"><link rel="icon" href="../../_static/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../../_static/apple-touch-icon.png"><meta name="theme-color" content="#0A0A0A">
+<link rel="stylesheet" href="../../_static/book.css">
+<script src="../../_static/theme.js"></script>
+</head><body class="kind-gen page-players">
+<a class="skip" href="#content">Skip to the text</a>
+<div class="layout">
+<aside class="sidebar" id="sidebar" aria-label="The manual">
+<a class="brand" href="../../index.html"><img class="on-dark" src="../../_static/logo.png" alt=""><img class="on-light" src="../../_static/mark-light.svg" alt=""><span>Khymera Engine<small>Manual</small></span></a>
+<form class="search" action="../../search.html" role="search"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 10m-7 0a7 7 0 1 0 14 0a7 7 0 1 0 -14 0" /><path d="M21 21l-6 -6" /></svg><input name="q" type="search" autocomplete="off" placeholder="Search the manual" aria-label="Search the manual"><kbd>/</kbd><div class="results" hidden></div></form>
+<nav class="tree" data-up="../.." data-here="reference/lua/players.html" aria-label="Chapters"><a href="../../contents.html">Contents</a></nav>
+</aside>
+<div class="main">
+<header class="topbar"><button type="button" class="menu" aria-label="Chapters" aria-controls="sidebar"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l16 0" /><path d="M4 12l16 0" /><path d="M4 18l16 0" /></svg></button><ol class="crumbs"><li><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l-2 0l9 -9l9 9l-2 0" /><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-7" /><path d="M9 21v-6a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v6" /></svg><span class="sr">Home</span></a></li><li><a href="../../parts/reference.html">Reference</a></li><li><a href="../lua-api.html">Lua API</a></li><li aria-current="page">players</li></ol>
+<div class="tools"><a class="tool" href="players.md" title="This page as plain Markdown (for AI tools)"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5m0 2a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2z" /><path d="M7 15v-6l2 2l2 -2v6" /><path d="M14 13l2 2l2 -2m-2 2v-6" /></svg><span>Markdown</span></a>
+<button type="button" class="tool theme" aria-label="Light or dark"><svg class="icon dark-only" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454z" /></svg><svg class="icon light-only" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 12m-4 0a4 4 0 1 0 8 0a4 4 0 1 0 -8 0" /><path d="M3 12h1m8 -9v1m8 8h1m-9 8v1m-6.4 -15.4l.7 .7m12.1 -.7l-.7 .7m0 11.4l.7 .7m-12.1 -.7l-.7 .7" /></svg></button></div></header>
+<div class="content-wrap"><main id="content"><article class="doc">
+<p class="kicker">Lua table · module </p>
+<h1 id="players"><code>players</code></h1>
+<p class="lead">The players on one screen (split screen)</p>
+<h2 id="description">Description<a class="anchor" href="#description">#</a></h2>
+<p>G517: players 1 to 4 on one screen, each on their own devices with their own camera and part of the window (games/template/animation/LocalPlayers.h, a game adds them with starter::addLocalPlayers). players[i] is player i&#x27;s table with the whole player.* API (players[1] has the same functions as player; scripts see engine tables through read-only views, so compare functions, not tables); nil until they join. With a lobby in the game a controller pressing A joins; hooks PlayerJoined (i) and PlayerLeft (i). KHY_OPTION_PLAYERS=&lt;n&gt; brings n-1 standing players in at the start. Game table, not the engine.</p>
+<h2 id="functions">Functions<a class="anchor" href="#functions">#</a></h2>
+<div class="table-wrap"><table class="summary"><thead><tr><th>Returns</th><th>Function</th><th>What it does</th></tr></thead><tbody>
+<tr><td><code class="type">integer</code></td><td><a href="#count"><code>players.count()</code></a></td><td>How many play now (1 to 4).</td></tr>
+<tr><td><code class="type">integer</code></td><td><a href="#join"><code>players.join()</code></a></td><td>Brings the next player in standing still (on no device); nil when all are in.</td></tr>
+<tr><td><code class="type">nothing</code></td><td><a href="#leave"><code>players.leave(i)</code></a></td><td>Takes player i (2 to 4) out; the window splits again.</td></tr>
+<tr><td><code class="type">integer</code></td><td><a href="#max"><code>players.max()</code></a></td><td>How many may play (the game&#x27;s addLocalPlayers).</td></tr>
+<tr><td><code class="type">nothing</code></td><td><a href="#split"><code>players.split(on)</code></a></td><td>Off shows one view, player 1&#x27;s (a lobby, a cut scene); on splits again.</td></tr>
+<tr><td><code class="type">number, number, number, number</code></td><td><a href="#view"><code>players.view(i)</code></a></td><td>Player i&#x27;s part of the window (0..1 from the top left), for a HUD or a minimap.</td></tr>
+<tr><td><code class="type">integer</code></td><td><a href="#window"><code>players.window(i)</code></a></td><td>The window player i is shown in, 0 the main one (window.close, window.place).</td></tr>
+<tr><td><code class="type">boolean</code></td><td><a href="#windows"><code>players.windows(on?)</code></a></td><td>Whether players 2 to 4 get OS windows of their own; true or false switches.</td></tr>
+</tbody></table></div>
+<h2 id="function-descriptions">Function descriptions<a class="anchor" href="#function-descriptions">#</a></h2>
+<section class="api-fn" id="count"><h3><code>players.count() -&gt; n</code><a class="anchor" href="#count">#</a></h3><p class="api-meta"><span class="badge side">client</span> <span class="badge warn">experimental</span></p>
+<p class="api-tip">How many play now (1 to 4).</p>
+<p>Player 1 and the others who joined and have not left.</p>
+
+<p class="api-label">Gives back</p><ul class="returns"><li><code>n</code> <code>integer</code>: Players in</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/games/template/animation/LocalPlayers.cpp#L312">games/template/animation/LocalPlayers.cpp:312</a></p>
+</section>
+<section class="api-fn" id="join"><h3><code>players.join() -&gt; i</code><a class="anchor" href="#join">#</a></h3><p class="api-meta"><span class="badge side">client</span> <span class="badge warn">experimental</span></p>
+<p class="api-tip">Brings the next player in standing still (on no device); nil when all are in.</p>
+<p>For pictures, tests and a game&#x27;s own join screen. They come in beside player 1 and get players[i].</p>
+
+<p class="api-label">Gives back</p><ul class="returns"><li><code>i</code> <code>integer</code>: The new player&#x27;s index, or nil</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/games/template/animation/LocalPlayers.cpp#L328">games/template/animation/LocalPlayers.cpp:328</a></p>
+</section>
+<section class="api-fn" id="leave"><h3><code>players.leave(i)</code><a class="anchor" href="#leave">#</a></h3><p class="api-meta"><span class="badge side">client</span> <span class="badge warn">experimental</span></p>
+<p class="api-tip">Takes player i (2 to 4) out; the window splits again.</p>
+<p>Their body leaves the world (it can join again); players[i] becomes nil and hook PlayerLeft (i) runs.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>i</code></td><td><code>integer</code></td><td></td><td>The player (2 to 4)</td></tr></tbody></table></div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/games/template/animation/LocalPlayers.cpp#L335">games/template/animation/LocalPlayers.cpp:335</a></p>
+</section>
+<section class="api-fn" id="max"><h3><code>players.max() -&gt; n</code><a class="anchor" href="#max">#</a></h3><p class="api-meta"><span class="badge side">client</span> <span class="badge warn">experimental</span></p>
+<p class="api-tip">How many may play (the game&#x27;s addLocalPlayers).</p>
+<p>1 to 4.</p>
+
+<p class="api-label">Gives back</p><ul class="returns"><li><code>n</code> <code>integer</code>: The most players</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/games/template/animation/LocalPlayers.cpp#L317">games/template/animation/LocalPlayers.cpp:317</a></p>
+</section>
+<section class="api-fn" id="split"><h3><code>players.split(on)</code><a class="anchor" href="#split">#</a></h3><p class="api-meta"><span class="badge side">client</span> <span class="badge warn">experimental</span></p>
+<p class="api-tip">Off shows one view, player 1&#x27;s (a lobby, a cut scene); on splits again.</p>
+<p>The default is on: one view per player in.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>on</code></td><td><code>boolean</code></td><td></td><td>true splits, false one view</td></tr></tbody></table></div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/games/template/animation/LocalPlayers.cpp#L340">games/template/animation/LocalPlayers.cpp:340</a></p>
+</section>
+<section class="api-fn" id="view"><h3><code>players.view(i) -&gt; x, y, w, h</code><a class="anchor" href="#view">#</a></h3><p class="api-meta"><span class="badge side">client</span> <span class="badge warn">experimental</span></p>
+<p class="api-tip">Player i&#x27;s part of the window (0..1 from the top left), for a HUD or a minimap.</p>
+<p>The whole window (0, 0, 1, 1) while one plays or the split is off; 0, 0, 0, 0 for a player who is not in. A player in a window of their own (players.windows): that window&#x27;s place beside the main one, x from 1, where the HUD is drawn over it (a panel placed there shows in their window).</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>i</code></td><td><code>integer</code></td><td></td><td>The player (1 to 4)</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>x</code> <code>number</code>: Left</li><li><code>y</code> <code>number</code>: Top</li><li><code>w</code> <code>number</code>: Width</li><li><code>h</code> <code>number</code>: Height</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/games/template/animation/LocalPlayers.cpp#L322">games/template/animation/LocalPlayers.cpp:322</a></p>
+</section>
+<section class="api-fn" id="window"><h3><code>players.window(i) -&gt; id</code><a class="anchor" href="#window">#</a></h3><p class="api-meta"><span class="badge side">client</span> <span class="badge warn">experimental</span></p>
+<p class="api-tip">The window player i is shown in, 0 the main one (window.close, window.place).</p>
+<p>G640: the id of player i&#x27;s own window while separate windows are on; 0 for the main window.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>i</code></td><td><code>integer</code></td><td></td><td>The player (1 to 4)</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>id</code> <code>integer</code>: The window&#x27;s id, 0 the main one</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/games/template/animation/LocalPlayers.cpp#L351">games/template/animation/LocalPlayers.cpp:351</a></p>
+</section>
+<section class="api-fn" id="windows"><h3><code>players.windows(on?) -&gt; on</code><a class="anchor" href="#windows">#</a></h3><p class="api-meta"><span class="badge side">client</span> <span class="badge warn">experimental</span></p>
+<p class="api-tip">Whether players 2 to 4 get OS windows of their own; true or false switches.</p>
+<p>G640: each player after the first in a window of their own (on the next screen when there is one), opened as they join and closed as they leave; closing one takes that player out. The &quot;Local players&quot; setting and KHY_OPTION_LOCAL_WINDOWS=1 turn it on at the start. false when windows can&#x27;t open here (the GL tier, a VR headset): the game stays on split screen. players.view(i) then gives each window&#x27;s place beside the main one, where the HUD is drawn over it.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>on</code> <span class="badge">optional</span></td><td><code>boolean</code></td><td></td><td>true separate windows, false split screen</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>on</code> <code>boolean</code>: Separate windows now</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/games/template/animation/LocalPlayers.cpp#L345">games/template/animation/LocalPlayers.cpp:345</a></p>
+</section>
+</article><nav class="pager" aria-label="Previous and next"><a class="prev" href="player.html"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l14 0" /><path d="M5 12l6 6" /><path d="M5 12l6 -6" /></svg><span><small>Previous</small>player</span></a><a class="next" href="portal.html"><span><small>Next</small>portal</span><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l14 0" /><path d="M13 18l6 -6" /><path d="M13 6l6 6" /></svg></a></nav>
+<footer class="foot"><a href="https://kreative-kompas.com/"><img class="kk-sig on-light" src="../../_static/kk-signature-light.png" alt="A product of Kreative Kompas"><img class="kk-sig on-dark" src="../../_static/kk-signature-dark.png" alt="A product of Kreative Kompas"></a><p>Khymera Engine manual · built 2026-12-26 from <code>docs/</code> by <code>tools/docs_site/book.py</code> ·
+MIT licence · <a href="../../contents.html">Contents</a> · <a href="../../llms.txt">llms.txt</a></p></footer></main>
+<aside class="toc" aria-label="On this page"><p>On this page</p><ul><li class="l2"><a href="#description">Description</a></li><li class="l2"><a href="#functions">Functions</a></li><li class="l2"><a href="#function-descriptions">Function descriptions</a></li><li class="l3"><a href="#count">players.count</a></li><li class="l3"><a href="#join">players.join</a></li><li class="l3"><a href="#leave">players.leave</a></li><li class="l3"><a href="#max">players.max</a></li><li class="l3"><a href="#split">players.split</a></li><li class="l3"><a href="#view">players.view</a></li><li class="l3"><a href="#window">players.window</a></li><li class="l3"><a href="#windows">players.windows</a></li></ul></aside></div></div></div>
+<script src="../../nav.js"></script><script src="../../_static/book.js"></script>
+</body></html>

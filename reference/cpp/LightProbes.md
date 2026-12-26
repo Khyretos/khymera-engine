@@ -1,0 +1,44 @@
+# khy/LightProbes.h
+
+Learned from, written anew (nothing copied): Majercik, Guertin, Nowrouzezahrai, McGuire 2019, "Dynamic Diffuse Global Illumination with Ray-Traced Irradiance Fields" (JCGT 8(2)): probes that keep how far their rays went, the visibility weighting of the eight nearest probes. Ramamoorthi, Hanrahan 2001, "An Efficient Representation for Irradiance Environment Maps" (SIGGRAPH 2001): irradiance as low-order spherical harmonics.
+
+- `inline float lampFalloff(float distance, float range, bool inverseSquare)`: How much of a lamp's light reaches `distance` metres from it (khy::Light::falloffAt, the shaders' lightFalloff, the probes' lamps): (1 - (d / range)^4)^2 clamped at 0, 1 at the light and 0 at range (1 everywhere for range <= 0), times 1 / (1 + d^2) when inverseSquare.
+- `struct ProbeHit`: What a probe ray found: whether it hit, how far and the surface's direction.
+- `struct ProbeScene`: The scene the probes look at: a function that traces rays and one that gives light.
+- `std::function<ProbeHit(const glm::vec3& origin, const glm::vec3& dir, float maxDistance)> trace`: Traces a ray: what it hits within a distance.
+- `std::function<glm::vec3(const glm::vec3& dir)> sky`: radiance from the sky along dir
+- `struct Lamp`: Lamps (point lights): what they put on the surfaces the rays hit bounces into the probes like the sun's, with a shadow ray each.
+- `struct ProbeBakeSettings`: How to bake the probes: the box, the spacing and the rays.
+- `class LightProbeGrid`: A grid of light probes that give each point soft light from around it.
+- `bool empty() const`: True when it has no probes.
+- `glm::ivec3 dims() const`: How many probes there are on each axis.
+- `glm::vec3 min() const`: The corner of the grid.
+- `glm::vec3 cell() const`: metres between neighbouring probes on each axis
+- `glm::vec3 max() const`: the far corner (the last probe)
+- `const std::vector<Coeffs>& probes() const`: every probe's light, x fastest, then y, then z
+- `const std::vector<float>& sunShares() const`: How much of each probe's light came from the sun (or the moon: the key light), 0..1, directly on what its rays hit or bounced on from there. Lit shaders take that part away under a cloud's shadow (the living sky), so the bounce light dims with the sunlight it came from.
+- `float sunShareAt(const glm::vec3& position) const`: trilinear, as irradiance()
+- `glm::vec3 probePosition(int x, int y, int z) const`: where probe (x, y, z) stands
+- `const Coeffs& at(int x, int y, int z) const`: its light
+- `int invalidProbes() const`: Probes inside solid geometry (most of their rays start in it); their light is their valid neighbours' average.
+- `static LightProbeGrid layout(const ProbeBakeSettings& settings)`: The grid for these settings, nothing baked yet (every probe dark).
+- `void bakeRange(const ProbeScene& scene, const ProbeBakeSettings& settings, int bounce, const LightProbeGrid* previous, size_t first, size_t count)`: Bakes probes [first, first + count) of this grid with bounce `bounce` (0-based; bounce > 0 reads `previous` for the light at hits). Split over frames by the engine; bake() does it all at once.
+- `void finishBounce()`: After the last range of a bounce: fills probes found inside geometry from their neighbours.
+- `size_t relightRange(const ProbeScene& scene, const ProbeBakeSettings& settings, size_t first, size_t count, float keep, const std::atomic<bool>* cancel = nullptr)`: Live probes (ENG-F01, docs/RENDERING_PRINCIPLES.md "Live light probes"): traces probes [first, first + count) again with the scene as it is now and moves each a step towards what it found: keep 0.9 keeps 90% of the old light. The light at the rays' hits comes from this grid itself, so every sweep adds a bounce (as DDGI does). A probe now inside a solid takes its neighbours' average. `cancel` (a worker's): checked between rays; once set, the probe being traced is left as it was and the call returns. Returns how many probes it relit.
+- `static LightProbeGrid bake(const ProbeScene& scene, const ProbeBakeSettings& settings)`: A whole grid in one go: laid out from the settings and every probe traced, once per bounce.
+- `static constexpr size_t harnessSlice(size_t probes)`: How many probes one slice of work handles.
+- `glm::vec3 irradiance(const glm::vec3& position, const glm::vec3& normal) const`: Trilinear between the eight nearest probes (clamped to the box): what engine/shaders/lighting_ubo.glsl ambientAt() gives on the GPU. With visibility (useVisibility() and the grid has distances) each probe is also weighed by how well it sees the point and faces it, as the shader does when probes.visibility is on.
+- `const std::vector<glm::vec2>& depthMoments() const`: Probe visibility's data (above): kDepthTileTexels per probe, in probe order; empty when the grid has none (loaded from a file from before it).
+- `bool hasVisibility() const`: the grid has distances
+- `float depthRange() const`: the longest distance kept (m): 1.5 cell diagonals
+- `uint64_t depthVersion() const`: Goes up every time the distances change (the GPU copy is sent again only then).
+- `void setUseVisibility(bool on)`: Whether irradiance() and sunShareAt() weigh by visibility (ProbeBakeSettings::visibility).
+- `bool useVisibility() const`: (see setUseVisibility)
+- `float visibility(size_t probe, const glm::vec3& point) const`: How much of probe `probe`'s light reaches `point` past what is between them: 1 in the open, down towards 0 behind a wall (Chebyshev's bound on its distances there). 1 without visibility data.
+- `void applyPendingDepth()`: Live probes relit on a worker leave their new distances here while the grid shares them with the main thread's; this applies them (call it on the grid's only owner).
+- `static glm::vec2 octEncode(const glm::vec3& dir)`: Octahedral mapping of a unit direction to [0,1]^2 and back (the shader's octEncode/octDecode).
+- `static glm::vec3 octDecode(const glm::vec2& uv)`: (and back)
+- `static glm::vec3 evaluate(const Coeffs& c, const glm::vec3& n)`: A probe's light toward `n`: its four spherical-harmonic coefficients evaluated there (never below 0).
+- `[[nodiscard]] bool save(const std::string& path) const`: A small binary file (.kkprobes): dims, min, cell, then the probes.
+- `[[nodiscard]] bool load(const std::string& path)`: false for a missing or damaged file (the grid stays as it was)
+- `static std::vector<glm::vec3> directions(int count)`: The same directions every bake (golden-angle spiral).

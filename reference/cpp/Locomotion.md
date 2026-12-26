@@ -1,0 +1,70 @@
+# khy/Locomotion.h
+
+Credit: learned from PointDown's character-controller, "mechanics museum" and parkour videos (https://www.youtube.com/@PointDown), made for Godot; the notes and which video each rule comes from are in docs/MOVEMENT.md. Idea only: no code was taken, and none of it is Godot's. We changed the rules into a layer on RigidWorld's controller (Jolt), with our own sensors. The movement layer on top of RigidWorld's character controller: what a player's inputs *mean* this frame, given where the character is.
+
+- `class Locomotion`: Pure logic on RigidWorld (no GPU), unit-tested in tests/test_locomotion.cpp.
+- `enum class State : uint8_t`: What the body is doing: on the ground, in the air, vaulting, climbing onto a top, hanging from an edge, leaping between edges, or running along a wall.
+- `enum class TraversalStyle : uint8_t`: How a climb onto a top moves the body: the fixed path (Classic, the first one; kept for games that tuned it) or ALS's clip-matched mantle (Als). Every other move is the same in both.
+- `struct Input`: What the game asks for this frame (from InputMap actions).
+- `enum class JumpKind : uint8_t`: Task 241 (Kees 2026-11-26): a jump winds up on the ground first. Balance (the weight over the take-off foot), load the knees, then spring. A tap is a skip jump (for a kerb or a small ledge: onto the back foot, push off, land on both feet with the knees bent); holding while standing squats lower the longer it is held and goes higher; holding while running is a running long jump, out of a gymnast's brace step. Settings::windup turns it on.
+- `struct Windup`: A wind-up in progress (Locomotion::windup()): what kind, how long it has lasted, how far loaded (0..1), how long it takes in all (the skip's and the brace's length; a standing jump: until let go).
+- `bool active() const`: winding up now
+- `struct Sensor`: A state's "ray slice": how far ahead it looks and how high a top it can reach (from the feet).
+- `struct Settings`: How the character moves: speeds, jumping and how fast it turns.
+- `struct Obstacle`: What area awareness found in one direction.
+- `enum class Kind : uint8_t`: Nothing, something low to vault over, or a top to climb onto.
+- `struct Ladder`: A ladder to climb (mountLadder, Kees 2026-11-29: "a ladder to get up and reach a roof"): `base` the middle of the rails at the ground, `top` the middle of the rails' top, `out` the way out of it to the climber's side (horizontal; the ladder leans away from it). The rungs are rungSpacing apart from firstRung up. stepOffAt: how far under the top (along it) the feet's highest rung is; pushing on from there steps off onto what the ladder leans on (a roof), when there is room; 0 = no stepping off at the top. A ladder stood out 1 m for 4 m of height leans at 75.5 degrees, and its rails reach 0.9 m (3 ft) over the edge it leans on (OSHA 1926.1053(b)(1) and (b)(5)(i)).
+- `void update(const Input& input, float dt)`: Call once per frame before RigidWorld::step().
+- `bool loseGrip()`: Lets go of whatever the hands hold: a hang, a climb or vault over a top, a wall climb or a wall run ends and the character falls, pushed a little off the wall (a game's barbed wire, a hit while climbing). False when it was on the ground or in the air already.
+- `bool mountLadder(const Ladder& ladder, float mountReach = 1.2f)`: Onto a ladder from where the feet are (they go onto the nearest rung height), facing it; up and down with the stick toward or away from it, "go up" jumps back off, at the bottom pulling back steps off. False when the feet are further than mountReach from its foot line or it is too short to climb.
+- `bool onLadder() const`: On a ladder now (climbing, or stepping off its top).
+- `const Ladder& ladder() const`: The ladder climbed (valid while onLadder()).
+- `float ladderHeight() const`: How far up the ladder the feet are, along it (m from its base), and how fast they go (m/s, + = up).
+- `float ladderSpeed() const`: (see ladderHeight)
+- `float ladderStepOff() const`: Stepping off the ladder's top onto what it leans on: 0..1 through it (-1: not stepping off).
+- `void teleport(const glm::vec3& feet)`: Respawn: cancels any vault/climb and puts the feet there, standing still.
+- `void push(const glm::vec3& velocity)`: A shove (a bounce off a wall, a knock): adds this horizontal velocity (m/s) on top of the walk, fading out over about a quarter second (pushDecay). The body keeps facing where it faced: it is moved, not walked. On the ground and sliding only; a climb, hang or vault ignores it.
+- `void stopRise()`: Takes the upward speed away and keeps the rest (G540): a throw up off loose rubble falls back at once, the walk or run carries on at its speed. teleport() to the same spot also stops the rise, but starts the walk from standing.
+- `glm::vec3 pushVelocity() const`: The push velocity being applied (push()).
+- `void restore(const Locomotion& saved)`: Input replay (khy/net/InputReplay.h): a copy of a Locomotion is its whole state; restore() puts a copy of this one back (same world and character; the character's own state is RigidWorld::characterState).
+- `struct Shown`: A body another machine moves (online): its Locomotion is not updated here, so what the body is doing comes from the network instead, for the animation to read (state(), stateTime(), groundSpeed() and commandedSpeed() both the shown speed, facing(), the one-frame jumped()/landed() and fallHeight()). Call it every frame in place of update().
+- `void show(const Shown& s)`: Takes what the body is doing from `s` (see Shown above).
+- `State state() const`: What the character is doing.
+- `float stateTime() const`: How long it has been doing it.
+- `float traversalProgress() const`: 0..1 through a vault, climb or ledge leap.
+- `float groundSpeed() const`: Measured horizontal speed: drive the blend space with this, so the legs match the ground, including in turns and against walls.
+- `float commandedSpeed() const`: The speed the controller asks for (the measured one can jump on stairs: the step-up moves the capsule in bursts).
+- `glm::vec3 facing() const`: Which way the body faces (horizontal unit vector).
+- `float facingYaw() const`: degrees, 0 = -Z (the camera rig's convention)
+- `void setFacing(const glm::vec3& dir)`: first person: face the camera
+- `glm::vec3 facingWanted(const Input& in) const`: Input::face when set, else the way it moves
+- `bool jumped() const`: One-frame events for animation and sound.
+- `const Windup& windup() const`: Task 241: the wind-up before a jump while it lasts (on the ground; kind None otherwise), and what the last jump was.
+- `JumpKind lastJump() const`: the kind of the last jump taken (None before the first)
+- `int repeatJumps() const`: Jumps in a row, each landed and taken again within Settings::repeatJumpWindow (0 = a fresh, full-height jump).
+- `bool landed() const`: Touched down this frame (after a jump, a fall or a traversal).
+- `float fallHeight() const`: How far it fell on that landing: from the highest point in the air to the feet (m; 0 after a traversal).
+- `const Obstacle& lastObstacle() const`: The obstacle the last traversal (vault, climb, hang) worked on.
+- `float shimmySpeed() const`: Hanging: signed shimmy speed along the edge (m/s, + = the character's right), and the top edge the hands hold (world space).
+- `glm::vec3 hangEdge() const`: The top edge the hands hold while hanging (world).
+- `float wallRunSide() const`: Wall running: which side the wall is on (+1 right, -1 left), else 0.
+- `bool wallClimbing() const`: Running up a wall to its top (a Leap from the ground).
+- `bool hangVaulting() const`: Over a thin wall from a hang (a Vault): pulling up until hangVaultSplit of the way, then over and down.
+- `bool mantling() const`: ALS mantling: a Climb in TraversalStyle::Als. mantle() has the type, the clip, where in it to pose (clipTime) and its play rate.
+- `const MantleMotion& mantle() const`: The mantle in progress (type, clip, clip time, play rate).
+- `bool vaultWarping() const`: A warped vault (Settings::vaultWarp, ALS style): where in the clip the body is now (seconds); pose the clip there.
+- `float vaultClipTime() const`: Where in the vault clip to pose now (seconds).
+- `const MotionWarp& vaultWarp() const`: The warp that fits the vault clip to this obstacle.
+- `bool sliding() const`: Sliding along the ground (crouched at sprint speed; state() is Ground).
+- `bool slideStarted() const`: A slide began this frame (one-frame event for animation and sound).
+- `bool slideJumped() const`: This jump was taken out of a slide (one frame, with jumped()).
+- `float slideTime() const`: How long the slide has lasted (s).
+- `float slideProgress() const`: How far through the longest slide it is: 0..1 of Settings::slideMaxTime.
+- `glm::vec3 leapFrom() const`: A ledge leap (or wall climb) in flight: from where to where (feet).
+- `glm::vec3 leapTo() const`: Where the feet will be at the end of the leap.
+- `Obstacle probe(const glm::vec3& direction, const Sensor& sensor) const`: Area awareness, one direction, with a given sensor (public for tests and debug drawing).
+- `static std::vector<SettingRef> settingRefs(Settings& s, const std::string& prefix = "")`: The settings, to change. G876: every number and on/off of `s` by its field name with `prefix` in front ("locomotion." for a game's player_tuning.json), so a game tunes its walk from data or Lua (khy/SettingRefs.h). The refs point into `s`.
+- `Settings& settings()`: the walk's settings, to change
+- `const Settings& settings() const`: (read only)
+- `static glm::vec2 leapParabola(float xl, float yl, float overshoot)`: y = a x^2 + b x through (0,0) and (xl, yl), peaking `overshoot` above yl (PointDown's ledge-leap parabola). Returns (a, b); the peak lies between the two points.
+- `static float angleBetween(float fromYaw, float toYaw)`: Signed angle from one yaw to another in degrees (-180..180].

@@ -1,0 +1,97 @@
+# khy/Renderer.h
+
+Credit: see khy/Smaa.h.
+
+- `class Renderer`: Draws the frame: the scene, the effects and the UI, on the GPU. This is the engine's side of it, in plain numbers and settings: what a game and the engine's systems ask for. Each graphics backend implements it (engine/src/backends/render/vulkan/VulkanRenderer.h is the Vulkan one, the default; docs/BACKENDS.md "Render").
+- `uint32_t currentFrameIndex() const`: Which of the kMaxFramesInFlight slots this frame uses.
+- `virtual glm::uvec2 size() const = 0`: The window's drawing size in pixels: what a game asks for.
+- `virtual glm::uvec2 renderSize() const = 0`: The size the scene is drawn at before upscaling (smaller than size() when FSR or the render scale is on).
+- `virtual glm::uvec2 displaySize() const = 0`: The 3D picture's size on screen: the display rect's, else the window's.
+- `float aspectRatio() const`: Width over height of the 3D picture on screen.
+- `void setSceneDepthReadable(bool readable)`: The scene's depth kept for passes after the 3D one to read (ENG-F01, global illumination): stored and sampleable when on, thrown away when off (the default: no bandwidth spent). Takes effect on the next frame.
+- `bool sceneDepthReadable() const`: True when the scene's depth is kept for later passes.
+- `void setRenderScale(float scale)`: 3D resolution relative to the window (resource governor, 1.6). Clamped to 0.5..1. Takes effect on the next frame.
+- `float renderScale() const`: The 3D resolution relative to the window, 0.5..1.
+- `void setPixelBudget(float megapixels)`: A cap on the 3D picture in megapixels (0 = none): the scale is lowered until the picture has at most that many pixels, whatever the panel. 0.93 is 1280x720, the mobile baseline (performance.pixelBudgetMpx).
+- `float pixelBudget() const`: The cap on the 3D picture in megapixels (0 = none).
+- `void setSmaa(bool on)`: Morphological anti-aliasing over the scene before the tone map (ENG-F05, khy/Smaa.h): edges MSAA can't reach (shading, alpha tests, a render scale below 1). One frame, no history. Off by default.
+- `bool smaa() const`: True when SMAA is on.
+- `void setFxaa(bool on)`: PF10: fast approximate anti-aliasing (one cheap pass, softer than SMAA), an option beside SMAA; SMAA wins when both are on.
+- `bool fxaa() const`: True when FXAA smooths edges (setFxaa).
+- `void setCmaa(bool on)`: PF10: morphological edge smoothing (CMAA-style), beside SMAA and FXAA; wins over FXAA when both are on.
+- `bool cmaa() const`: True when CMAA smooths edges (setCmaa).
+- `void setTaa(bool on)`: Temporal anti-aliasing, an option over the clean image (ENG-F05 part 2, khy/Taa.h): needs the scene's depth readable (setSceneDepthReadable) and each frame the (jittered) viewProj it was drawn with (setTaaCamera). Off by default.
+- `bool taa() const`: True when TAA is on.
+- `void setTaaCamera(const glm::mat4& viewProj)`: This frame's (jittered) view-projection, for TAA, motion blur and occlusion culling.
+- `void setBloom(bool on)`: Bloom (ENG-F10, khy/Bloom.h): bright light bleeding into what is around it, mixed in before the tone map. On by default (graphics setting "bloom").
+- `bool bloom() const`: True when bloom is on.
+- `virtual void setColorLut(std::shared_ptr<const ColorLut> lut) = 0`: A colour LUT after the tone map (ENG-F10, khy/ColorLut.h); null = none. A new one is uploaded once (the call waits for the GPU).
+- `void setDepthOfField(bool on)`: Depth of field (ENG-F10 part 3, khy/DepthOfField.h): a lens's blur in front of and behind the focus, after anti-aliasing and before bloom. Needs the scene's depth readable and each frame the projection and the seconds since the last frame (setDofCamera). Off by default.
+- `bool depthOfField() const`: True when depth of field is on.
+- `DofSettings& depthOfFieldSettings()`: The lens settings depth of field uses (khy/DepthOfField.h), to change in place.
+- `void setDofCamera(const glm::mat4& proj, float dt)`: This frame's projection and the seconds since the last frame, for depth of field and motion blur.
+- `void setMotionBlur(bool on)`: Motion blur from the camera's movement (ENG-F10 part 4, khy/MotionBlur.h), after depth of field and before bloom. Needs the scene's depth readable and each frame's viewProj (setTaaCamera) and projection (setDofCamera). Off by default.
+- `bool motionBlur() const`: True when motion blur is on.
+- `MotionBlurSettings& motionBlurSettings()`: Motion blur's settings (khy/MotionBlur.h), to change in place.
+- `void setOcclusionCulling(bool on)`: Occlusion culling (ENG-F13, khy/Occlusion.h): after each frame's 3D pass, a small map of its farthest depth goes to the CPU. occlusionMap() gives the one from two frames ago (between beginFrame and endFrame), or null: off, split screen (setOcclusionSingleView(false)), none yet. Needs the scene's depth readable and the camera (setTaaCamera). Off by default.
+- `bool occlusionCulling() const`: True when occlusion culling is on.
+- `void setOcclusionSingleView(bool single)`: False while the screen is split (several views): occlusionMap() then gives null.
+- `virtual const DepthMap* occlusionMap() = 0`: The depth map from two frames ago, or null; see above.
+- `struct SceneDepth`: The last frame's scene depth, for effects that collide with what was drawn (particles): the texture to bind (texture.view 0: none this frame), its size and samples, and the view-projection it was drawn with.
+- `virtual SceneDepth lastFrameDepth() const = 0`: The last frame's scene depth (texture.view 0: none this frame).
+- `virtual bool shadingRateAvailable() const = 0`: Variable-rate shading (ENG-F06, khy/ShadingRate.h): the 3D pass shades coarser where it won't be seen. Available when the GPU has a shading-rate image (and KHY_VRS isn't 0). The game's request (Lua render.shadingRate) and the player's setting (graphics.shadingRate, shadingRateStrength) combine as effectiveShadingRate says; takes effect on the next frame. Adaptive by default (task 148d); a game turns it off with render.shadingRate.
+- `void setShadingRate(const ShadingRateParams& game)`: The game's shading-rate request (Lua render.shadingRate).
+- `const ShadingRateParams& shadingRateRequest() const`: The game's request as setShadingRate gave it (shadingRate() is what is used).
+- `void setShadingRatePlayer(const std::string& mode, float strength)`: The player's setting (graphics.shadingRate mode and shadingRateStrength).
+- `ShadingRateParams shadingRate() const`: What the next frame uses (Off when unavailable).
+- `struct ShadingRateStats`: What the rates of a recent frame came to (two frames late): keep them with setShadingRateStats(true) (a small copy per frame), read them with shadingRateStats(). valid = false while off or not kept.
+- `void setShadingRateStats(bool keep)`: Turns on recording of the shading-rate statistics.
+- `void setShadingRateStatsForPanel(bool keep)`: the Performance panel's, apart from the game's
+- `const ShadingRateStats& shadingRateStats() const`: The kept statistics (valid false while off or not kept).
+- `void setShadingRateTiles(bool show)`: The shading tiles drawn over the picture by the Performance panel's module (dev builds), even with the panel hidden: Lua shading.rate{tiles=true}, the panel's checkbox, or KHY_VRS_TILES=1 at start.
+- `bool shadingRateTiles() const`: True while the shading tiles are drawn over the picture.
+- `enum class Upscaler : uint8_t`: How a scene drawn below render scale 1 is brought up to the screen (ENG-F14): Auto (the default: FSR 3.1 where it runs, else FSR 2, else FSR 1), FSR 3.1 or FSR 2 (temporal, AMD FidelityFX), FSR 1-style (edge-adaptive, sharpened, one pass) or plain bilinear. Sharpness in stops: 0 the most, 2 none (0.2 default).
+- `void setUpscaler(Upscaler u, float sharpness)`: Picks the upscaler and its sharpness (stops: 0 the most, 2 none).
+- `Upscaler upscaler() const`: Which upscaler is in use.
+- `virtual bool fsr2Wanted() const = 0`: A temporal upscaler (FSR 3.1 or 2) this frame: wanted (the setting, a render scale below 1, no MSAA, a build with it, and it hasn't failed here). The application then jitters the camera with fsr2Jitter() and hands both cameras over. useFsr3(): 3.1 rather than 2.
+- `virtual bool useFsr3() const = 0`: With fsr2Wanted(): FSR 3.1 rather than FSR 2.
+- `virtual glm::vec2 fsr2Jitter(uint32_t frame) const = 0`: The camera jitter for this frame number, for the temporal upscaler.
+- `struct Fsr2Camera`: What the FSR2 upscaler needs of the camera each frame.
+- `void setFsr2Camera(const Fsr2Camera& camera)`: Gives the FSR2 upscaler this frame's camera.
+- `Upscaler upscaledWith() const`: What actually upscaled the last frame (FSR 2 can fall back): for logs and the debug panel.
+- `void setDisplayRect(std::optional<PixelRect> rect)`: The part of the window the 3D picture goes into (the live editor's scene view between its panels): the scene renders at that size (times the render scale), every screen-space pass with it, and the tone map draws it there; what is drawn over the scene (renderOverlay) gets that viewport too, UI that wants the window sets its own. nullopt (the default) = the whole window. Clamped to the window; ignored with a headset or frame generation (they need the whole image).
+- `void setPresentRect(std::optional<PixelRect> rect)`: Where this frame's finished picture is put when the game's area moved after setDisplayRect (G784: the editor lays its panels out in its UI, after the scene's size was fixed for the frame). The scene keeps the size it was set up with and is stretched into this rect for one frame, instead of leaving part of the new area black. setDisplayRect clears it.
+- `[[nodiscard]] virtual std::optional<PixelRect> displayRect() const = 0`: The rect in use this frame (nullopt: the whole window).
+- `virtual void setMsaaSamples(uint32_t samples) = 0`: Multisample anti-aliasing for the 3D pass: 1 (off), 2, 4 or 8, clamped to what the device supports. Must be set before any scene pipeline is created (pipelines bake the sample count in), so it takes effect on restart. No temporal filtering, no dithering (docs/RENDERING_PRINCIPLES.md).
+- `uint32_t msaaSamples() const`: The MSAA samples in use: 1, 2, 4 or 8.
+- `float lastGpuFrameTimeMs() const`: The last frame's GPU time in milliseconds (-1 until known).
+- `virtual int beginGpuZone(uint32_t profilerId) = 0`: Starts timing a GPU zone under that profiler id; returns the zone for endGpuZone (GpuZone below does both).
+- `virtual void endGpuZone(int zone) = 0`: Ends the zone beginGpuZone returned.
+- `class GpuZone`: Times what is recorded while it lives.
+- `struct ObjectMotionPass`: Objects that move by themselves draw their own motion into the upscaler's motion vectors (over the camera's), inside a render pass on that image with the scene's depth (read-only, LESS_OR_EQUAL). ModelModule sets it.
+- `void setObjectMotionWriter(std::function<void(const ObjectMotionPass&)> writer)`: Sets the function that writes each object's motion for the upscaler.
+- `void setExtraObjectMotionWriter(const void* owner, std::function<void(const ObjectMotionPass&)> writer)`: More writers after that one (khy::BigCrowdModule's people), each under its owner's key; an empty function removes it.
+- `void retire(std::unique_ptr<T> resource)`: Keeps a GPU resource alive until every frame that may still use it is done, then frees it (FrameRetireQueue): renderer.retire(std::move(myBuffer));   // any unique_ptr/shared_ptr
+- `void retire(std::shared_ptr<void> resource)`: The same for a shared resource.
+- `void releaseRetired()`: Frees everything retired now (the GPU must be idle). Application calls it at shutdown while the GPU device wrapper and the modules a retired resource may reference are still alive.
+- `virtual void setVSync(bool vsync) = 0`: Waits for the display's refresh (on) or shows frames as soon as they are done (off). Takes effect on the next frame.
+- `virtual bool vsync() const = 0`: True when frames wait for the display's refresh.
+- `void setClearColor(const glm::vec3& srgb)`: The colour behind everything, in sRGB.
+- `void setPostParams(const PostParams& params)`: The tone map, exposure and grading (khy/ToneMap.h), and the colour rows after it.
+- `void setColorRows(const std::array<glm::vec4, 3>& rows)`: The colour-blind correction after the tone map (docs/ACCESSIBILITY.md): each row's xyz makes one output channel from rgb; row 0's w = 1 turns it on.
+- `const PostParams& postParams() const`: The tone map, exposure and grading setPostParams gave.
+- `struct FrameCapture`: A finished frame read back to the CPU (screenshots, recordings, tests).
+- `virtual void enableCapture() = 0`: Makes the window's image readable (once, before requestCapture()).
+- `void enableDeepCapture()`: Keeps the 16-bit picture of a 10-bit swapchain too (FrameCapture::rgb16).
+- `virtual bool canCapture() const = 0`: True once enableCapture() made the window's image readable.
+- `virtual bool outputEncodesSrgb() const = 0`: True when the screen image encodes sRGB itself (an sRGB swapchain); false: shaders write sRGB-encoded values (UNORM, 10-bit).
+- `void requestCapture(uint64_t tag)`: Reads this frame back; it comes out of takeCaptures() a frame or two later.
+- `std::vector<FrameCapture> takeCaptures()`: The frames read back so far, oldest first; empties the list.
+- `double takeCaptureSeconds()`: Seconds spent reading frames back since the last call.
+- `void setSeeThrough(bool on)`: A headset's picture (khy/Xr.h): both eyes side by side; the window shows a mirror.
+- `bool seeThrough() const`: True when the headset shows the room behind the picture (passthrough).
+- `bool headsetOutput() const`: True when the picture goes to a headset.
+- `void setFrameGeneration(bool on)`: FSR 3 frame generation (ENG-F14): a picture made between every two drawn ones.
+- `bool frameGeneration() const`: True when frame generation is wanted (frameGenerationRan: it ran).
+- `bool frameGenerationRan() const`: this frame
+- `uint64_t generatedFrames() const`: How many frames frame generation has made so far.

@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>order · Khymera manual</title><meta name="description" content="Orders for units and companions - move, follow, attack, fetch, sit, with formations."><link rel="canonical" href="https://khyretos.github.io/khymera-engine/reference/lua/order.html">
+<meta property="og:site_name" content="Khymera Engine"><meta property="og:title" content="order · Khymera manual"><meta property="og:description" content="Orders for units and companions - move, follow, attack, fetch, sit, with formations."><meta property="og:image" content="https://khyretos.github.io/khymera-engine/_static/og-image.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<link rel="alternate" type="text/markdown" href="order.md" title="This page as Markdown">
+<link rel="icon" href="../../_static/favicon.ico" sizes="48x48"><link rel="icon" href="../../_static/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../../_static/apple-touch-icon.png"><meta name="theme-color" content="#0A0A0A">
+<link rel="stylesheet" href="../../_static/book.css">
+<script src="../../_static/theme.js"></script>
+</head><body class="kind-gen page-order">
+<a class="skip" href="#content">Skip to the text</a>
+<div class="layout">
+<aside class="sidebar" id="sidebar" aria-label="The manual">
+<a class="brand" href="../../index.html"><img class="on-dark" src="../../_static/logo.png" alt=""><img class="on-light" src="../../_static/mark-light.svg" alt=""><span>Khymera Engine<small>Manual</small></span></a>
+<form class="search" action="../../search.html" role="search"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 10m-7 0a7 7 0 1 0 14 0a7 7 0 1 0 -14 0" /><path d="M21 21l-6 -6" /></svg><input name="q" type="search" autocomplete="off" placeholder="Search the manual" aria-label="Search the manual"><kbd>/</kbd><div class="results" hidden></div></form>
+<nav class="tree" data-up="../.." data-here="reference/lua/order.html" aria-label="Chapters"><a href="../../contents.html">Contents</a></nav>
+</aside>
+<div class="main">
+<header class="topbar"><button type="button" class="menu" aria-label="Chapters" aria-controls="sidebar"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l16 0" /><path d="M4 12l16 0" /><path d="M4 18l16 0" /></svg></button><ol class="crumbs"><li><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l-2 0l9 -9l9 9l-2 0" /><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-7" /><path d="M9 21v-6a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v6" /></svg><span class="sr">Home</span></a></li><li><a href="../../parts/reference.html">Reference</a></li><li><a href="../lua-api.html">Lua API</a></li><li aria-current="page">order</li></ol>
+<div class="tools"><a class="tool" href="order.md" title="This page as plain Markdown (for AI tools)"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5m0 2a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2z" /><path d="M7 15v-6l2 2l2 -2v6" /><path d="M14 13l2 2l2 -2m-2 2v-6" /></svg><span>Markdown</span></a>
+<button type="button" class="tool theme" aria-label="Light or dark"><svg class="icon dark-only" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454z" /></svg><svg class="icon light-only" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 12m-4 0a4 4 0 1 0 8 0a4 4 0 1 0 -8 0" /><path d="M3 12h1m8 -9v1m8 8h1m-9 8v1m-6.4 -15.4l.7 .7m12.1 -.7l-.7 .7m0 11.4l.7 .7m-12.1 -.7l-.7 .7" /></svg></button></div></header>
+<div class="content-wrap"><main id="content"><article class="doc">
+<p class="kicker">Lua table · module OrderScript</p>
+<h1 id="order"><code>order</code></h1>
+<p class="lead">Orders for units and companions - move, follow, attack, fetch, sit, with formations.</p>
+<h2 id="description">Description<a class="anchor" href="#description">#</a></h2>
+<p>Orders (khy/Orders.h, docs/COMMANDS.md): what a player tells squad mates, units or pets to do. Each order goes to one unit, a list, or whoever is selected; a group moves in formation. The hooks Ordered and OrderDone follow every order, from the player, a script or a node graph. Up to 256 units in one order.</p>
+<p class="see-guide"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 4v16h-12a2 2 0 0 1 -2 -2v-12a2 2 0 0 1 2 -2h12z" /><path d="M19 16h-12a2 2 0 0 0 -2 2" /><path d="M9 8h6" /></svg> The guide for this part of the engine: <a href="../../COMMANDS.html">docs/COMMANDS.md</a></p>
+<h2 id="functions">Functions<a class="anchor" href="#functions">#</a></h2>
+<div class="table-wrap"><table class="summary"><thead><tr><th>Returns</th><th>Function</th><th>What it does</th></tr></thead><tbody>
+<tr><td><code class="type">boolean</code></td><td><a href="#attack"><code>order.attack(units?, target)</code></a></td><td>Units go for a target.</td></tr>
+<tr><td><code class="type">string|nil</code></td><td><a href="#current"><code>order.current(unit)</code></a></td><td>What a unit was told to do (&quot;move&quot;, &quot;sit&quot;...), or nil with no order.</td></tr>
+<tr><td><code class="type">boolean</code></td><td><a href="#done"><code>order.done(unit, ok?)</code></a></td><td>Ends a unit&#x27;s order (for units a script moves); the next queued one starts.</td></tr>
+<tr><td><code class="type">boolean</code></td><td><a href="#drop"><code>order.drop(units?)</code></a></td><td>Units let go of what they carry.</td></tr>
+<tr><td><code class="type">boolean</code></td><td><a href="#fetch"><code>order.fetch(units?, thing)</code></a></td><td>Units bring a thing back to the player.</td></tr>
+<tr><td><code class="type">boolean</code></td><td><a href="#focus"><code>order.focus(units?, target)</code></a></td><td>Everyone on one target and nothing else until it is down.</td></tr>
+<tr><td><code class="type">boolean</code></td><td><a href="#follow"><code>order.follow(units?, leader?)</code></a></td><td>Units stay with someone (the player if nobody is given), never in their way.</td></tr>
+<tr><td><code class="type">boolean</code></td><td><a href="#free"><code>order.free(units?)</code></a></td><td>No more orders - units do what they like.</td></tr>
+<tr><td><code class="type">boolean, string|nil</code></td><td><a href="#give"><code>order.give(units?, name, target?, pos?)</code></a></td><td>Gives any order by name, the game&#x27;s own too (&quot;defend&quot;); its brain reads order.current.</td></tr>
+<tr><td><code class="type">table|nil</code></td><td><a href="#info"><code>order.info(name)</code></a></td><td>One order&#x27;s word, status, icon and picture from data/orders.json, or nil.</td></tr>
+<tr><td><code class="type">table</code></td><td><a href="#menu"><code>order.menu(name)</code></a></td><td>A menu&#x27;s orders from data/orders.json, with their words and icons, in order.</td></tr>
+<tr><td><code class="type">boolean</code></td><td><a href="#move"><code>order.move(units?, pos, formation?)</code></a></td><td>Sends units to a place; a group spreads out there in a formation.</td></tr>
+<tr><td><code class="type">boolean</code></td><td><a href="#pet"><code>order.pet(units?)</code></a></td><td>The player pets them - they stand still and enjoy it.</td></tr>
+<tr><td><code class="type">Thing|nil</code></td><td><a href="#player"><code>order.player()</code></a></td><td>The player, who gives the orders.</td></tr>
+<tr><td><code class="type">boolean</code></td><td><a href="#regroup"><code>order.regroup(units?, pos?)</code></a></td><td>Units gather round the player (or a place).</td></tr>
+<tr><td><code class="type">Thing[]</code></td><td><a href="#selected"><code>order.selected()</code></a></td><td>Everyone the player has selected now.</td></tr>
+<tr><td><code class="type">boolean</code></td><td><a href="#sit"><code>order.sit(units?)</code></a></td><td>Units sit down.</td></tr>
+<tr><td><code class="type">boolean</code></td><td><a href="#stay"><code>order.stay(units?, pos?)</code></a></td><td>Units hold where they are (or go to a place and stay), and defend it.</td></tr>
+<tr><td><code class="type">Thing|nil</code></td><td><a href="#target"><code>order.target(unit)</code></a></td><td>Who or what a unit&#x27;s order is about, or nil.</td></tr>
+</tbody></table></div>
+<h2 id="function-descriptions">Function descriptions<a class="anchor" href="#function-descriptions">#</a></h2>
+<section class="api-fn" id="attack"><h3><code>order.attack(units?, target) -&gt; ok</code><a class="anchor" href="#attack">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Units go for a target.</p>
+<p>They pick their own way to fight it.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>units</code> <span class="badge">optional</span></td><td><a href="../lua-types.html#thing"><code>Thing</code></a>|<code>Thing[]</code></td><td></td><td>One unit or a list (default: whoever is selected)</td></tr><tr><td><code>target</code></td><td><a href="../lua-types.html#thing"><code>Thing</code></a></td><td></td><td>The target</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>ok</code> <code>boolean</code>: The order was valid and given</li></ul>
+<p class="api-label">Errors</p><ul class="errors"><li>a thing or a table of things</li><li>needs a thing to go for</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/OrderScript.cpp#L50">engine/src/OrderScript.cpp:50</a></p>
+</section>
+<section class="api-fn" id="current"><h3><code>order.current(unit) -&gt; order</code><a class="anchor" href="#current">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">What a unit was told to do (&quot;move&quot;, &quot;sit&quot;...), or nil with no order.</p>
+<p>Its order now, not the queued ones.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>unit</code></td><td><a href="../lua-types.html#thing"><code>Thing</code></a></td><td></td><td>Who</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>order</code> <code>string</code>|<code>nil</code>: The order&#x27;s name</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/OrderScript.cpp#L58">engine/src/OrderScript.cpp:58</a></p>
+</section>
+<section class="api-fn" id="done"><h3><code>order.done(unit, ok?) -&gt; had</code><a class="anchor" href="#done">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Ends a unit&#x27;s order (for units a script moves); the next queued one starts.</p>
+<p>The OrderDone hook gets ok. Returns false if it had no order.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>unit</code></td><td><a href="../lua-types.html#thing"><code>Thing</code></a></td><td></td><td>Who</td></tr><tr><td><code>ok</code> <span class="badge">optional</span></td><td><code>boolean</code></td><td></td><td>It worked (default true)</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>had</code> <code>boolean</code>: It had an order</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/OrderScript.cpp#L62">engine/src/OrderScript.cpp:62</a></p>
+</section>
+<section class="api-fn" id="drop"><h3><code>order.drop(units?) -&gt; ok</code><a class="anchor" href="#drop">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Units let go of what they carry.</p>
+<p>Where they stand.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>units</code> <span class="badge">optional</span></td><td><a href="../lua-types.html#thing"><code>Thing</code></a>|<code>Thing[]</code></td><td></td><td>One unit or a list (default: whoever is selected)</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>ok</code> <code>boolean</code>: The order was valid and given</li></ul>
+<p class="api-label">Errors</p><ul class="errors"><li>a thing or a table of things</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/OrderScript.cpp#L53">engine/src/OrderScript.cpp:53</a></p>
+</section>
+<section class="api-fn" id="fetch"><h3><code>order.fetch(units?, thing) -&gt; ok</code><a class="anchor" href="#fetch">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Units bring a thing back to the player.</p>
+<p>The thing must be something they can carry.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>units</code> <span class="badge">optional</span></td><td><a href="../lua-types.html#thing"><code>Thing</code></a>|<code>Thing[]</code></td><td></td><td>One unit or a list (default: whoever is selected)</td></tr><tr><td><code>thing</code></td><td><a href="../lua-types.html#thing"><code>Thing</code></a></td><td></td><td>What to bring</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>ok</code> <code>boolean</code>: The order was valid and given</li></ul>
+<p class="api-label">Errors</p><ul class="errors"><li>a thing or a table of things</li><li>needs a thing to go for</li></ul>
+<div class="code" data-lang="lua"><div class="code-bar"><span>Example</span><button type="button" class="copy" aria-label="Copy the code"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></svg><span>Copy</span></button></div><pre><code class="language-lua"><a class="t-api" href="order.html#fetch" title="Engine function: open its page">order.fetch</a>(dog, ball)</code></pre></div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/OrderScript.cpp#L52">engine/src/OrderScript.cpp:52</a></p>
+</section>
+<section class="api-fn" id="focus"><h3><code>order.focus(units?, target) -&gt; ok</code><a class="anchor" href="#focus">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Everyone on one target and nothing else until it is down.</p>
+<p>Unlike attack, they ignore other threats meanwhile.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>units</code> <span class="badge">optional</span></td><td><a href="../lua-types.html#thing"><code>Thing</code></a>|<code>Thing[]</code></td><td></td><td>One unit or a list (default: whoever is selected)</td></tr><tr><td><code>target</code></td><td><a href="../lua-types.html#thing"><code>Thing</code></a></td><td></td><td>The target</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>ok</code> <code>boolean</code>: The order was valid and given</li></ul>
+<p class="api-label">Errors</p><ul class="errors"><li>a thing or a table of things</li><li>needs a thing to go for</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/OrderScript.cpp#L51">engine/src/OrderScript.cpp:51</a></p>
+</section>
+<section class="api-fn" id="follow"><h3><code>order.follow(units?, leader?) -&gt; ok</code><a class="anchor" href="#follow">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Units stay with someone (the player if nobody is given), never in their way.</p>
+<p>They keep a little distance and spread around the leader.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>units</code> <span class="badge">optional</span></td><td><a href="../lua-types.html#thing"><code>Thing</code></a>|<code>Thing[]</code></td><td></td><td>One unit or a list (default: whoever is selected)</td></tr><tr><td><code>leader</code> <span class="badge">optional</span></td><td><a href="../lua-types.html#thing"><code>Thing</code></a></td><td></td><td>Default the player</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>ok</code> <code>boolean</code>: The order was valid and given</li></ul>
+<p class="api-label">Errors</p><ul class="errors"><li>a thing or a table of things</li></ul>
+<div class="code" data-lang="lua"><div class="code-bar"><span>Example</span><button type="button" class="copy" aria-label="Copy the code"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></svg><span>Copy</span></button></div><pre><code class="language-lua"><a class="t-api" href="order.html#follow" title="Engine function: open its page">order.follow</a>(dog)</code></pre></div>
+<p class="api-label">Used in these recipes</p><div class="recipe-strip">
+<a class="recipe" href="../../cookbook/ai.html"><img loading="lazy" alt="" src="../../cookbook/media/orders.jpg"><span>Tell a companion what to do</span></a>
+</div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/OrderScript.cpp#L46">engine/src/OrderScript.cpp:46</a></p>
+</section>
+<section class="api-fn" id="free"><h3><code>order.free(units?) -&gt; ok</code><a class="anchor" href="#free">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">No more orders - units do what they like.</p>
+<p>Their queued orders go too.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>units</code> <span class="badge">optional</span></td><td><a href="../lua-types.html#thing"><code>Thing</code></a>|<code>Thing[]</code></td><td></td><td>One unit or a list (default: whoever is selected)</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>ok</code> <code>boolean</code>: The order was valid and given</li></ul>
+<p class="api-label">Errors</p><ul class="errors"><li>a thing or a table of things</li></ul>
+<p class="api-label">Used in these recipes</p><div class="recipe-strip">
+<a class="recipe" href="../../cookbook/ai.html"><img loading="lazy" alt="" src="../../cookbook/media/orders.jpg"><span>Tell a companion what to do</span></a>
+</div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/OrderScript.cpp#L57">engine/src/OrderScript.cpp:57</a></p>
+</section>
+<section class="api-fn" id="give"><h3><code>order.give(units?, name, target?, pos?) -&gt; ok, why</code><a class="anchor" href="#give">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Gives any order by name, the game&#x27;s own too (&quot;defend&quot;); its brain reads order.current.</p>
+<p>A name in the game&#x27;s data/orders.json is the game&#x27;s own order, even one spelled like a built-in (&quot;fetch&quot;): the engine only keeps it on the board and fires Ordered and OrderDone. Any other built-in name (&quot;attack&quot;, &quot;move&quot;) gives that order with its own needs; any other name is the game&#x27;s own too. Names: letters, digits, _ - . with a letter first. Returns false and why when the order can&#x27;t be given.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>units</code> <span class="badge">optional</span></td><td><a href="../lua-types.html#thing"><code>Thing</code></a>|<code>Thing[]</code></td><td></td><td>One unit or a list (default: whoever is selected)</td></tr><tr><td><code>name</code></td><td><code>string</code></td><td></td><td>The order&#x27;s name</td></tr><tr><td><code>target</code> <span class="badge">optional</span></td><td><a href="../lua-types.html#thing"><code>Thing</code></a></td><td></td><td>Who or what it is about</td></tr><tr><td><code>pos</code> <span class="badge">optional</span></td><td><a href="../lua-types.html#vec"><code>Vec</code></a></td><td></td><td>Where</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>ok</code> <code>boolean</code>: The order was valid and given</li><li><code>why</code> <code>string</code>|<code>nil</code>: Why not</li></ul>
+<p class="api-label">Errors</p><ul class="errors"><li>a thing or a table of things</li><li>is not an order name (letters, digits, _ - .)</li><li>the place must be real numbers</li></ul>
+<div class="code" data-lang="lua"><div class="code-bar"><span>Example</span><button type="button" class="copy" aria-label="Copy the code"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></svg><span>Copy</span></button></div><pre><code class="language-lua"><a class="t-api" href="order.html#give" title="Engine function: open its page">order.give</a>(buddy, <span class="t-s">"defend"</span>, <span class="t-k">nil</span>, <a class="t-api" href="Vec.html#vec">Vec</a>(<span class="t-n">4</span>, <span class="t-n">0</span>, <span class="t-n">9</span>))</code></pre></div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/OrderScript.cpp#L65">engine/src/OrderScript.cpp:65</a></p>
+</section>
+<section class="api-fn" id="info"><h3><code>order.info(name) -&gt; info</code><a class="anchor" href="#info">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">One order&#x27;s word, status, icon and picture from data/orders.json, or nil.</p>
+<p>The same fields as a menu entry, from &quot;orders&quot; only (no menu&#x27;s own words).</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>name</code></td><td><code>string</code></td><td></td><td>The order&#x27;s name</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>info</code> <code>table</code>|<code>nil</code>: {order, word, status, icon, picture, soon}</li></ul>
+<div class="code" data-lang="lua"><div class="code-bar"><span>Example</span><button type="button" class="copy" aria-label="Copy the code"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></svg><span>Copy</span></button></div><pre><code class="language-lua"><span class="t-k">local</span> o = <a class="t-api" href="order.html#info" title="Engine function: open its page">order.info</a>(<span class="t-s">"defend"</span>); <span class="t-bi">print</span>(o <span class="t-k">and</span> o.word)</code></pre></div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/OrderScript.cpp#L70">engine/src/OrderScript.cpp:70</a></p>
+</section>
+<section class="api-fn" id="menu"><h3><code>order.menu(name) -&gt; entries</code><a class="anchor" href="#menu">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">A menu&#x27;s orders from data/orders.json, with their words and icons, in order.</p>
+<p>Each entry: order, word, status, icon, picture (left out when not set) and soon (greyed out, not given). An entry&#x27;s own fields win over its order&#x27;s. Empty for a menu that isn&#x27;t there. The game&#x27;s data/orders.json is read again within a second of a save, so call it when the menu opens rather than once.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>name</code></td><td><code>string</code></td><td></td><td>The menu&#x27;s name in data/orders.json</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>entries</code> <code>table</code>: { {order, word, status, icon, picture, soon}, ... }</li></ul>
+<div class="code" data-lang="lua"><div class="code-bar"><span>Example</span><button type="button" class="copy" aria-label="Copy the code"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></svg><span>Copy</span></button></div><pre><code class="language-lua"><span class="t-k">for</span> _, e <span class="t-k">in</span> <span class="t-bi">ipairs</span>(<a class="t-api" href="order.html#menu" title="Engine function: open its page">order.menu</a>(<span class="t-s">"buddy"</span>)) <span class="t-k">do</span> <span class="t-bi">print</span>(e.order, e.word) <span class="t-k">end</span></code></pre></div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/OrderScript.cpp#L68">engine/src/OrderScript.cpp:68</a></p>
+</section>
+<section class="api-fn" id="move"><h3><code>order.move(units?, pos, formation?) -&gt; ok</code><a class="anchor" href="#move">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Sends units to a place; a group spreads out there in a formation.</p>
+<p>Formations: &quot;wedge&quot; (default), &quot;line&quot;, &quot;column&quot;, &quot;circle&quot;.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>units</code> <span class="badge">optional</span></td><td><a href="../lua-types.html#thing"><code>Thing</code></a>|<code>Thing[]</code></td><td></td><td>One unit or a list (default: whoever is selected)</td></tr><tr><td><code>pos</code></td><td><a href="../lua-types.html#vec"><code>Vec</code></a></td><td></td><td>Where</td></tr><tr><td><code>formation</code> <span class="badge">optional</span></td><td><code>string</code></td><td></td><td>Default &quot;wedge&quot;</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>ok</code> <code>boolean</code>: The order was valid and given</li></ul>
+<p class="api-label">Errors</p><ul class="errors"><li>a thing or a table of things</li><li>where to?</li><li>the place must be real numbers</li></ul>
+<div class="code" data-lang="lua"><div class="code-bar"><span>Example</span><button type="button" class="copy" aria-label="Copy the code"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></svg><span>Copy</span></button></div><pre><code class="language-lua"><a class="t-api" href="order.html#move" title="Engine function: open its page">order.move</a>(<a class="t-api" href="order.html#selected" title="Engine function: open its page">order.selected</a>(), <a class="t-api" href="Vec.html#vec">Vec</a>(<span class="t-n">10</span>, <span class="t-n">0</span>, <span class="t-n">4</span>), <span class="t-s">"line"</span>)</code></pre></div>
+<p class="api-label">Used in these recipes</p><div class="recipe-strip">
+<a class="recipe" href="../../cookbook/ai.html"><img loading="lazy" alt="" src="../../cookbook/media/orders.jpg"><span>Tell a companion what to do</span></a>
+</div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/OrderScript.cpp#L44">engine/src/OrderScript.cpp:44</a></p>
+</section>
+<section class="api-fn" id="pet"><h3><code>order.pet(units?) -&gt; ok</code><a class="anchor" href="#pet">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">The player pets them - they stand still and enjoy it.</p>
+<p>For pets and companions.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>units</code> <span class="badge">optional</span></td><td><a href="../lua-types.html#thing"><code>Thing</code></a>|<code>Thing[]</code></td><td></td><td>One unit or a list (default: whoever is selected)</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>ok</code> <code>boolean</code>: The order was valid and given</li></ul>
+<p class="api-label">Errors</p><ul class="errors"><li>a thing or a table of things</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/OrderScript.cpp#L55">engine/src/OrderScript.cpp:55</a></p>
+</section>
+<section class="api-fn" id="player"><h3><code>order.player() -&gt; player</code><a class="anchor" href="#player">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">The player, who gives the orders.</p>
+<p>Orders a script gives count as the player&#x27;s.</p>
+
+<p class="api-label">Gives back</p><ul class="returns"><li><code>player</code> <a href="../lua-types.html#thing"><code>Thing</code></a>|<code>nil</code>: The player</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/OrderScript.cpp#L64">engine/src/OrderScript.cpp:64</a></p>
+</section>
+<section class="api-fn" id="regroup"><h3><code>order.regroup(units?, pos?) -&gt; ok</code><a class="anchor" href="#regroup">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Units gather round the player (or a place).</p>
+<p>Then they stay there.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>units</code> <span class="badge">optional</span></td><td><a href="../lua-types.html#thing"><code>Thing</code></a>|<code>Thing[]</code></td><td></td><td>One unit or a list (default: whoever is selected)</td></tr><tr><td><code>pos</code> <span class="badge">optional</span></td><td><a href="../lua-types.html#vec"><code>Vec</code></a></td><td></td><td>Where (default the player)</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>ok</code> <code>boolean</code>: The order was valid and given</li></ul>
+<p class="api-label">Errors</p><ul class="errors"><li>a thing or a table of things</li><li>the place must be real numbers</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/OrderScript.cpp#L56">engine/src/OrderScript.cpp:56</a></p>
+</section>
+<section class="api-fn" id="selected"><h3><code>order.selected() -&gt; units</code><a class="anchor" href="#selected">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Everyone the player has selected now.</p>
+<p>The default for every order&#x27;s units.</p>
+
+<p class="api-label">Gives back</p><ul class="returns"><li><code>units</code> <code>Thing[]</code>: The selected things</li></ul>
+<p class="api-label">Used in these recipes</p><div class="recipe-strip">
+<a class="recipe" href="../../cookbook/ai.html"><img loading="lazy" alt="" src="../../cookbook/media/orders.jpg"><span>Tell a companion what to do</span></a>
+</div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/OrderScript.cpp#L72">engine/src/OrderScript.cpp:72</a></p>
+</section>
+<section class="api-fn" id="sit"><h3><code>order.sit(units?) -&gt; ok</code><a class="anchor" href="#sit">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Units sit down.</p>
+<p>Until they get another order.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>units</code> <span class="badge">optional</span></td><td><a href="../lua-types.html#thing"><code>Thing</code></a>|<code>Thing[]</code></td><td></td><td>One unit or a list (default: whoever is selected)</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>ok</code> <code>boolean</code>: The order was valid and given</li></ul>
+<p class="api-label">Errors</p><ul class="errors"><li>a thing or a table of things</li></ul>
+<p class="api-label">Used in these recipes</p><div class="recipe-strip">
+<a class="recipe" href="../../cookbook/ai.html"><img loading="lazy" alt="" src="../../cookbook/media/orders.jpg"><span>Tell a companion what to do</span></a>
+</div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/OrderScript.cpp#L54">engine/src/OrderScript.cpp:54</a></p>
+</section>
+<section class="api-fn" id="stay"><h3><code>order.stay(units?, pos?) -&gt; ok</code><a class="anchor" href="#stay">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Units hold where they are (or go to a place and stay), and defend it.</p>
+<p>Without a place, where each one stands now.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>units</code> <span class="badge">optional</span></td><td><a href="../lua-types.html#thing"><code>Thing</code></a>|<code>Thing[]</code></td><td></td><td>One unit or a list (default: whoever is selected)</td></tr><tr><td><code>pos</code> <span class="badge">optional</span></td><td><a href="../lua-types.html#vec"><code>Vec</code></a></td><td></td><td>Where to hold</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>ok</code> <code>boolean</code>: The order was valid and given</li></ul>
+<p class="api-label">Errors</p><ul class="errors"><li>a thing or a table of things</li><li>the place must be real numbers</li></ul>
+<p class="api-label">Used in these recipes</p><div class="recipe-strip">
+<a class="recipe" href="../../cookbook/ai.html"><img loading="lazy" alt="" src="../../cookbook/media/orders.jpg"><span>Tell a companion what to do</span></a>
+</div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/OrderScript.cpp#L48">engine/src/OrderScript.cpp:48</a></p>
+</section>
+<section class="api-fn" id="target"><h3><code>order.target(unit) -&gt; target</code><a class="anchor" href="#target">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Who or what a unit&#x27;s order is about, or nil.</p>
+<p>The leader, target or thing of its order now.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>unit</code></td><td><a href="../lua-types.html#thing"><code>Thing</code></a></td><td></td><td>Who</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>target</code> <a href="../lua-types.html#thing"><code>Thing</code></a>|<code>nil</code>: The target</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/OrderScript.cpp#L60">engine/src/OrderScript.cpp:60</a></p>
+</section>
+</article><nav class="pager" aria-label="Previous and next"><a class="prev" href="online.html"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l14 0" /><path d="M5 12l6 6" /><path d="M5 12l6 -6" /></svg><span><small>Previous</small>online</span></a><a class="next" href="physics.html"><span><small>Next</small>physics</span><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l14 0" /><path d="M13 18l6 -6" /><path d="M13 6l6 6" /></svg></a></nav><section class="backlinks"><h2>Pages that link here</h2><ul><li><a href="../../COMMANDS.html">Commands and orders</a></li><li><a href="../../demos/pet_companion.html">Pet Companion</a></li></ul></section>
+<footer class="foot"><a href="https://kreative-kompas.com/"><img class="kk-sig on-light" src="../../_static/kk-signature-light.png" alt="A product of Kreative Kompas"><img class="kk-sig on-dark" src="../../_static/kk-signature-dark.png" alt="A product of Kreative Kompas"></a><p>Khymera Engine manual · built 2026-12-26 from <code>docs/</code> by <code>tools/docs_site/book.py</code> ·
+MIT licence · <a href="../../contents.html">Contents</a> · <a href="../../llms.txt">llms.txt</a></p></footer></main>
+<aside class="toc" aria-label="On this page"><p>On this page</p><ul><li class="l2"><a href="#description">Description</a></li><li class="l2"><a href="#functions">Functions</a></li><li class="l2"><a href="#function-descriptions">Function descriptions</a></li><li class="l3"><a href="#attack">order.attack</a></li><li class="l3"><a href="#current">order.current</a></li><li class="l3"><a href="#done">order.done</a></li><li class="l3"><a href="#drop">order.drop</a></li><li class="l3"><a href="#fetch">order.fetch</a></li><li class="l3"><a href="#focus">order.focus</a></li><li class="l3"><a href="#follow">order.follow</a></li><li class="l3"><a href="#free">order.free</a></li><li class="l3"><a href="#give">order.give</a></li><li class="l3"><a href="#info">order.info</a></li><li class="l3"><a href="#menu">order.menu</a></li><li class="l3"><a href="#move">order.move</a></li><li class="l3"><a href="#pet">order.pet</a></li><li class="l3"><a href="#player">order.player</a></li><li class="l3"><a href="#regroup">order.regroup</a></li><li class="l3"><a href="#selected">order.selected</a></li><li class="l3"><a href="#sit">order.sit</a></li><li class="l3"><a href="#stay">order.stay</a></li><li class="l3"><a href="#target">order.target</a></li></ul></aside></div></div></div>
+<script src="../../nav.js"></script><script src="../../_static/book.js"></script>
+</body></html>

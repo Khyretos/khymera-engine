@@ -1,0 +1,273 @@
+# khy/modules/ScriptModule.h
+
+Credit: see khy/Wfc.h.
+
+- `std::filesystem::path videoRecordPath(const std::string& asked, const std::string& project, const std::string& recordings, std::string* why = nullptr)`: Where Lua's video.record(asked) may write (security, 2026-11-28): a relative .webm under `project`, or "user://<name>.webm" under `recordings`; any other path, "..", or a link leading out gives "" and the reason.
+- `std::vector<std::string> relocatedTexturePaths(const std::string& absolutePath)`: The panel (F1 panels in khy_demo) lists scripts with their CPU time and errors, has Reload, and a one-line Lua console that runs in the console's own environment or in any script's. A texture path saved on another machine (a baked wreck's absolute "/media/…/play-destruction/runtime/assets/synty/x.png", from the PC that baked it) as the relative paths it may be found under here, best first: what follows its last "/runtime/", then what follows its first "/assets/" (with the "assets/" kept), then what follows "/games/<name>/". Empty for a relative path.
+- `class ScriptModule : public Module`: Runs the game's Lua scripts: loads, reloads and calls their hooks.
+- `struct MeshBox`: A box round a mesh's vertices, so a shadow cascade skips what it cannot see (renderShadow); lo > hi: unknown.
+- `bool valid() const`: True once a point was added.
+- `const AssetCatalog& catalog()`: The game's models/ folder, then the installed packs. Read on a worker thread from the moment the module starts (a cache of 70 packs takes seconds); the first use waits for it, keeping the window answering.
+- `const AssetCatalog* catalogIfReady()`: The same without waiting: nullptr while it is still being read (the editor's Assets list shows "Reading...").
+- `void rescanCatalog()`: look again (a file was imported into the game's assets/)
+- `bool driveVehicle(int vehicle, const VehicleInput& input)`: Drives a vehicle.spawn vehicle, as vehicle.drive does. False when there is no such vehicle.
+- `bool vehicleRiderPoints(int vehicle, VehicleRiderPoints& out)`: Where a rider's hips, hands and feet go now: the vehicle's own interactions.json shapes ("seat", "hand_l", "hand_r", "foot_l", "foot_r"; the editor moves them and the rider follows), else the guesses made at spawn.
+- `bool rigRiderPoints(ModelModule::InstanceId instance, VehicleRiderPoints& out)`: KD gap 3: the same for a model with a vehicle rig (Animation Studio > Object > Vehicle; player.ride): the hips on the rig's seat (its Sit shape), each hand on the grab shape of a stick (VehicleControl::hand) where the stick has moved it now, the feet on "foot_l"/"foot_r". False when the copy has no rig.
+- `ScriptVM& vm()`: The script engine.
+- `ScriptStateMachine& stateMachines()`: The state machines scripts made with fsm.* (the editor's State Machine panel lists and drives them).
+- `const ScriptStateMachine& stateMachines() const`: The same, read only.
+- `void menuChanged(bool open)`: The game's own menu opened or closed (GameShellModule): hook "Menu" (open). Runs while the game is paused, when Think doesn't. World signs step aside at once (KD phone n111: the foreman's name tag stayed over the Pause menu): the paused game no longer places them each frame, so the page is hidden here.
+- `void settingChanged(const std::string& key)`: A player setting changed in the menu (GameShellModule): hook "Settings" (key, "" after Defaults).
+- `void consoleRun(const std::string& line)`: Runs one line in the Lua console, as typed there and Enter (the editor step console=<lua>; tests and pictures).
+- `void bindConsole()`: console.*: the developer console's Lua side and its lua / scene / reset_progress commands (khy/DevConsole.h).
+- `bool hasVm() const`: false until init() has run
+- `const std::string& scriptsDir() const`: The scripts folder this module runs.
+- `std::string placedKey(ModelModule::InstanceId instance) const`: The live editor's edits to models scripts placed (ED3, khy/EditorEdits.h): the stable key of an instance ("" when no script placed it), the edits so far (applied when the script spawns it again), and saving them to editor_placed.json in the scripts folder.
+- `ModelModule::InstanceId placedInstance(const std::string& key) const`: 0: none now (its script not loaded)
+- `void setPlacedOverride(const std::string& key, const PlacedOverride& o)`: Sets the editor's edit for the model placed under `key`.
+- `void forgetPlacedOverride(const std::string& key)`: Drops the editor's edit for `key` (the script's own place counts again).
+- `bool setPlacedParent(const std::string& child, const std::string& parent)`: E10 nesting (Godot's node tree): a placed model hung under another by key. Children keep their own place in the file and follow when their parent moves (the editor and models.move/aim both carry them). A parent that would make a loop is refused (false). "" takes the child off its parent.
+- `std::string placedParent(const std::string& key) const`: 
+- `std::vector<std::string> placedChildren(const std::string& key) const`: direct children, sorted
+- `bool placedIsUnder(const std::string& key, const std::string& ancestor) const`: ancestor somewhere above key
+- `bool holdIn(ModelModule::InstanceId character, ModelModule::InstanceId item, const std::string& where, std::string* why = nullptr)`: G293 (Kees's voice note E10: "how do you make a character grab an item, the inspector holding a clipboard?"): any character holds a thing in a hand, with no script. The item rides the hand bone with its first grab point (Assets > Where a hand holds it) in the palm, as player.hold puts it; grip edits show at once. `where`: "right hand" (also "" and "right"), "left hand" ("left"), or the name of one of the character's slots (slots.*, a bone frame). False and why when the character has no such hand or slot, or no skeleton. models.hold / models.letGo in Lua.
+- `void letGo(ModelModule::InstanceId item)`: it stays where it was
+- `ModelModule::InstanceId heldBy(ModelModule::InstanceId item) const`: 0: nothing holds it
+- `std::string heldWhere(ModelModule::InstanceId item) const`: "": nothing holds it
+- `std::vector<std::string> holdPlaces(ModelModule::InstanceId character) const`: The places `character` can hold things: "right hand", "left hand" (when its skeleton has them) and its slots.
+- `bool setPlacedHeld(const std::string& child, const std::string& where, std::string* why = nullptr)`: The same for placed models (editor_placed.json "held"): the child held by its parent at `where` ("" = only nested, it keeps its own place). False and why when it has no parent or the parent can't hold it there.
+- `std::string placedHeld(const std::string& key) const`: Who holds a placed thing ("" when no one).
+- `void moveWithChildren(ModelModule::InstanceId instance, const glm::mat4& to, bool keep = false)`: Moves `instance` to `to` and every placed child under it by the same change (recursively), keeping the children's edits for Save when `keep` (the editor's moves; a script's move keeps none).
+- `void setViewCamera(const std::string& key)`: E9 scene cameras (Godot's Camera3D.current, Unity's main camera): a placed model the game looks from. "" = none, the game's own camera as before. Saved with the scene.
+- `const std::string& viewCamera() const`: 
+- `EditorOverrides::SceneCamera sceneCamera(const std::string& key) const`: 
+- `void setSceneCamera(const std::string& key, const EditorOverrides::SceneCamera& c)`: Sets a placed camera's field of view and pitch (the Inspector's Camera section); the defaults remove its entry.
+- `bool sceneCameraShot(const std::string& key, glm::vec3& position, glm::vec3& target, float& fovDegrees) const`: Where a placed model looks from as a camera: its "view" part when it has one (+ Add > Camera), else itself; its +z tipped by the camera's pitch. False when the key has no model now.
+- `void setTerrainSetting(const std::string& key, const std::vector<float>& values)`: The Terrain row (19 Dec): the editor's changes to terrain.create's settings (ScriptTerrain::settings()), saved with the scene as "terrain". Empty values take the change away (the script's own number again). They count from the next time the script makes the land: remakeTerrain().
+- `const std::map<std::string, std::vector<float>>& terrainSettings() const`: the changes kept now
+- `bool remakeTerrain(std::string* why = nullptr)`: Runs the script that made the terrain again, so the land is made anew with the settings as they are now (only that script: the rest of the level stays). False with why when there is no terrain or it failed.
+- `bool reloadKeepingStrokes(const std::string& path)`: Runs one script file again. When it made the land, the editor's brush strokes stay on it, saved or not (R46).
+- `const EditorOverrides& placedOverrides() const`: Every editor edit kept so far (models, lights, groups, names, added models).
+- `void setSceneWires(const std::vector<Wire>& wires)`: The scene's wires go into the scene file with the placed models (EditorOverrides::wires).
+- `bool setSurfaceTexture(ModelModule::InstanceId instance, const std::string& file, bool everyCopy, std::string* why = nullptr)`: Surfaces (task 158-7, ScriptSurfaces.cpp): another texture in place of a model's albedo textures, for one copy (a script's or the editor's model, by its saved key) or every copy of its asset; kept by Save in editor_placed.json and applied whenever such a model is placed. "" = its own.
+- `std::string surfaceTexture(ModelModule::InstanceId instance, bool* everyCopy = nullptr)`: as stored ("" = none)
+- `bool setSurfacePaint(ModelModule::InstanceId instance, const Paint& paint, bool everyCopy, std::string* why = nullptr)`: Paint (G448, khy/Paint.h): the copy's own colours and decal, kept like its texture above (decal stored by storedTexturePath). An empty paint takes it off. False with `why` when the model has no paint slots.
+- `std::string surfaceTextureOf(ModelModule::InstanceId instance, bool everyCopy)`: What setSurfaceTexture / setSurfacePaint with the same everyCopy would replace: this copy's own, or the one every copy has, never one for the other (undo puts it back in the same place, R50).
+- `Paint surfacePaintOf(ModelModule::InstanceId instance, bool everyCopy)`: 
+- `Paint surfacePaint(ModelModule::InstanceId instance, bool* everyCopy = nullptr)`: as stored (empty = none)
+- `Paint resolvedPaint(Paint paint)`: the decal as a file on this machine
+- `int luaPaint(lua_State* L, ModelModule::InstanceId instance, int arg, const char* fn)`: models.paint / vehicle.paint: sets from the table at `arg` (when one), returns the paint table (ScriptSurfaces.cpp)
+- `std::string resolveTexture(const std::string& stored)`: the file on this machine ("" = not found)
+- `std::string decalTexturePath(const std::string& name)`: A decal's texture name as the renderer takes it: a built-in as it is, else assets/decals/<name>.png found in the game's folder, then the packs (resolveTexture); not found: the name, for the run folder's assets/decals.
+- `std::string storedTexturePath(const std::string& file)`: relative to the game's or the packs' folder when in one
+- `std::string packsFolder()`: where the packs are ("" = none installed)
+- `bool setMaterialLook(const std::string& material, const MaterialLook& look, std::string* why = nullptr)`: The editor's look for a material (MaterialLibrary::setLook), kept in material_looks.json in the game's folder and read at start. False with `why` when it couldn't be saved.
+- `std::string materialLooksFile() const`: material_looks.json in the project's (game's) folder
+- `bool setPropMaterial(const std::string& asset, const std::string& material, std::string* why = nullptr)`: What a prop is made of, chosen in the editor (PropMaterials), kept in prop_materials.json in the same folder.
+- `const ModelMaterialOverrides& modelMaterials() const`: The Material Editor's saves (docs/EDITOR.md "The Material Editor"), in the same folder: model_materials.json, the game's changes to its models' own materials (khy/ModelMaterialOverrides.h), laid over each model as it loads; and materials.json, the game's library materials (MaterialLibrary), read at start.
+- `bool saveModelMaterials(const ModelMaterialOverrides& overrides, std::string* why = nullptr)`: 
+- `bool saveGameMaterials(const std::vector<std::string>& ids, std::string* why = nullptr)`: Writes these library materials into materials.json (others already there are kept).
+- `std::string gameDataFile(const std::string& name) const`: `name` in the project's (game's) folder, "" = none
+- `bool setPropTuning(const std::string& asset, const MaterialTuning& tuning, std::string* why = nullptr)`: How every copy of `asset` differs from its material (khy::MaterialTuning: tougher, hollow, ...), saved to the same prop_materials.json; breakables made after it take it.
+- `struct GenOrigin`: Generated by (task 158-8, ScriptGenPlace.cpp): what made a model a generator placed: the generator, its seed and fingerprint, the command that makes the same world, and the stage, rule, cell and room behind this one piece. gen.place keeps it; C++ generators call markGenerated.
+- `void markGenerated(ModelModule::InstanceId instance, GenOrigin origin)`: Marks an instance as made by a generator.
+- `const GenOrigin* generatedBy(ModelModule::InstanceId instance) const`: null: no generator placed it
+- `size_t generatedCount(const std::string& fingerprint) const`: pieces of that world still standing
+- `[[nodiscard]] bool savePlacedOverrides(std::string* where, std::string* error)`: Writes the editor's edits to editor_placed.json in the scripts folder (keeping the old file in the history); `where` gets the file.
+- `[[nodiscard]] bool rememberOpenScene(std::string* error)`: Writes only which scene is open into editor_placed.json, the rest of the file as it is on disk: opening another scene after Don't Save must not write the unsaved edits (shadow desktop 19 Dec, Scenes 3).
+- `bool openScene(const std::string& name, std::string* why = nullptr)`: Scenes made in the editor (ScriptEditorScenes.cpp; File > New / Open / Save Scene, game.json "startScene", Lua scene.switch): the things placed in the editor belong to the open scene and are saved in <project>/scenes/<name>.scene.json; what scripts place stays in editor_placed.json for every scene. the open scene's things go, this one's come
+- `bool newScene(const std::string& name, std::string* why = nullptr)`: an empty scene, written at once, then opened
+- `bool saveOpenScene(std::string* where, std::string* why)`: the open scene's things into its file
+- `bool saveSceneAs(const std::string& name, std::string* where, std::string* why)`: the things placed now become that scene
+- `bool closeScene(std::string* why = nullptr)`: Back to the game's own world (no scene file): the scene's things go, and the things placed while no scene was open (editor_placed.json's own) come back. Opening a scene keeps those aside, and editor_placed.json keeps them saved.
+- `void keepSceneAside(bool on)`: Play with unsaved changes in the open scene (R30): from keepSceneAside(true) on, the first scene.switch keeps what stands in the open scene, saved or not, aside; bringSceneBack puts it back with the same keys, so the editor's undo steps still find their things. False when no script switched (nothing was kept). Either call ends the keeping.
+- `bool bringSceneBack()`: 
+- `std::function<bool(const std::string& name)> sceneSwitchAsk`: The editor's say in a scene.switch: true when it asks about unsaved changes first and opens the scene itself.
+- `bool sceneKeptAside() const`: a script switched, and the scene from before is kept
+- `const std::string& openSceneName() const`: "" = no scene open (the older single file)
+- `std::filesystem::path sceneFileOf(const std::string& name) const`: <project>/scenes/<name>.scene.json
+- `std::vector<std::string> projectScenes() const`: the project's scenes, by name, A to Z
+- `static bool validSceneName(const std::string& name)`: letters, digits, _ and -; not empty
+- `static std::string bakedModelKey(const std::string& script, const std::string& modelFile, const glm::vec3& spawnedAt)`: A script's level content moved into the scene (G899, the editor's Move into Scene, EditorSceneMove.cpp): the editor places its own copy of a script's model, and the script's model is "baked away": not drawn, no collider, its id kept so the script still works. Found again on every run by its script, model file and where the script put it (cm), not by spawn order: a script that spawns more or fewer things before it still finds the same model. Saved in editor_placed.json "bakedModels". A script's static boxes go the same way through setBodyRemoved.
+- `std::string bakeKeyOf(ModelModule::InstanceId instance) const`: "" for a model no script spawned with models.spawn
+- `void setModelsBaked(const std::set<std::string>& keys, bool on)`: every script model with one of these keys: away (on) or back
+- `static bool liesFlatOn(const glm::vec3& centre, const glm::quat& turn, const glm::vec3& half, const glm::vec3& lo, const glm::vec3& hi)`: Whether a model's world box lo..hi lies flat on the top of a box (middle, turn, half sizes).
+- `std::vector<ModelModule::InstanceId> bodyDressing(uint32_t body) const`: The script models dressing static body `body` (see above); empty when there are none or they cover too little.
+- `uint32_t dressedBody(ModelModule::InstanceId instance) const`: The static body script model `instance` dresses (bodyDressing), 0 when none.
+- `bool modelBakedAway(ModelModule::InstanceId instance) const`: its copy is in the scene now
+- `bool modelDriven(ModelModule::InstanceId instance) const`: A script model its script moved, showed, hid, animated, held or nested after spawning it (models.move, aim, visible, play, hold, setParent): its script drives it, so a copy in the scene would not follow. Move into Scene leaves it.
+- `bool spawnedInPlay(ModelModule::InstanceId instance) const`: A script model spawned more than kLevelSpawnSeconds of play after the scripts started: made by the game as it runs (a crate's ring, a dropped thing), not the level, so a lightmap leaves it out (row 87 round 3: CB's legendary crate ring was baked, and the game spawns it elsewhere or not at all).
+- `static std::string bakedLightKey(const std::string& script, const glm::vec3& placedAt)`: Script lights (light.point) go the same way: found by their script and where it put them ("town1.lua light@120,410,-50", cm), saved in editor_placed.json "bakedLights"; a baked-away light keeps its slot (the script's handle still works) but stays off, light.set's "on" included. A light its script moved or changed (light.move, light.set) is driven.
+- `std::string lightBakeKey(int slot) const`: "" for a slot no light.point made
+- `void setLightsBaked(const std::set<std::string>& keys, bool on)`: every script light with one of these keys: off (on) or back
+- `bool lightBakedAway(int slot) const`: its copy in the scene shines instead
+- `bool lightDriven(int slot) const`: its script moves or changes it after placing it
+- `struct ScriptContent`: What one script file ("town1.lua") made that Move into Scene can take: its models and its static bodies, and the files that made any, A to Z, with how many things each.
+- `ScriptContent scriptContent(const std::string& file) const`: what that file made, still in the scene
+- `std::vector<std::pair<std::string, size_t>> scriptsWithContent() const`: the files that made any, with how many things
+- `void giveSurfaceTo(ModelModule::InstanceId from, const std::string& key)`: A script model's look for the scene's copy under `key`, before it is placed: its texture (models.texture, or one chosen in Surfaces), the paint chosen for it and the material colours it draws with now (models.color).
+- `[[nodiscard]] bool saveThings(std::string* error)`: Writes the things (things.json) and remembers it, so the live reload does not take the editor's own save for an outside edit.
+- `struct BlueprintWorld`: One building model (task 158-9, khy/Blueprint.h, ScriptGenPlace.cpp): a world gen.place put down keeps its generator's blueprint and the hand edits laid over it (<game folder>/blueprints/<generator>-<seed>.json, read again each time it is placed, so they survive regenerating). The editor's plans and 3D view edit it.
+- `blueprint::Document now() const`: The blueprint document as it is now.
+- `const BlueprintWorld* blueprintWorld(const std::string& fingerprint) const`: null: no such world placed
+- `const BlueprintWorld* blueprintWorldOf(ModelModule::InstanceId instance) const`: The world a piece belongs to; null when no generator placed it.
+- `std::vector<std::string> blueprintWorlds() const`: fingerprints, in the order they were placed
+- `bool editBlueprint(const std::string& fingerprint, const std::string& key, blueprint::Change change, std::string* why = nullptr)`: One change (Remove, Restore, Wall, Door ...) to a world's blueprint: saved, and the 3D view follows at once (the piece goes, or the new one stands). False (and why) for a key it does not know.
+- `blueprint::Edits blueprintEditsOnDisk(const std::string& generator, uint64_t seed) const`: The hand edits kept for a generator and seed (<game folder>/blueprints/...), whether or not the world is placed (the World Blueprint view, task 174, edits worlds it only shows); empty when there are none.
+- `bool saveBlueprintEditsOnDisk(const std::string& generator, uint64_t seed, const blueprint::Edits& edits)`: Writes those hand edits for a generator and seed; false when it can't.
+- `bool regenerate(const std::string& fingerprint, std::string* why = nullptr)`: Runs the script that placed the world again: the generator makes it anew and the hand edits are laid over it.
+- `ModelModule::InstanceId addEditorModel(const std::string& key, const std::string& asset, const PlacedOverride& at, std::string* why = nullptr, ModelModule::ModelId loaded = 0, ModelModule::InstanceId wanted = 0)`: The level builder (task 158-4): models placed in the editor itself, saved in editor_placed.json ("added" + their placement under "models") and placed again at the start of every run. `asset` is what models.load takes: a pack asset ("POLYGON_Town/SM_Prop_Crate_01") or a path in the game's folder. 0 (and why) when it can't be loaded. `loaded`: the model already in memory for that asset (Ctrl+D copies the picked model's own, so a copy never reads its file again); 0 loads it by `asset`. `wanted`: the instance id it had before (undo and redo put a removed model back under its old id, so earlier undo steps and the Scene tree's "#N" still name it); 0 gives a new one. A key that had a UUID (task 234) gets it back.
+- `void removeEditorModel(const std::string& key)`: the instance and everything saved for it (its UUID is kept for an undo)
+- `size_t setPathWater(const std::vector<NamedSpline>& paths)`: The scene's streams (G781 step 4, khy/Spline.h "stream" paths) as flowing water owned by kPathWaterOwner: the old ones go, one river per stream path; returns how many. The editor calls it when a stream changes; loadPathWater reads the open scene's paths file (scenes opening and closing, the start).
+- `void loadPathWater()`: setPathWater with the open scene's paths file (paths/<scene>.paths.json)
+- `std::string newEditorKey() const`: "editor#N", never used in this run (a removed one may come back by undo)
+- `bool isEditorKey(const std::string& key) const`: True for a key the editor made ("editor#N"), not a script.
+- `static void takeEditorKeyed(EditorOverrides& from, EditorOverrides& to, bool erase)`: Moves (erase) or copies every entry of an editor-placed thing ("editor#N") from one set of edits to another: its asset, place, group, name, id, texture, paint, colours, icon and lock.
+- `prefab::Library& prefabs()`: Prefabs (task 158-5, khy/Prefab.h): <game folder>/prefabs/*.prefab.json, a model with named parts (lights, effects, sounds, models, sockets, origins). A copy is an ordinary model instance (models.move, the editor's gizmo, Save all work on it); its parts follow it every frame and go with it.
+- `ModelModule::InstanceId spawnPrefab(const std::string& name, const glm::mat4& at, const std::string& source, std::string* why = nullptr)`: A copy standing at `at`, owned by `source` (a script, or "editor"). 0 (and why) when it can't be made.
+- `void reapPrefabs()`: copies whose model is gone drop their parts now (ScriptPrefabs.cpp)
+- `const std::string* prefabOf(ModelModule::InstanceId instance) const`: its prefab's name; null: not a prefab copy
+- `std::unordered_map<ModelModule::InstanceId, std::string> prefabNames() const`: Every prefab copy's prefab name by its instance, at once (the scene tree names a few thousand rows a frame: prefabOf scans).
+- `void prefabChanged(const std::string& name)`: The prefab changed in memory (the editor): every copy makes its parts again.
+- `void prefabPlacesChanged(const std::string& name)`: Only its parts' places changed (the editor's gizmo): the copies put them again, nothing made anew.
+- `bool prefabPartWorld(ModelModule::InstanceId instance, const std::string& part, glm::mat4& out) const`: Where a copy's part is now (false: no such copy or part).
+- `size_t prefabCopies(const std::string& name) const`: How many copies of each prefab stand now.
+- `void setEditing(bool editing)`: Prefab components at run time (khy/Prefab.h "Components", ScriptPrefabBodies.cpp): a copy with a body stands in the physics. While the editor is open, copies the editor placed hold still where they were put (a dynamic one falls only in Play); when the editor comes back they go back there, as in other editors. Leaving the editor (Play) notes what is shown; coming back puts it back as it was (G101).
+- `bool editing() const`: True while the editor is open (setEditing).
+- `uint32_t prefabBody(ModelModule::InstanceId instance) const`: The physics body of a copy (RigidWorld::kNoBody: none), for the editor's collider outline and tests.
+- `bool isPrefabBody(uint32_t body) const`: / True when `body` is the physics body of a prefab copy (one the editor's + Add or prefab.spawn made): scripts may push it with physics.impulse, velocity and the rest.
+- `ModelModule::InstanceId prefabCopyOfBody(uint32_t body, bool* falls = nullptr) const`: The copy whose body `body` is (0: none); `falls` says whether it is dynamic (falls in Play, held still by the editor now).
+- `struct ScriptBodyInfo`: A body a script made with physics.box / physics.sphere / physics.ground: which file and line made it, its shape and density (the editor's Inspector "Made by" and View source). false: no script made it.
+- `bool scriptBody(uint32_t body, ScriptBodyInfo& out) const`: Fills out which script line made a physics body; false when no script made it.
+- `const std::vector<std::string>& collisionLayerNames()`: The collision layers' names (game.json "collisionLayers"; "Default" when it has none), and their bit masks.
+- `uint32_t collisionMask(const std::vector<std::string>& names, uint32_t fallback)`: unknown names are left out
+- `uint32_t defaultCollidesWith(uint32_t layers)`: What a body on `layers` collides with when it names nothing: every layer but the project's pairs that never touch (game.json "layerPairsOff", Game settings > Layers).
+- `const std::vector<std::pair<std::string, std::string>>& layerPairsOff()`: the project's pairs of layers that never touch
+- `const std::vector<std::string>& seeThroughLayers()`: The layers the camera's see-through cuts open (game.json "seeThroughLayers", the editor's Camera page); empty: none.
+- `uint32_t seeThroughMask()`: their bits; 0 (nothing is cut) when none are named (Lighting::CameraCutout::layers)
+- `void collisionLayersChanged()`: the editor wrote game.json
+- `[[nodiscard]] bool writeShapeModel(const prefab::Prefab& prefab, std::string* why = nullptr)`: A built-in shape's model file (khy/ShapeMesh.h): writes <game>/<prefab.model> from prefab.shape. False and why.
+- `void remakePrefabModel(const std::string& name)`: The prefab's model file changed (a new shape size): every copy draws the new one, under the same instance id.
+- `void remakeTypedShapes(const std::map<std::string, prefab::ShapeInfo>& before)`: Prefab files the scan just read whose built-in shape (kind, size, segments) differs from `before`, typed into the file by hand: each gets its mesh made again, and a new kind its fitted collider (ScriptPrefabs.cpp).
+- `std::string assetOf(ModelModule::InstanceId instance)`: What models.load would take to load this instance's model again: its pack asset, or its path inside the game's folder; "" when neither. scans the catalog on first use
+- `std::string assetOfModel(ModelModule::ModelId model)`: the same for a model ("" when it is in no pack or game folder)
+- `interact::Table& interactions()`: Interactions (task 158-6, khy/Interactions.h): <game folder>/interactions.json, tags and grab, sit and use shapes per asset. A prefab copy's entry is "prefab:<name>", else its model's (assetOf).
+- `const interact::Entry* interactionsOf(ModelModule::InstanceId instance, std::string* key = nullptr)`: The entry for an instance; `key` (if given) gets the asset it is filed under, found or not.
+- `glm::mat4 objectWhole(ModelModule::InstanceId instance)`: The whole move of the animation this copy plays now (interact.play; identity when none): a rider on it follows.
+- `bool setObjectMotor(ModelModule::InstanceId instance, const std::string& part, bool on)`: Runs or stops a part's own motion on a copy (interact.motor; the Animation editor's Object tab tries it): false when the part (mesh name or id) has no motion, or physics moves the copy's shape.
+- `bool objectMotorOn(ModelModule::InstanceId instance, const std::string& part)`: True when that part's motor runs on the copy.
+- `const vehicle::RigState* stepObjectRig(ModelModule::InstanceId instance, const std::map<std::string, float>& inputs, float dt, std::string* why = nullptr)`: KD gap 3: one step of the copy's vehicle rig from the game's input axes (interact.rig, and the Object tab's Try): null when it has no rig, or physics moves its shape already. stopObjectRig lets its parts go back.
+- `void stopObjectRig(ModelModule::InstanceId instance)`: Stops an object's rig.
+- `bool objectRigOn(ModelModule::InstanceId instance) const`: True while an object's rig runs.
+- `const interact::Entry* interactionsOfModel(ModelModule::ModelId model)`: The same for a model (by its asset); null when it has none.
+- `std::string copyKey(ModelModule::InstanceId instance) const`: Tags per copy (task 158-10): one copy can carry its own tags instead of its asset's, filed in interactions.json as "copy:<copyKey>" (the first tag "=" marks the list as this copy's own). (interact::ownTagsEntry / tagsFor). copyKey: a generated piece's generator, seed and placement ("gen:wfc/7#12": the same seed makes the same piece again), else the key a script placed it under ("level.lua#3"); "" for neither.
+- `std::vector<std::string> tagsOf(ModelModule::InstanceId instance, bool* own = nullptr)`: The tags that count for a copy: its own when it has them (`own` true), else its asset's.
+- `ModelModule::ModelId loadAsset(const std::string& asset, std::string* why = nullptr, bool twoSided = false)`: Loads a model as models.load does (a pack's asset, then a path in the game's folder); 0 and `why` when it can't. twoSided: every static mesh gets its back faces too (khy::makeTwoSided), as its own copy of the model: an open shell such as a parachute's canopy, seen from below, showed only the part whose outside faces the camera.
+- `[[nodiscard]] bool loadAssetData(const std::string& asset, ModelData& out, std::string* why = nullptr)`: The same lookup as loadAsset (a pack's asset, then a path in the game's folder or the runtime folder), but the model's data stays in memory instead of going to the GPU (HLOD baking). False with `why` when not found.
+- `std::vector<std::filesystem::path> assetFiles(const std::string& name) const`: The files a relative asset path can mean, in the order loadAsset tries them, each once and only those that exist: a pack's copy, the game's folder, the scripts folder (KHY_SCRIPTS_DIR), "scripts/..." under the scripts folder, the runtime folder. Empty for a name that is not a safe relative path.
+- `static std::string removedBodyKey(const glm::vec3& centre, const glm::vec3& halfExtents)`: The editor's lock (Scene tree padlock): a locked model or light can't be picked in the view or moved by the handles; kept by Save. A static body deleted in the editor: its place and size in cm (the script makes it again every run).
+- `static std::set<uint32_t> scriptStaticBodies(const RigidWorld& world, const std::set<uint32_t>& notTheScripts)`: The bodies in `world` the saved body edits (removed, hidden, moved, sized by key) apply to: the static ones, less `notTheScripts` (the prefab copies' bodies: a box moved into the scene has its script original's key, G984).
+- `void setBodyRemoved(const std::string& key, bool on)`: Deletes it (on) or brings it back: now, and after Save on every run.
+- `void setBodiesRemoved(const std::vector<std::string>& keys, bool on)`: many at once (G899 Move into Scene: a town's roads)
+- `bool bodyTakenOut(uint32_t body) const`: The editor's hide and move of a static body or a breakable, by key; saved with the other edits.
+- `uint32_t bodyBreakable(uint32_t body) const`: the breakable this body is a piece of, 0 for none
+- `bool bodyInvisible(uint32_t body) const`: a script body made with visible = false
+- `std::string bodyKey(uint32_t body)`: "" when it isn't a static body
+- `bool bodyHidden(const std::string& key) const`: the Scene tree's eye is shut on it (saved)
+- `void setBodyHidden(const std::string& key, bool hidden)`: shuts or opens that eye; a hidden one is not drawn (its physics stays, nothing wakes)
+- `void setBreakableCut(bool on, float y)`: the editor's cut-away: breakable pieces higher than y are not drawn (their physics stays)
+- `void setIsolated(bool on, const std::set<uint32_t>& bodies, const std::set<uint32_t>& breakables)`: The editor's Isolate (G923, H): on, only these script bodies and breakables are drawn (their physics, and every other one's, stays). Off draws them all again.
+- `void moveBody(const std::string& key, uint32_t body, const glm::vec3& position, const glm::quat& rotation)`: a static body moved in the editor, kept by Save
+- `bool sizeBody(const std::string& key, uint32_t body, const glm::vec3& halfExtents)`: A static script box made this big in the editor (G930: the Inspector's Half size, the size handles), kept by Save; false when it is not a box.
+- `glm::vec3 breakableShift(const std::string& key) const`: how far the editor moved a breakable from where it was made (0: not moved)
+- `void shiftBreakable(const std::string& key, const glm::vec3& shift)`: moves a breakable (or one piece, G943) that far from where it was made, kept by Save
+- `void carryHiddenPieces(const std::string& from, const std::string& to)`: The pieces of breakable `from` hidden in the editor ("<from>/<piece>") are hidden on `to` too: Move into Scene's copy of a house shows what its original showed (G943).
+- `bool bodyUnseen(uint32_t body) const`: a script body that is never drawn
+- `bool placedLocked(const std::string& key) const`: the Scene tree's padlock is shut on it
+- `void setPlacedLocked(const std::string& key, bool on)`: Locks or unlocks the model or light placed under `key`.
+- `std::string entityId(ModelModule::InstanceId instance)`: Entity ids (task 234, khy/Uuid.h, docs/UUIDS.md): the UUID of a model instance or a light. Placed things have a stable one (saved ids in editor_placed.json, else derived from the project's id and the key); anything else (a model C++ made, a spawn with no key) gets a random one for this run, which findEntity also answers. "" for an instance or slot that does not exist.
+- `std::vector<ModelModule::InstanceId> stableCopies(const std::vector<ModelModule::InstanceId>& instances) const`: Of `instances`, the ones with an id that is the same on every run (a script's or the editor's copy, not one C++ made), in the same order: what a lightmap kept with the level can name (task 87).
+- `void loadSceneLightmaps()`: Lightmaps kept with the level (task 87, lightmaps/*.lightmap.json, written by the editor's Bake lightmap): reads the ones for the open scene ("" = the game's own world) and draws their copies with them once all of them stand; the copies drawn for the scene before go back to live light. Runs by itself when the scene changes; the editor calls it after a bake or a clear.
+- `std::string lightEntityId(int slot)`: The same for a light by its slot.
+- `struct EntityRef`: What an id stands for now.
+- `enum class Kind : uint8_t`: What the id stands for: nothing (it is gone), a model copy, or a light.
+- `EntityRef findEntity(const std::string& id)`: The thing with this id now (kind None when nothing has it).
+- `Uuid projectId()`: The project's own id (.khy/project.json; made on first use when the folder can be written).
+- `AssetRegistry& assetIds()`: The project's assets and their ids (khy/AssetIds.h), scanned on first use.
+- `std::string lightKey(int slot) const`: The same for light.point lights, by slot.
+- `int lightSlot(const std::string& key) const`: -1: none now
+- `std::string lightGroup(int slot) const`: The group a script light is filed under in the editor's Scene tree, beside models (19 Dec: a lamp and its lights move, hide, lock and delete as one group): the editor's (Put in group, editor_placed.json "groups" under its key), else light.point's own group="...". "" for none.
+- `void setLightOverride(const std::string& key, const LightOverride& o)`: Sets the editor's edit for the light placed under `key`.
+- `void setPlacedGroup(const std::string& key, const std::string& group)`: The editor's group for a model a script placed ("" takes it out), applied when the script places it.
+- `void setPlacedName(const std::string& key, const std::string& name)`: The editor's name for a model a script placed ("" takes it off), applied when the script places it.
+- `void setPlacedIcon(const std::string& key, const EditorOverrides::ItemIcon& icon)`: A model's own icon and colour in the editor (EditorOverrides::icons; both "" takes it off).
+- `const EditorOverrides::ItemIcon* placedIcon(const std::string& key) const`: That icon and colour (null: it has none of its own, it shows its kind's).
+- `void renamePlacedGroup(const std::string& from, const std::string& to)`: A group renamed (or moved: "Trees" -> "Park/Trees"): every saved model in it or under it, and its info.
+- `std::map<std::string, EditorOverrides::GroupInfo>& placedGroupInfo()`: The editor's groups (their id, icon and script), by path.
+- `Mods& mods()`: The game's packs (ENG-G14): their scripts run with the game's, a pack's script replacing the game's of the same name. After a change to mods().list, applyMods() saves it and loads and unloads scripts.
+- `ScriptTune* tuning()`: tune.*: the game settings scripts declare (khy/TuneScript.h), which the Inspector edits; null before init.
+- `ScriptPanels& scriptPanels()`: editor.panel: the editor panels the game's scripts declared (khy/EditorPanels.h, G497).
+- `GameData* gameData()`: data.*: the game's data files (khy/GameData.h), which the editor's Data panel edits; null before init.
+- `const VehicleKinds& vehicleKinds()`: The game's kinds of vehicle from data/vehicles.json (G942, khy/VehicleKinds.h; vehicle.kinds and vehicle.spawnKind), read again whenever the file changed on disk since the last ask. Empty without the file.
+- `[[nodiscard]] bool applyMods(std::string* error = nullptr)`: Saves mods().list and loads and unloads scripts to match; false and `error` when it can't.
+- `std::string gameFolder() const`: The game's own folder: the one holding scriptsDir() (games/<game> while you develop, games/<game> next to the executable when shipped). Its models/ folder joins the asset catalog and its assets/scenes/ folder is searched first by scene.list and scene.load.
+- `void loadMaterialLooks()`: and prop_materials.json, materials.json, model_materials.json
+- `std::string projectFolder() const`: The open project's folder, where the editor's saves and the project registry (.khy/) go: KHY_PROJECT_DIR when the launcher or the editor opened a project, else gameFolder(). A compiled game (the Showcase) runs its scripts from the build's runtime/scripts copy, but what the editor saves belongs in the project (R7 isolation).
+- `bool sceneHasFollowCamera(const std::string& except) const`: True when a copy in the scene (not `except`'s own) belongs to a prefab with a Follow camera: the editor adds one to a new player only when none does (G102).
+- `std::filesystem::path editsDir() const`: The scripts folder the editor's edit files (editor_placed.json, editor_anim.json, ...) are read from and saved to: the project's own when the scripts run from a copy outside it, else scriptsDir().
+- `std::filesystem::path proceduralSettingsFile() const`: The Procedural animation page's saved settings (G351 EP-6): editsDir()/editor_procedural.json, the keys of CharacterIk::settingFields(). Every body (CharacterIk) gets them once it is made, after the game's own code set it up; read again when the file changes (developer builds).
+- `void reapplyProceduralSettings()`: Gives every body the saved settings again (the page's "Back to saved").
+- `std::vector<std::string> sceneFolders() const`: Where scene.load looks, in order: <game folder>/scenes, then the shared assets/scenes/ folder (KHY_SCENES_DIR). Only folders that exist.
+- `std::filesystem::path gameFile(const std::string& dataPath, const std::filesystem::path& own) const`: A file the game asks for by its path in the game's folder ("models/axe.glb", "sounds/hit.wav", "scripts/hud.rml"): the highest mounted pack's copy if one has it (ENG-G14), else `own` (the game's).
+- `std::string uiFile(const std::string& path) const`: For a document's files (UiModule::setPathResolver): a path in the game's folder that a pack replaces, or one in a pack's folder that the pack doesn't have (its rcss or images left to the game) -> the file to read.
+- `void reloadAll()`: Loads every script file again (the live reload).
+- `void requestRestart()`: A game's rounds (khy.restart, khy.restarts, khy.keep; once Chaos Buddies' own cb.restart, cb.match, cb.setup, now every game's). A game's data files are data.load's (KD's engine data.*). A new round: every script loads again at the start of the next frame, so all they made is made anew.
+- `int restarts() const`: How many restarts so far: 0 in the first round.
+- `void keep(std::string json)`: A plain table kept across restarts (a round's setup: a map seed, a team count), as JSON text; "" before any.
+- `const std::string& kept() const`: What keep() was given, "" before any.
+- `void syncDataFiles()`: / Reads the scene file (editor_placed.json) and things.json again if they changed on disk, now: things the file lost go away and things it has again appear. The editor calls it after History put a file back, because a paused game does not poll.
+- `int reloadScriptsShowing(const std::string& rmlFile)`: The scripts that show this RML file (ui.load), run again so their pages are made anew from it: the Code view saves a page and the game shows the change (task 222). How many scripts ran again.
+- `void watchPages()`: The page and style sheet files the game shows, polled (developer builds, twice a second): a page saved by any tool runs the scripts that show it again, a style sheet saved makes every page read its styles again, with no restart (task 74).
+- `struct ScriptSummary`: What the editor's Scripts view shows of each script file (docs/EDITOR.md "Scripts and events"): whether it loaded, and what it made that is still there.
+- `std::vector<ScriptSummary> scriptSummaries() const`: A summary of every script.
+- `std::string soundOwner(uint32_t voice) const`: The script that started a sound (audio.play) or an effect (fx.start); "" for none.
+- `std::string emitterOwner(uint32_t emitter) const`: The script that started an effect (fx.start); "" for none.
+- `const ParticleLibrary* effectLibrary() const`: The scripts' own effect library (fx.*), null until a script used one.
+- `size_t sceneLoadsInFlight() const`: How many scene loads are running.
+- `void useStore(storage::Store* shared)`: Or: a store someone else owns (a server's), used instead of storeUrl.
+- `ScriptStore* scriptStore()`: The scripts' saved-data store (store.*); null until it is made.
+- `ScriptTerrain* terrain()`: terrain.*: the terrain a script made (khy/ScriptTerrain.h, docs/TERRAIN.md).
+- `ScriptWorld* world()`: world.*: the streamed world a script made (khy/ScriptWorld.h); the editor's World panel draws and steers it.
+- `ScriptTwoD* twod()`: twod.*: the tilemaps, sprites, lights and bodies the scripts made (khy/ScriptTwoD.h); the 2D editor paints on them.
+- `ScriptTimeline* timelines()`: The timelines the scripts made (timeline.create / load), for the editor's Timeline panel.
+- `ScriptProcess& processes()`: The process diagrams the scripts run (process.*, khy/ScriptProcess.h).
+- `ScriptZones& zones()`: The trigger areas (zone.* and the editor's Zones panel).
+- `ScriptWires& wires()`: The wires between things (wire.*, docs/WIRES.md; the editor's Wires panel).
+- `ScriptParts& things()`: thing.* (khy/ScriptParts.h, docs/PARTS.md)
+- `void collectZoneSubjects(std::vector<ZoneSubject>& out)`: Where things are for the trigger areas this frame (kinds "player", "body", "agent"); also what the Zones panel shows.
+- `ScriptBehavior* behaviors()`: The behaviour trees the scripts made (bt.create), for the editor's Behaviour panel.
+- `ScriptVoxels* voxels()`: voxel.*: the voxel worlds scripts made (khy/ScriptVoxels.h, docs/VOXELS.md).
+- `ai::NavMesh* navMesh()`: The navmesh nav.build made (null before it), for a game's own C++ (an AiWorld).
+- `ai::AiWorld& aiWorld()`: ai.*'s creatures (docs/SCRIPTING.md "Creatures"): a game's C++ adds its player here as an actor (AiWorld::addActor / setTransform) so they see it.
+- `ScriptClock* clock()`: clock.*: the time of day (khy/ScriptClock.h, docs/MOODS.md "Time of day").
+- `ScriptWeather& weather()`: weather.* (khy/ScriptWeather.h): quiet until a script, or the editor, starts it.
+- `ScriptWfc& wfc()`: wfc.* (khy/ScriptWfc.h): Wave Function Collapse, and the problems scripts solved (the editor's view).
+- `ScriptGen& gen()`: gen.* (khy/ScriptGen.h): the world generators, and the runs scripts made (the World Blueprint view).
+- `ScriptCombat& combat()`: combat.* (khy/ScriptCombat.h): melee fighters, weapons and combos (docs/COMBAT.md).
+- `ScriptRagdoll& ragdolls()`: ragdoll.* (khy/ScriptRagdoll.h): powered ragdolls that take hits and get up (task 196).
+- `static bool runsHere(const std::string& path, bool authority)`: Whether a script file runs on this machine right now (realms above).
+- `static void bindOptions(ScriptVM& vm)`: khy.option(name): the text of KHY_OPTION_<NAME> (developer builds) or nil, so a test or comparison run can steer a game's scripts (docs/TEST_HARNESS.md).
+- `void bindGameData(ScriptVM& vm)`: khy.restart, khy.restarts, khy.keep
+- `static void bindProfile(ScriptVM& vm)`: profile.* (ScriptProfile.cpp): needs no module, so tests bind it on a bare VM.
+- `void setPlayerFeet(std::function<glm::vec3()> feet)`: button.*: buttons in the world (khy/WorldButtons.h). Where the player's feet are, for "in reach" (the game sets it; without one, the camera's target: the character a third-person camera follows).
+- `int buttonInReach() const`: The button in reach now (0: none). A game that also reads interact for its own use (a push) leaves the press to the button then.
+- `const WorldButtons& worldButtons() const`: The buttons in the world the player presses with interact (khy/WorldButtons.h).
+- `const WorldSigns& worldSigns() const`: sign.*: signs in the world (khy/WorldSigns.h), drawn over the picture.
+- `ScriptBreakables* rigidBreakables()`: breakable.*'s rigid breakables (Jolt), null until a script made one or without Jolt: a game's guns break them (khy/BulletDamage.h).
+- `std::vector<uint32_t> addSceneWreck(const std::string& file, const std::string& original, std::string* why = nullptr)`: A breakable moved into the scene (G906): the wreck file (game-relative) put back now, asleep, and kept by Save (editor_placed.json "sceneWrecks") to be put back at every start. The new breakables' ids; empty with `why`. `original` is the key of the script's breakable it stands for: while that one is still known (deleted by its key, never taken out of the list), hook "BreakableHandover"(from, to, key) runs with {its id} and the new ids, so a game that follows its breakables by id (KD's jobs) follows the scene's copy instead.
+- `void removeSceneWreck(const std::string& file)`: Takes those breakables away again and forgets the file (undo); the hook runs back: from the copy's ids to {the original}.
+- `JointLibrary& jointTypes()`: The game's joint types (khy/JointLibrary.h): the standard seven plus <game>/joints.json, loaded when the scripts start; breakable.joint* and the editor's Level > Joint types read and change this one list.
+- `float impactSpeed(int player) const`: impact.hit in split screen (docs/IMPACT.md): player `player`'s (1..4) speed now, 1 or a hit-stop's speed. A game's player code multiplies its animation and movement dt by it, so only the hitter and the one hit stop for a moment.
+- `ImpactFeedback& impactFeedback()`: impact.*'s kinds of hit and scales (the same as impact.define / impact.scale), for the editor's Hit feel section.
+- `void queueClick(int document, const std::string& elementId)`: Called by the UI click listener; runs at the next update.
+- `void queueDrop(int document, const std::string& target, const std::string& dragged)`: A drag-and-drop finished on `target` (ui.onDrop, ENG-F43).

@@ -1,0 +1,1442 @@
+# Function index
+
+- `console._register` (Lua): Used by console.command; call console.command instead.
+- `console._scenario` (Lua): Used by console.scenario; call console.scenario instead.
+- `cblobby.act` (Lua): True once per press of a walking player's act button.
+- `player.actionHeld` (Lua): Whether this player holds an action's button down now (their own devices only).
+- `player.actionPressed` (Lua): Whether this player pressed an action's button this frame (their own devices only).
+- `profile.active` (Lua): True while a capture is recording.
+- `ai.actor` (Lua): Something minds see but don't steer (the player, a car); call it every frame.
+- `ai.add` (Lua): Gives a thing a mind as a species - it sees, hears, gets hungry and decides itself.
+- `button.add` (Lua): Places a button; returns its id.
+- `combat.add` (Lua): A new fighter with a weapon, a build and a hand.
+- `crowd.add` (Lua): Adds an agent on the navmesh (with a model to animate); returns its id, or nil and why.
+- `door.add` (Lua): A door - its hinge, which way it opens and its lock.
+- `dormancy.add` (Lua): Adds a building, dormant unless awake = true; returns its id.
+- `editor.add` (Lua): Places a model from the asset browser (a pack asset or a game path); kept by Save.
+- `fastener.add` (Lua): Drives a fastener in there; returns its id, or nil when no breakable piece is there.
+- `hook.Add` (Lua): Runs fn whenever event happens; the same event and id again replaces it.
+- `interact.add` (Lua): Makes something usable - outlined, with "E Pick up the lantern" when you walk up to it.
+- `portal.add` (Lua): Adds a window that lets the sky into a room box; returns its id, or nil and why.
+- `ragdoll.add` (Lua): Gives a model instance (a skinned person) a powered ragdoll for hits.
+- `rules.add` (Lua): A rule - when these hold (blank, always), these must too; the same name replaces it.
+- `settings.add` (Lua): Your game's own setting - a row in the Settings menu, saved with the rest.
+- `sign.add` (Lua): Hangs a sign at a point; returns its id.
+- `slots.add` (Lua): Adds a slot, or changes the one with that name, in the running game.
+- `store.add` (Lua): Counts a number up (from 0) in one transaction; returns the new count.
+- `thing.add` (Lua): Adds a part to a thing while the game runs.
+- `zone.add` (Lua): Makes a trigger area; returns its id, or nil and why.
+- `play.addScore` (Lua): Adds points to the score (minus takes away); returns the new score.
+- `online.adopt` (Lua): On a joiner: builds the host's world; true when the scripts load again to do it.
+- `carry.aim` (Lua): The loose piece the ray from from along dir hits within max metres, or nil.
+- `models.aim` (Lua): Places one of this script's instances turned any way, not only by a yaw.
+- `player.aim` (Lua): Aims over the shoulder while on; the camera comes in to 2 m and the view narrows.
+- `hearing.alert` (Lua): A listener's alert after what it heard this frame (calm, curious, alerted).
+- `play.all` (Lua): Every thing of one block in the world now.
+- `teams.all` (Lua): Every team now, keyed by id, with its main and trim colours and their names.
+- `profile.allocations` (Lua): Memory allocations per frame ({count, bytes, worst}) and the modules that make most.
+- `twod.ambient` (Lua): The light everywhere in 2D (1, 1, 1 is as painted, no lighting).
+- `twod.animate` (Lua): Plays cells on a sprite (frames, fps, loop); with no table it stops.
+- `ui.animate` (Lua): Glides an element's property to a value over some seconds, with an easing.
+- `AnimEvent` (Event): An animation reached a named event; e has instance, clip and name.
+- `ai.anims` (Lua): Which of the model's clips play for what the creature does (idle, walk, run...).
+- `interact.anims` (Lua): A model's own animations - name, length, loop and who plays it.
+- `accessibility.announce` (Lua): Says text aloud when a screen reader is on; true when it was said.
+- `combat.approach` (Lua): How the body turns and steps to the chosen enemy this frame, within its limits.
+- `Arrived` (Event): A creature reached where it was sent; e has who, at and thing.
+- `crowd.arrived` (Lua): True when an agent is within a distance (0.5 m) of where it was sent.
+- `twod.aseprite` (Lua): Makes an atlas from an Aseprite or LibreSprite file, with its tags as animations.
+- `Asset` (Type): A project asset found by its id (asset.byId, asset.list): kind, path and name.
+- `mist.at` (Lua): How much mist stands at a point, and the height of the ground under it.
+- `twod.atlas` (Lua): Names a sprite sheet or tileset of columns x rows cells; returns the name, or nil and why.
+- `breakable.atRest` (Lua): Whether every piece of breakables and their crumbs is at rest, and how many are awake.
+- `slots.attach` (Lua): Puts an item in a slot; it rides along until slots.detach.
+- `ai.attack` (Lua): Goes for someone until told otherwise.
+- `order.attack` (Lua): Units go for a target.
+- `Attacks` (Event): A creature is close enough to attack; e has who and target.
+- `face.autoBlink` (Lua): Turns the automatic blinking on or off (on by default).
+- `models.autoLod` (Lua): Turns automatic levels of detail on or off; returns whether they are on.
+- `twod.awake` (Lua): True while a rigid body moves (bodies at rest sleep).
+- `input.axis` (Lua): A stick's two ways now, x and y, -1..1 ("move", "look").
+- `twod.background` (Lua): Fills the screen with a colour first (a 2D game over no 3D scene).
+- `blockout.bake` (Lua): Writes the level, joined and carved, as an .obj model; returns the file and triangles.
+- `matgraph.bake` (Lua): Bakes a material graph to texture maps and loads a ball and a cube wearing them.
+- `probes.bake` (Lua): Bakes a probe grid (around the static scene, or a box); true, or nil and why.
+- `breakable.bakeStatic` (Lua): Writes breakables as drawn now into one static OBJ, to show a house without its bodies.
+- `player.balance` (Lua): The body's balance as drawn, every frame on the ground.
+- `breakable.ball` (Lua): A thrown ball that can break things and be broken; returns its id, or nil and why.
+- `music.bar` (Lua): How many bars since the segment started.
+- `music.beat` (Lua): Where in the bar it is, in beats (1.5 is halfway through the second beat).
+- `audio.beep` (Lua): A short made-up electronic beep (a timer, a detonator); returns a sound id for audio.play.
+- `prefab.behaviour` (Lua): What every copy of a prefab does - its Script component's functions.
+- `interact.between` (Lua): The body part way from one key pose to another (the in-betweens).
+- `timeline.bind` (Lua): Gives a target's values (or one property's) to a function as the timeline plays.
+- `terrain.biomes` (Lua): Paints the land by height, slope and moisture rules (snow up high, rock on cliffs).
+- `terrain.blades` (Lua): Draws grass blade by blade where a layer is painted; false takes it away.
+- `terrain.bladesInfo` (Lua): The grass now: chunks, blades and blades drawn; nil when off.
+- `terrain.bladesKeepOut` (Lua): No grass blades in these world rectangles; replaces the last list.
+- `terrain.bladesPush` (Lua): Up to two things press the blades down this frame.
+- `breakable.blast` (Lua): An explosion at pos that breaks bonds, and with push throws the loose pieces away.
+- `face.blink` (Lua): Blinks once now.
+- `combat.block` (Lua): Raises or lowers the guard, to a side.
+- `play.blockOf` (Lua): Which block a thing is ("person", "crate", ...), or nil.
+- `play.blocks` (Lua): Every block in the palette - {id, label, kind} each.
+- `interact.blow` (Lua): What one blow of a model's impact point does to a material (can a chisel cut rock).
+- `gen.blueprint` (Lua): A placed world's blueprint now - walls, doors, items, with the hand edits laid over.
+- `surf.board` (Lua): Loads surf/.board.json, the board every surfer rides; returns true, or nil and why.
+- `combat.body` (Lua): The fighter's hurt boxes ride its model's bones, so a hit lands where the blade touches.
+- `player.body` (Lua): The player's character model instance (for models. and combat.body), or nil.
+- `prefab.body` (Lua): The physics body of a copy (its Rigid body or Collider component), or nil.
+- `twod.body` (Lua): A platformer box that slides along tiles, never through walls; returns its id.
+- `combat.bodyContact` (Lua): Keeps a fighter's own arms out of its own body while it fights from a style.
+- `BodyId` (Type): The id of a physics body made with physics.box or physics.sphere.
+- `player.bone` (Lua): Where a bone of the player's body is drawn, in the world, or nil.
+- `models.boneNames` (Lua): Names bones retargeting can't place; or lists every bone's meaning.
+- `models.bonePosition` (Lua): Where one bone of an instance is in the world now (a foot, a hand).
+- `rulebook.books` (Lua): Every rule book, with its title, tip and the rules it checks.
+- `online.bot` (Lua): Host: shows one of its own characters to the others as a network player; nil removes it.
+- `models.bounds` (Lua): The model's box, in its own space (min and max corners).
+- `twod.bounds` (Lua): Keeps the view inside a box of the world, so the camera never shows past a level's edges.
+- `breakable.box` (Lua): A box that breaks (stone, glass, wood, ice, iron); returns its id, or nil and why.
+- `physics.box` (Lua): Makes a box that falls and collides; returns its id.
+- `blockout.boxes` (Lua): The level as boxes for physics.box, with the cuts taken out (doors stay open).
+- `combat.brain` (Lua): Gives a fighter an enemy mind (patrol, circle, attack, guard, flee); nil takes it away.
+- `Break` (Event): A breakable object broke into pieces; gets its id.
+- `BreakableHandover` (Event): A script's breakable became one of the scene, or came back; keep its new id.
+- `BreakableHit` (Event): The hits of DebrisHit as (pos, velocity, h), for a game that wants where and how fast.
+- `breakable.broken` (Lua): True once it has broken into more than one piece.
+- `rules.broken` (Lua): The first rule that doesn't hold and why ("" if they all do).
+- `nav.build` (Lua): Builds the navmesh from the level's static bodies; returns true and info, or nil and why.
+- `voxel.build` (Lua): Adds ground of a material in a ball (or a cube).
+- `audio.bus` (Lua): Sets a sound category's game volume (over the player's settings); returns it.
+- `terrain.bushKit` (Lua): One of the kit's low-poly bushes (round, hedge, flowering, wild) as a model.
+- `asset.byId` (Lua): The project asset with this UUID, or nil.
+- `scene.byId` (Lua): The placed model or light with this UUID, or nil; the id survives renames and edits.
+- `net.call` (Lua): Asks the server something; the callback gets exactly one answer later (ok, answer).
+- `Calls` (Event): A creature called out (howled, roared); e has who, where and why.
+- `Calmed` (Event): A creature stopped running away; e.who is the creature.
+- `cbplayers.camera` (Lua): Where player i's camera is and where it looks (their aim).
+- `editor.camera` (Lua): Sets or reads the editor's own camera (turning it on); degrees.
+- `twod.camera` (Lua): Points the 2D view at x, y, showing height units top to bottom; returns all three.
+- `CameraDone` (Event): A camera path (camera.path) reached its end.
+- `player.cameraFade` (Lua): Turns the camera fade on or off (what is between camera and you turns see-through).
+- `player.cameraFadeGroups` (Lua): Fade groups the camera fade fades whether its rays meet them or not.
+- `player.cameraFadeItems` (Lua): How see-through items between the camera and you get under the camera fade.
+- `player.cameraFadeShadows` (Lua): Whether what the camera fade has faded still casts its shadow.
+- `charge.cancel` (Lua): Drops a charge without striking (knocked out, the item changed).
+- `gen.cancel` (Lua): Stops a started job between two of its stages.
+- `scene.cancel` (Lua): Drops a background load not handed over yet; true if it was found.
+- `wfc.cancel` (Lua): Stops waiting for a started job.
+- `physics.capsule` (Lua): Makes a capsule (a pill shape) that falls, rolls and stands; returns its id.
+- `profile.capture` (Lua): Records a trace (5 s) that Perfetto opens; returns its path, or nil and why.
+- `player.captureMouse` (Lua): Lets the mouse turn the camera (true) or frees the cursor for a panel.
+- `player.carry` (Lua): Carries a crate in both arms (size, colour); nil lets go; no argument gives its centre.
+- `player.carryHold` (Lua): Sets where player.carry holds its crate (height, gap to the body); returns both.
+- `CellFailed` (Event): A streamed world cell couldn't load; e has name and reason.
+- `CellLoaded` (Event): A streamed world cell finished loading; e.name names it.
+- `CellUnloaded` (Event): A streamed world cell was unloaded; e.name names it.
+- `models.centreAt` (Lua): The middle of the model's vertices between two heights, in its own space.
+- `dormancy.changed` (Lua): Its pieces moved or broke by themselves (a fire, a collapse): bake again when it sleeps.
+- `weather.changing` (Lua): True while one weather is still blending into the next.
+- `breakable.char` (Lua): Burns a breakable's pieces round a spot, in their colours; breakable.save keeps it.
+- `player.charge` (Lua): Sets the held tool's charge numbers, so its swing winds up while held; nil turns it off.
+- `player.chargeTick` (Lua): One frame of a charged swing. Returns the charge, and the hit numbers on release.
+- `dep.check` (Lua): Can the graph be finished? Problems in plain words, the critical path and the acts.
+- `matgraph.check` (Lua): Lists what is wrong with a material graph, without baking it.
+- `rulebook.check` (Lua): Checks a map as it is (its own doors, keys and walls) against a rule book.
+- `rules.check` (Lua): Checks a table of facts against the rules; returns ok and the broken ones.
+- `models.child` (Lua): The child right under a model with that name, or nil.
+- `models.children` (Lua): The placed models right under one, as a list.
+- `dep.choose` (Lua): A room picks its obstacle or reward from how the player plays, finishable choices only.
+- `felling.chop` (Lua): A blade moving along dir hits the tree at pos with energy joules; returns what it cut.
+- `replay.claim` (Lua): Records the run's result (key, value) into the replay; true, or false and why.
+- `ui.class` (Lua): Adds or removes a class on an element (RCSS styles it).
+- `camera.clear` (Lua): A camera spot from from toward to that stays off walls, poles and loose pieces.
+- `cart.clear` (Lua): Takes every cart out (a script reload makes them again).
+- `city.clear` (Lua): Removes every piece of the dressed town.
+- `decal.clear` (Lua): Removes every decal.
+- `door.clear` (Lua): Takes every door away.
+- `face.clear` (Lua): Puts the face back to neutral.
+- `hearing.clear` (Lua): Removes every zone, portal, listener and alert.
+- `probes.clear` (Lua): Removes the probe grid; the sky's ambient lights everything again.
+- `rules.clear` (Lua): Forgets every rule and fact.
+- `subtitles.clear` (Lua): Takes every caption off the screen.
+- `sign.clearBody` (Lua): Keeps signs off a body (the player), so a sign in front of the camera never hides them.
+- `audio.clearDucks` (Lua): Removes every ducking rule.
+- `sign.clearSides` (Lua): Keeps signs out of bands at the left and right screen edges, for HUD columns there.
+- `sign.clearTop` (Lua): Keeps signs out of a band at the top of the screen, so the game's top HUD stays readable.
+- `Clicked` (Event): Someone tapped or clicked a thing; e has thing, point and block.
+- `audio.clicks` (Lua): Short made-up mechanical clicks at the given times; returns a sound id for audio.play.
+- `models.clips` (Lua): The names of a model's animation clips, in order.
+- `player.clipsOnly` (Lua): Every body plays its jump, fall and slide from authored clips only (no made-up poses).
+- `khy.clockMs` (Lua): Wall-clock milliseconds, to time work inside one frame.
+- `play.close` (Lua): Swings a door shut (false for anything else). Needs doors.
+- `ui.close` (Lua): Closes one of this script's documents and forgets its click handlers.
+- `window.close` (Lua): Closes a window window.open gave (before the next frame); not the main one.
+- `sky.cloudGlow` (Lua): Sunset light on the clouds' undersides, 0..2 (0 = off).
+- `sky.cloudLight` (Lua): Sun and moon light through the clouds, 0..2 (0 = flat).
+- `sky.cloudMotion` (Lua): Clouds change shape as they drift, 0..2 (0 = fixed shapes).
+- `weather.clouds` (Lua): How much of the weather's cloud cover is drawn, 0 none to 1; returns it without one.
+- `sky.cloudShadows` (Lua): Cloud shadows moving over the ground, 0..2.
+- `sky.cloudsOverPicture` (Lua): true: the engine's clouds drawn over the mood's sky picture too (default false).
+- `sky.cloudVolume` (Lua): 0 = the flat painted cloud layer, up to 1 = ray-marched volumetric clouds.
+- `Color` (Type): A colour as Vec(r, g, b) or {r, g, b}, each 0..1.
+- `models.color` (Lua): Gives one instance its own colour in place of a material's (nil puts it back).
+- `accessibility.colorBlind` (Lua): The colour-blind filter in use - "off", "protanopia", "deuteranopia" or "tritanopia".
+- `teams.colours` (Lua): A team's main and trim colours now, and the main colour's name; nil for no such team.
+- `console.command` (Lua): Adds your own command to the developer console.
+- `gen.command` (Lua): The ./khy gen command that makes this world again.
+- `fsm.condition` (Lua): Names a check any machine's "when" can use (function(m) returning true or false).
+- `dormancy.config` (Lua): Sets the wake and sleep distances, the settle time and the sleeps per frame.
+- `weather.config` (Lua): Sets several weather types and which weather follows which (for weather.random).
+- `net.connected` (Lua): True while connected to a game (or, on a server, while it runs).
+- `ConsoleFlag` (Event): A developer console flag was switched (god, infinite_time ...); gets the name and on.
+- `Contact` (Event): Two physics bodies touched; e has a, b, speed, materialA, materialB and pos.
+- `twod.contacts` (Lua): Rigid bodies that started touching this tick ({a, b, point, normal, speed}).
+- `world.contents` (Lua): Says what a cell holds (assets and where they stand), for the World panel's HLOD bake.
+- `surf.control` (Lua): Steers a surfer - paddle, turn or lean, pop up, bail.
+- `models.cook` (Lua): The model's collision made from its own mesh, parts kept within 2 cm of the real faces.
+- `nav.cost` (Lua): What a metre of an area costs a path (1 plain ground, 3 mud, 50 only as a last resort).
+- `breakable.count` (Lua): How many breakables scripts have made.
+- `bt.count` (Lua): How many trees exist now, every script's.
+- `button.count` (Lua): How many buttons this script has placed.
+- `character.count` (Lua): How many characters all scripts have now.
+- `crowd.count` (Lua): How many agents there are, every script's.
+- `decal.count` (Lua): How many decals are on surfaces now.
+- `fsm.count` (Lua): How many machines exist now, every script's.
+- `fx.count` (Lua): How many running effects this script has.
+- `light.count` (Lua): How many lights this script has placed.
+- `physics.count` (Lua): How many bodies scripts have made, all scripts together.
+- `players.count` (Lua): How many play now (1 to 4).
+- `sign.count` (Lua): How many signs this script has placed.
+- `timeline.count` (Lua): How many timelines exist now, every script's.
+- `zone.count` (Lua): How many things are inside a zone.
+- `dormancy.counts` (Lua): How many buildings are awake and dormant.
+- `breakable.crack` (Lua): How breakable.hit cracks things, each setting with its label, meaning and range.
+- `bt.create` (Lua): Makes a behaviour tree from nested tables; returns its id.
+- `fsm.create` (Lua): Makes and starts a machine, from a defined name or a shape; returns its id.
+- `terrain.create` (Lua): Makes the game's terrain - noise hills, a heightmap picture or flat; true, or nil and why.
+- `thing.create` (Lua): Makes a thing, optionally with parts; returns its id.
+- `timeline.create` (Lua): Builds a timeline from tracks, events, markers, spans, clips and subs; returns its id.
+- `timer.Create` (Lua): A named timer that runs fn every delay seconds, reps times (0 = forever).
+- `voxel.create` (Lua): Makes a voxel world; it fills on the workers and appears a few chunks a frame.
+- `surf.crests` (Lua): The breaking waves on their way in, seaward first.
+- `Crosses` (Event): A creature set off over a jump, ladder or drop; e has who, kind, from, to.
+- `ui.crosshair` (Lua): Shows or hides the engine's aim mark in the screen's middle; returns if it showed.
+- `player.crouch` (Lua): Crouches (true) or stands where there is room (false), as the crouch button toggles it.
+- `physics.crumbsTouchCrumbs` (Lua): Whether rubble touches rubble now.
+- `mood.current` (Lua): The name of the mood in use now.
+- `music.current` (Lua): The segment playing now ("" when none).
+- `order.current` (Lua): What a unit was told to do ("move", "sit"...), or nil with no order.
+- `scene.current` (Lua): The name of the editor's scene the game is in, or nil.
+- `weather.current` (Lua): The weather's name now (the one it is going to while it changes).
+- `models.cutBones` (Lua): Draws those bones and everything under them cut off (the stump closes at the joint).
+- `vehicle.damage` (Lua): Turns a vehicle's damage on and reads it; a cage that bends and parts that come off.
+- `cb.data` (Lua): Loads data/.json (and its variants) from the game folder as a table.
+- `tune.data` (Lua): Every number, true/false and text in a data file becomes a setting kept in that file.
+- `DataChanged` (Event): A loaded data file changed on disk; its table already holds the new contents.
+- `Dawn` (Event): The day/night clock passed sunrise; e.hour is the hour.
+- `clock.dayLength` (Lua): Reads or sets how many real seconds a whole day takes.
+- `nav.debris` (Lua): Resting rubble goes into the navmesh as obstacles; out again when it moves or goes.
+- `DebrisHit` (Event): A fast broken piece flew into a physics character; h has character, pos, speed and energy.
+- `blockout.define` (Lua): Keeps a level made by a script (a generated map) in memory under a name.
+- `bt.define` (Lua): Names a tree other trees use as "name" or {"subtree", "name"}.
+- `fsm.define` (Lua): Stores a machine shape under a name, for fsm.create (a table or JSON text).
+- `fx.define` (Lua): Adds an effect of your own (a Lua table shaped like the YAML); true, or nil and why.
+- `impact.define` (Lua): Changes or adds a kind of hit; fields left out keep their value.
+- `input.define` (Lua): Names an action with its default key and pad button (shown in rebinding).
+- `materials.define` (Lua): Adds materials or changes them, for every script and the engine.
+- `music.define` (Lua): Gives the director the score (segments, transitions, stingers); true, or false and why.
+- `weather.define` (Lua): Adds a weather type, or changes a built-in one (fog, wind, rain...).
+- `ai.defineSpecies` (Lua): Adds or changes a species from a table (the keys of a species file).
+- `voxel.deformable` (Lua): Whether edits may change the world at a point.
+- `editor.delete` (Lua): Deletes a model as Del does - removes one placed in the editor, hides one code makes.
+- `breakable.dented` (Lua): How deep a plate is dented at its deepest, in metres.
+- `water.depth` (Lua): Metres under the water's surface at a point (negative above it), or nil.
+- `bt.describe` (Lua): The tree as readable text, each node with its last answer (for debugging).
+- `fsm.describe` (Lua): The machine as readable text (states, where it is, timers) for debugging.
+- `bt.destroy` (Lua): Removes a tree.
+- `fsm.destroy` (Lua): Removes a machine (its exit functions don't run).
+- `process.destroy` (Lua): Frees a diagram. A script's diagrams go when it is unloaded.
+- `thing.destroy` (Lua): Removes a thing and all its parts.
+- `timeline.destroy` (Lua): Removes a timeline and its bound functions.
+- `slots.detach` (Lua): Lets go of an item a slot holds; it stays where it was.
+- `voxel.dig` (Lua): Takes the ground away in a ball (or a cube).
+- `camera.directing` (Lua): True while a path or a held shot has the camera.
+- `wfc.dirs` (Lua): The direction names of a grid, in order.
+- `editor.dirty` (Lua): True when there are edits not saved yet.
+- `loc.display` (Lua): Right-to-left text put in the order a screen draws it (ui. already does this).
+- `window.display` (Lua): Which monitor the game is on (1 = first); give n to move it there.
+- `window.displays` (Lua): Every monitor - {name, width, height, refresh, scale, primary} each.
+- `voxel.distance` (Lua): Metres from a point to the ground's surface; negative inside it.
+- `world.distance` (Lua): How far the nearest focus is from a cell's edge, in metres (nil for no such cell).
+- `replay.diverged` (Lua): nil while a replay matches its recording, else {tick, module} where it first differed.
+- `DocId` (Type): An open RmlUi document (ui.open, ui.load).
+- `combat.dodge` (Lua): A short roll no swing lands in, for stamina.
+- `ai.doing` (Lua): The action it chose ("graze", "flee", "investigate"...), or nil without a mind.
+- `cblobby.done` (Lua): Ends the walk out of the lobby room; the match's own view and split screen come back.
+- `kidsmenu.done` (Lua): True once the kid chose to play a game that can be finished.
+- `order.done` (Lua): Ends a unit's order (for units a script moves); the next queued one starts.
+- `world.done` (Lua): Says a cell whose load answered "pending" is in now; true if it was pending.
+- `dep.dot` (Lua): The graph as Graphviz text, coloured by the check (problems red, critical path bold).
+- `player.down` (Lua): Knocks the player out (no move, jump or climb) or wakes them; gives the state.
+- `vehicle.drag` (Lua): Pulls a vehicle's drag point toward the hands on a soft spring.
+- `ui.draggable` (Lua): Lets the player pick an element up and drop it somewhere (inventory slots).
+- `character.drawPosition` (Lua): Where to draw its model this frame.
+- `net.drawTime` (Lua): The moment on the shared clock that other players are drawn at.
+- `vehicle.drive` (Lua): Sets a vehicle's throttle, brake and steering.
+- `carry.drop` (Lua): Lets go of the held piece where it is.
+- `editor.drop` (Lua): Moves a model straight down onto the surface under it, as End does.
+- `order.drop` (Lua): Units let go of what they carry.
+- `khy.dt` (Lua): Seconds the last frame took (the step Think gets).
+- `audio.duck` (Lua): Lowers one category while another plays (music under dialogue).
+- `twod.dungeon` (Lua): A dungeon made in the editor's 2D panel, as places in the world.
+- `editor.duplicate` (Lua): Copies a model beside itself, as Ctrl+D does; kept by Save.
+- `timeline.duration` (Lua): How long the timeline is, in seconds.
+- `Dusk` (Event): The day/night clock passed sunset; e.hour is the hour.
+- `gen.edit` (Lua): Change a generated world's blueprint (a wall out, a door in); kept after regenerating.
+- `ui.editHud` (Lua): Opens the HUD layout editor over the game (false closes it and saves the layout).
+- `EditorPanel` (Event): A button in a panel made with editor.panel was pressed.
+- `button.enabled` (Lua): Turns a button on or off, or says whether it is on.
+- `subtitles.enabled` (Lua): True when the player has subtitles on.
+- `cbnet.endStrike` (Lua): Stops the swing on a friend's body.
+- `online.endStrike` (Lua): Stops the strike clip playing on a friend's body.
+- `player.endStrike` (Lua): Stops the swing; the arms go back to the walk (a feint, a hit taken).
+- `Entity` (Type): A placed thing found by its id (scene.byId): its kind, its thing number and the script that placed it.
+- `terrain.erode` (Lua): Rains on the land - valleys cut in, ridges sharpen, fans of sediment form.
+- `anim.event` (Lua): Fires the AnimEvent hook when a state passes a point (0..1); nil clears them.
+- `audio.event` (Lua): Plays a recording of a sound-library event; returns the voice, or nil and why.
+- `models.event` (Lua): Runs the AnimEvent hook when a clip passes a time; nil clears that clip's.
+- `bt.exists` (Lua): True when the id is a tree that still exists.
+- `data.exists` (Lua): Is there a data file by that name?
+- `fsm.exists` (Lua): True when the id is a machine that still exists.
+- `process.exists` (Lua): True when a process id is loaded.
+- `saves.exists` (Lua): True when the slot has a save.
+- `terrain.exists` (Lua): True when there is a terrain made with terrain.create.
+- `timeline.exists` (Lua): True when the id is a timeline that still exists.
+- `timer.Exists` (Lua): Whether a timer with this name is still going.
+- `khy.exported` (Lua): True in a game made with File > Export Game.
+- `face.expression` (Lua): Eases the face to an expression ("happy", 0..1); false when the model can't do it.
+- `face.expressions` (Lua): What this model's face can do ({"happy", "blink", "aa", ...}).
+- `anim.extractRootMotion` (Lua): Takes the root's walk out of every clip, so they play in place (see rootMotion).
+- `surf.face` (Lua): What the water does at a point - height, slope, flow, which wave, broken or not, the lip.
+- `models.faceClip` (Lua): Adds a face capture take (or a saved face clip) to a model as a clip it can play.
+- `editor.faces` (Lua): Marks the selected model's faces in the scene view - fronts green, backs red.
+- `player.faceWay` (Lua): This frame the body keeps facing dir while it walks any way.
+- `coop.facing` (Lua): The way the second player faces, or nil before they join.
+- `play.facing` (Lua): The way a thing faces, flat and one metre long (times a number makes a push).
+- `player.facing` (Lua): The way the player faces.
+- `process.fact` (Lua): Sets (or, with no value, reads) a number that Either, Any and Loop conditions read.
+- `rules.fact` (Lua): What a fact is now (0 if it was never set).
+- `process.fail` (Lua): The player failed (die, timeout, error): a Recover edge is taken, else the game is lost.
+- `world.failed` (Lua): Says a pending cell's load failed, and why; it is retried later.
+- `voxel.farGround` (Lua): Far ground built from fewer points (smooth worlds), or reads the setting.
+- `FastenerLetGo` (Event): A nail, screw, bolt, strap or glue let go (pulled out, sheared, snapped or released).
+- `ai.feel` (Lua): How it feels about someone (friendly, curious, fear, hostile, hunt, ignore).
+- `anim.feetAboveFloor` (Lua): Whether this character's feet are kept above the floor (on for all); false turns it off.
+- `combat.feint` (Lua): Takes back a swing still early in its wind-up, for a little stamina.
+- `FellOver` (Event): A person fell over, whatever knocked them; e has thing and block.
+- `breakable.femfx` (Lua): True when this game can make FEMFX breakables (box or ball with femfx = true).
+- `ai.fetch` (Lua): Goes to a thing; the Arrived hook runs when it gets there.
+- `order.fetch` (Lua): Units bring a thing back to the player.
+- `models.find` (Lua): The instances whose name has this text in it, oldest first.
+- `thing.find` (Lua): The id of the first thing with that name, or nil.
+- `zone.find` (Lua): The id of the zone with that name, or nil.
+- `timeline.finished` (Lua): True once a "once" timeline has reached its end.
+- `bullet.fire` (Lua): Flies one shot and returns every wall it met, in order.
+- `wire.fire` (Lua): Says that a thing's output happened; the wires from it send their inputs.
+- `rooms.fit` (Lua): Places pieces in rooms by their boxes; says where each went and why any can't go in.
+- `shapes.fit` (Lua): Fits a few convex parts to a loaded model; returns them and how well they fit.
+- `rulebook.fix` (Lua): Applies the safe fixes one by one and checks the map again.
+- `rulebook.fixedRows` (Lua): The map after the editor's Fix button was pressed for that soft lock.
+- `rulebook.fixes` (Lua): Safe fixes for the ways a map can get a player stuck (a bomb flower, a key to put down).
+- `console.flag` (Lua): Reads a console flag, or sets it when a second value is given.
+- `tune.flag` (Lua): An on/off game setting, a tick box in the editor; returns whether it is on.
+- `fx.flames` (Lua): How every flame looks (core, edges, noise, flicker, heat haze); returns the look now.
+- `light.flash` (Lua): A light that flashes up and fades out by itself (an explosion, a muzzle flash).
+- `terrain.flatten` (Lua): Levels the ground in a circle (a pad for a house); height defaults to pos.y.
+- `ai.flee` (Lua): Runs away from someone until far enough.
+- `combat.flick` (Lua): Moves a hard lock to the next enemy the stick flicks toward, seen from the locked one.
+- `breakable.flying` (Lua): The broken pieces flying faster than minSpeed now, for things a flying piece should hit.
+- `interact.focus` (Lua): What the player would use now - its id, the chosen action and its name, or nil.
+- `mist.focus` (Lua): Keeps the mist's square centred on a point instead of the camera.
+- `order.focus` (Lua): Everyone on one target and nothing else until it is down.
+- `ui.focus` (Lua): Puts the keyboard and pad focus on an element, so a text field takes the typing.
+- `world.focus` (Lua): Sets a point the world streams around (the player, a second player); true if taken.
+- `ai.follow` (Lua): Stays close to someone wherever they go.
+- `order.follow` (Lua): Units stay with someone (the player if nobody is given), never in their way.
+- `vehicle.follow` (Lua): Puts a vehicle exactly where another PC says it is, turned and moving so.
+- `ui.font` (Lua): Loads a font file of the game's own, for any document's font-family by its family name.
+- `player.footSlide` (Lua): How far a planted foot travelled over the ground per plant, since the start.
+- `twod.force` (Lua): Pushes a rigid body for the next tick (call it every tick for a thruster).
+- `world.force` (Lua): Loads a cell from anywhere and keeps it (a quest target); false lets it go.
+- `hearing.forget` (Lua): Removes a listener (and its alert).
+- `sight.forget` (Lua): Stops watching a thing; its copy shows again.
+- `combat.formAdvance` (Lua): Metres a style's steps carried the fighter forward since the last call.
+- `combat.formAim` (Lua): Where a fighter's next attacks go - degrees to its right and up of straight ahead.
+- `combat.formDraw` (Lua): Takes the weapon up into its style's guard, or puts it away.
+- `combat.formInfo` (Lua): What a fighter's style came to last frame, for tests and films.
+- `combat.formStyle` (Lua): Changes a fighter to another style of its weapon, from where the blade is.
+- `camera.forward` (Lua): The way the camera looks, one metre long.
+- `camera.fov` (Lua): The camera's vertical field of view, in degrees.
+- `ui.fpsBox` (Lua): Where the frame-rate readout in the top left corner ends, so a HUD can start under it.
+- `ui.fpsCorner` (Lua): Puts the phone's small frame-rate readout in a screen corner, dp in from its edges.
+- `profile.frame` (Lua): Frame times in ms - the average and worst of 120 frames, the last one, and the GPU's.
+- `replay.frame` (Lua): The frame number of the replay being played.
+- `ai.free` (Lua): Forgets its orders and goes back to its own life.
+- `order.free` (Lua): No more orders - units do what they like.
+- `player.freeMouse` (Lua): Shows the mouse pointer for a menu (no mouse look), or gives the mouse back.
+- `models.front` (Lua): The yaw to add to a heading so the model's face looks along it.
+- `ui.front` (Lua): Lays one of this script's documents over the game's other documents.
+- `window.fullscreen` (Lua): Whether the game is fullscreen; pass true or false to switch.
+- `khy.gameName` (Lua): This game's own name, for headings that must say the player's game.
+- `house.generate` (Lua): A whole town of house-kit houses on a street grid, saved as a layout file if asked.
+- `input.gesture` (Lua): Makes a touch gesture press an action for one frame.
+- `player.gesture` (Lua): How strongly each body gesture is on right now.
+- `input.gestures` (Lua): This frame's touch gestures, in order, with where they happened.
+- `player.gestures` (Lua): Turns the body's gestures on or off and tunes them.
+- `anim.get` (Lua): A parameter's value now (as eased).
+- `bt.get` (Lua): A value from a tree's blackboard, or nil.
+- `door.get` (Lua): A door's state, or nil.
+- `fastener.get` (Lua): A fastener's kind, place, how far out and how loaded it is.
+- `felling.get` (Lua): A tree's state: standing or falling, its notch, what holds it and its pieces' classes.
+- `fsm.get` (Lua): A value from the machine's blackboard, or nil.
+- `impact.get` (Lua): A kind's fields, or nil.
+- `materials.get` (Lua): Reads one material's numbers and names; nil when there is no such material.
+- `settings.get` (Lua): A setting's value - true/false, a number, or a choice's value.
+- `thing.get` (Lua): A field of a part, or the whole part as a table.
+- `tune.get` (Lua): A game setting's value by key (nil when nothing declared or saved it).
+- `hook.GetTable` (Lua): Every hook as {event = {id = fn, ...}, ...}; a copy, for looking only.
+- `combat.getUp` (Lua): Up early from a knockdown.
+- `order.give` (Lua): Gives any order by name, the game's own too ("defend"); its brain reads order.current.
+- `models.glow` (Lua): Makes a material of the model glow (every copy of the model changes).
+- `probes.glow` (Lua): How much glowing materials light the probes (1 as they are, 0..16).
+- `input.glyph` (Lua): The image file for an action's button (for your own img), or nil and why.
+- `crowd.go` (Lua): Sends an agent somewhere on the navmesh; false when the point is off it.
+- `fsm.go` (Lua): Puts a machine in a state now, from wherever it is.
+- `crowd.goAll` (Lua): Sends this script's agents to one place (they spread round it); returns how many went.
+- `ai.goTo` (Lua): Walks (or runs) somewhere and stays there.
+- `profile.gpu` (Lua): The slowest GPU passes, slowest first ({name, avg, max, last} in ms).
+- `terrain.grass` (Lua): Grows tufts of grass that bend in the wind; returns the group and count.
+- `breakable.gravity` (Lua): Gravity times this for loose pieces of breakables made from now on.
+- `twod.gravity` (Lua): Reads or sets gravity for bodies and rigid bodies (0, -30 by default).
+- `terrain.graze` (Lua): An animal eats the grass round a spot; returns how many tufts it ate.
+- `hearing.grid` (Lua): Builds the zones and portals from a map of letters (a generated layout's map).
+- `carry.grip` (Lua): How the piece is held (auto, front, top, under, back, next) and on which side.
+- `player.grip` (Lua): What the hands hold (hang, climb, vault, leap, wallrun) and the edge height.
+- `player.gripRolls` (Lua): How many rolls round a two-handed handle each palm tries for its best fit.
+- `player.grips` (Lua): Where the two-handed tool's grips came from, for tests.
+- `mist.ground` (Lua): Lays the mist on the script's terrain, or back on a flat height.
+- `physics.ground` (Lua): A static floor that sits a little under the pieces placed on it, so they never flicker.
+- `terrain.ground` (Lua): A point put on the ground (its y replaced by the height there).
+- `weather.ground` (Lua): Sets how wet and how snowy the ground is now (0..1), say after a cut scene.
+- `character.grounded` (Lua): Whether it stands on something.
+- `editor.group` (Lua): Puts a model in a scene tree group, as the editor's Put in group does (one undo step).
+- `models.group` (Lua): Files a script's model under a folder in the editor's scene tree; returns it.
+- `net.group` (Lua): The group a player is in (0 by default).
+- `editor.groupInfo` (Lua): The id, icon and script of a scene group; with an icon it sets the icon.
+- `player.gun` (Lua): The arms' gun layer - held low, or aimed up/down by pitch.
+- `player.gunOnce` (Lua): Plays a gun clip once on the arms (shoot, reload), then back to player.gun's pose.
+- `mist.gust` (Lua): A burst of air, once, that throws the mist aside.
+- `player.hand` (Lua): Where a hand was drawn last frame (world), or nil.
+- `Handle` (Type): A number naming something the engine keeps for you (a light, an effect, a timeline).
+- `net.handle` (Lua): Answers net.call by name (in an sv script); nil removes the handler.
+- `carry.hands` (Lua): Hold the piece in one hand at the side (1) or both arms in front (2); returns which.
+- `player.handsInPiece` (Lua): How deep the hands went into the carried piece, and what the finger wrap cost.
+- `player.handsReach` (Lua): How the body reaches cart grips past the arms (bow below the shoulders, lean above).
+- `breakable.hanging` (Lua): Sleeping loose pieces with nothing under them now, and how many were woken.
+- `input.haptic` (Lua): Plays a rumble preset ("impact", "explosion", "footstep"...).
+- `input.hapticLevel` (Lua): A steady rumble source (an engine) set as it changes; 0 stops it.
+- `interact.has` (Lua): True when a model has that tag (its own, else its asset's).
+- `loc.has` (Lua): True when some language has this key.
+- `thing.has` (Lua): Does the thing have a part of that kind?
+- `zone.has` (Lua): Is that thing inside the zone?
+- `Heard` (Event): A creature heard a noise; e has who, where and by.
+- `surf.height` (Lua): The water's height at a point, swell and breakers, at the shared clock or a given time.
+- `terrain.height` (Lua): The ground height at x, z (or a point); the second result is false past the edge.
+- `water.height` (Lua): The water surface's height at x, z now (waves included), or nil.
+- `carry.held` (Lua): The piece in the hands, or nil.
+- `coop.held` (Lua): The top and head of what the partner holds; nil when empty.
+- `input.held` (Lua): True while the action is held down.
+- `player.held` (Lua): The held item's top, head and how far it is raised; nil when nothing is held.
+- `combat.heldAdjust` (Lua): How combat turns a placed weapon (strike surface aimed, kept out of bodies).
+- `models.heldBy` (Lua): The character holding a model (models.hold), or nil.
+- `player.heldItem` (Lua): The held item's model instance (combat.wield {placed = true}: its blade), or nil.
+- `teams.hex` (Lua): A team's main colour as "#rrggbb" for a page's style; nil for no such team.
+- `sight.hidden` (Lua): Whether the viewer can't see a watched thing now, and how much of it shows.
+- `callout.hide` (Lua): Takes a callout away at once.
+- `settings.hide` (Lua): Takes rows this game has no use for off its Settings page (the menu template).
+- `accessibility.highContrast` (Lua): True when the player wants high contrast.
+- `breakable.hit` (Lua): A blow that cracks what it hits, deeper on the same spot, and breaks it out once through.
+- `Hit` (Event): The bat hit someone (play blocks); e has target, by, point, push and block.
+- `impact.hit` (Lua): One hit at a spot; returns what it did (shake, hit_stop, lines, flash).
+- `prefab.hit` (Lua): Hits a Breakable copy; it breaks (goes) when its hits run out.
+- `ragdoll.hit` (Lua): A hit on the body at a point with a push (m/s); returns what it did.
+- `twod.hit` (Lua): The first rigid body or tile on a line - point, normal and id (0 a tile), or nil.
+- `vehicle.hit` (Lua): Hits a vehicle from a script, as a falling load or a meteor would.
+- `vehicle.hitch` (Lua): Hitches a trailer behind a vehicle.
+- `vehicle.hits` (Lua): The hits that cost a vehicle health this frame.
+- `world.hlod` (Lua): Draws a baked stand-in for some cells while they are not all loaded and a focus is near.
+- `ai.hold` (Lua): Stays put (here, or at a place) and faces trouble.
+- `camera.hold` (Lua): Holds one shot (pos looking at look) until camera.release.
+- `cbnet.hold` (Lua): Puts a model in a friend's body's hand; nil empties it.
+- `coop.hold` (Lua): Puts a model in the partner's hands; nil puts it away.
+- `models.hold` (Lua): A character holds a model in a hand (or a slot) by its grip, until models.letGo.
+- `online.hold` (Lua): Puts a model in a friend's hands; nil puts it away.
+- `player.hold` (Lua): Puts a model in the player's hands; nil puts it away.
+- `player.holdAdjust` (Lua): Turns the held item about its handle (16 numbers); nil resets it.
+- `terrain.hole` (Lua): Takes the ground away in a circle (a cave mouth); false puts it back.
+- `voxel.holes` (Lua): Cuts the terrain away where the world owns the ground, or puts it back.
+- `player.holster` (Lua): Says where a stowed tool goes (hip or back) and how it swings there.
+- `clock.hour` (Lua): The hour now as a number, 0..24 (7.5 is half past seven).
+- `Hour` (Event): The day/night clock reached a new hour; e.hour is that hour.
+- `ui.hudEditable` (Lua): Lets players move, size and hide the HUD parts marked data-hud; returns if they could.
+- `ui.hudParts` (Lua): The parts of the HUD the open pages mark with data-hud, as a list of {id, label}.
+- `physics.hull` (Lua): Makes a body of any shape with no dents, from its corner points; returns its id.
+- `models.icon` (Lua): A picture of a model for the UI (an icon): a PNG file, or nil while it is drawn.
+- `asset.idOf` (Lua): The UUID of the asset at a project path (made if it has none yet), or nil.
+- `scene.idOf` (Lua): The UUID of a placed model (or a light, with "light"), or nil when there is none.
+- `teams.ids` (Lua): The teams' ids in order ("red", "blue", ...).
+- `audio.impact` (Lua): Plays a made-up hit sound for a material at a place (no file needed).
+- `materials.impact` (Lua): What one blow does to a material - none, chip, break, shatter, dent or tear - and how big.
+- `audio.impacts` (Lua): Sets or reads how physics contacts sound; returns the values now.
+- `interact.impacts` (Lua): A model's impact points where they are now, with their impulse and radius.
+- `blockout.importMap` (Lua): Turns a TrenchBroom .map into a level file; returns brush and entity counts and notes.
+- `physics.impulse` (Lua): Gives one of this script's bodies a push (N·s), at its centre or a point.
+- `anim.inertialize` (Lua): Turns inertialization on or off for every play() that doesn't say; returns on, halfLife.
+- `combat.info` (Lua): A fighter's state, move, bars and guard.
+- `mist.info` (Lua): Whether there is mist, what it costs and how many pushes reached it.
+- `order.info` (Lua): One order's word, status, icon and picture from data/orders.json, or nil.
+- `probes.info` (Lua): The grid there is (size, live and instant bounce state and costs), or nil.
+- `ragdoll.info` (Lua): What the body is doing - state, where its feet are, which way it faces.
+- `rays.info` (Lua): {rayQuery, software, ms}: GPU ray support, software mode, shadow-ray GPU time.
+- `terrain.info` (Lua): The terrain's size, spacing, corner, owner, holes, and whether editor work is on it.
+- `voxel.info` (Lua): What the world costs and holds.
+- `models.inGroup` (Lua): Every model in a group or a group inside it, as a list of instances.
+- `Init` (Event): Runs once, when every script has loaded and the world is ready.
+- `kidsmenu.input` (Lua): One press of the pad: up, down, left, right, accept or back; true when the screen changed.
+- `InputStyle` (Event): The player switched devices; gets the new prompt style ("xbox", "keyboard", ...).
+- `carry.inside` (Lua): The loose pieces whose centre is inside a box.
+- `interact.inside` (Lua): True when a point is inside one of a model's shapes (a seat, a use zone).
+- `prefab.inside` (Lua): Who stands in a copy's Trigger area now.
+- `zone.inside` (Lua): What is inside a zone now, as a list of {kind, id}.
+- `InstanceId` (Type): One placed model in the world (models.spawn); anim. and face. take it.
+- `music.intensity` (Lua): Reads or sets the intensity the layers follow, 0 calm to 1 full.
+- `player.interactLook` (Lua): How much the camera looking at a thing counts when choosing what you would use.
+- `fsm.is` (Lua): True when the machine is in a state (a parent counts while any child is).
+- `clock.isDay` (Lua): True between sunrise and sunset.
+- `play.isDown` (Lua): Whether a person has fallen over. Needs people.
+- `terrain.isHole` (Lua): True over ground a hole took away.
+- `models.islands` (Lua): The model's pieces (its islands of connected triangles), each as its own box.
+- `cblobby.isOpen` (Lua): Whether the lobby card is up.
+- `console.isOpen` (Lua): True while the console is open (the game should not read its keys then).
+- `play.isOpen` (Lua): Whether a door is open (or opening). Needs doors.
+- `twod.isoPlan` (Lua): The other way, from a drawn point of an isometric dungeon back to its collision grid.
+- `twod.isoScreen` (Lua): Where a point of an isometric dungeon's collision grid is drawn.
+- `net.isServer` (Lua): True where the game's truth is kept (offline, host or server).
+- `players.join` (Lua): Brings the next player in standing still (on no device); nil when all are in.
+- `breakable.join_touching` (Lua): Ties every two touching parts of a structure with the joints a material map gives them.
+- `player.joined` (Lua): Whether this player is in the game now.
+- `breakable.joint` (Lua): Ties two structure parts with a joint type (nail, screw, glue); it strengthens the bond.
+- `physics.joint` (Lua): Holds two bodies together (hinge, slider, spring, rope, ball, fixed).
+- `twod.joint` (Lua): Holds two rigid bodies together (hinge, rope, spring, weld, slider, wheel); returns an id.
+- `breakable.joint_get` (Lua): One joint's data, nil once it has let go.
+- `breakable.joint_type` (Lua): Adds a joint type or changes one (only the fields you give change); made joints follow.
+- `breakable.joint_types` (Lua): The joint library: every type with its strength, undo motion and tools.
+- `twod.jointAngle` (Lua): A joint's angle (radians, a hinge) or travel, and its speed.
+- `JointLetGo` (Event): A joint (nail, screw, plaster, glue...) let go of two parts of a structure.
+- `breakable.joints` (Lua): The joints still holding on a structure, or on one of its parts.
+- `ragdoll.joints` (Lua): Every joint's tuning as the next fall builds it.
+- `physics.jointValue` (Lua): A hinge's angle, a slider's travel or a spring's length now.
+- `dep.json` (Lua): The graph as tidy JSON text, ready to save.
+- `rules.json` (Lua): The rules as JSON text (what game_rules.json holds).
+- `timeline.json` (Lua): The timeline as JSON text (to save, or to show in the editor).
+- `player.jump` (Lua): Jumps, vaults or climbs, whatever the way ahead offers, as the jump button does.
+- `player.jumpCharge` (Lua): How far the held jump button has charged the jump, for a charge bar.
+- `player.jumpFeel` (Lua): The jump's height and gravity going up, past the top and on a tap; every player.
+- `khy.keep` (Lua): Keeps a plain table across khy.restart, or reads it back (an empty table before any).
+- `models.keepBones` (Lua): Draws only that bone's branch, for the loose piece of a cut.
+- `settings.keys` (Lua): Every setting there is - key, tab, group, label, hint, kind, range or choices, and value.
+- `store.keys` (Lua): The keys starting with prefix, in order (at most 1000).
+- `server.kick` (Lua): Removes a player from the server, with a reason; false for no such player.
+- `vehicle.kind` (Lua): One kind of vehicle from data/vehicles.json, or nil.
+- `dep.kinds` (Lua): The node and edge kinds a graph can use.
+- `impact.kinds` (Lua): The names of every kind.
+- `thing.kinds` (Lua): The kinds of part there are and the fields each describes.
+- `vehicle.kinds` (Lua): The game's kinds of vehicle from data/vehicles.json, in the file's order.
+- `city.kit` (Lua): Queues the town made by a gen.start city command to be dressed with models.
+- `ai.knows` (Lua): Whether it has noticed someone (seen, heard or smelled).
+- `button.label` (Lua): Changes what the button's prompt says.
+- `water.lake` (Lua): Adds a square lake (x, z, size, level, waves, edge); returns its id.
+- `water.lakes` (Lua): How many lakes and rivers there are.
+- `Lands` (Event): A creature got to the other end of a jump, ladder or drop.
+- `loc.language` (Lua): The language code in use ("nl", "en", "es").
+- `loc.languages` (Lua): Every language there is, for a language menu (code, name, rtl, strings).
+- `anim.layer` (Lua): Sets a layer's weight, bone mask, additive and speed; with no table, reads it.
+- `physics.layer` (Lua): The bit of a named collision layer, for physics.box layers and collidesWith.
+- `terrain.layer` (Lua): Renames, recolours or textures a layer (texture false goes back to the pattern).
+- `vkeyboard.layer` (Lua): Switches the keys to letters, symbols or game (Esc, F-keys, arrows); returns it.
+- `world.layer` (Lua): Switches a data layer on or off; the cells of a layer that is off stay unloaded.
+- `physics.layers` (Lua): The game's collision layer names, in order.
+- `physics.layersOf` (Lua): The masks of the layers a body is on and the layers it bumps into.
+- `house.layout` (Lua): Reads a town's layout file and says, per lot, whether its house is livable.
+- `twod.ldtk` (Lua): Loads one LDtk level with its layers, IntGrid collisions and entities.
+- `portal.leak` (Lua): The share of the open sky's light left inside portal rooms, 0..1 (default 0.15).
+- `ai.learn` (Lua): Its kind learns from every example so far; returns how many it gets right (0..1).
+- `players.leave` (Lua): Takes player i (2 to 4) out; the window splits again.
+- `spline.length` (Lua): How long the smooth curve through the points is, in metres.
+- `models.letGo` (Lua): Whoever holds the model (models.hold) lets go; it stays where it was.
+- `face.level` (Lua): The mouth follows a voice's loudness, 0..1 (call it every frame while it talks).
+- `sky.life` (Lua): Reads every knob as a table, or sets several at once ({twinkle = 0.5, ...}).
+- `carry.lift` (Lua): Raises the held piece above the chest by m metres, 0 to 1 (0 puts it back).
+- `editor.light` (Lua): Edits a script's light (pos, color, intensity, range, cone); returns its saved key.
+- `twod.light` (Lua): A 2D light that falls off to nothing at radius (with shadows if asked); returns its id.
+- `twod.lightAt` (Lua): Moves a 2D light.
+- `weather.lighting` (Lua): Whether the weather changes the light (darker storms, grey days); false gives it back.
+- `models.lightmap` (Lua): Bakes a lightmap for still model copies and draws them with it; true, or nil and why.
+- `Lightning` (Event): Lightning flashed; e has distance, bearing and delay (until its thunder).
+- `character.limbs` (Lua): Limb wraps while it stands, its capsule while it walks.
+- `models.limit` (Lua): Reads or raises how many models this script may own (2000 unless raised).
+- `rules.limit` (Lua): A rule that a fact stays between a low and a high value.
+- `ragdoll.limp` (Lua): Lets the whole body go limp now (a death, a fall from a height).
+- `impact.lines` (Lua): Speed lines on their own (a throw, a dash), strength 0..1 for seconds.
+- `asset.list` (Lua): Every asset of the project, or those of one kind.
+- `crowd.list` (Lua): Every agent's id, every script's.
+- `data.list` (Lua): Every data file's name, sorted.
+- `gen.list` (Lua): Every generator there is, with its title, stages and parameters.
+- `mood.list` (Lua): Every mood a game can use, by name.
+- `prefab.list` (Lua): The names of the game's prefabs.
+- `saves.list` (Lua): Every slot's info, newest first.
+- `scene.list` (Lua): The names of every scene the game can load.
+- `slots.list` (Lua): The character's slots.
+- `voxel.list` (Lua): Every voxel world there is.
+- `window.list` (Lua): The extra windows open now, oldest first (not the main one).
+- `wire.list` (Lua): The scene's wires (wires.json) with how often each sent.
+- `zone.list` (Lua): Every zone's id, oldest first.
+- `hearing.listen` (Lua): Places (or moves) a listener - a guard, a foe.
+- `probes.live` (Lua): Keeps the probes relighting themselves (on), or stops it; true, or nil and why.
+- `breakable.load` (Lua): Puts a baked wreck back, asleep, piece for piece; much quicker than breaking it again.
+- `data.load` (Lua): A data file as a table (the same one every call, kept up to date), or nil, why.
+- `fsm.load` (Lua): Puts back what fsm.save gave; true, or false and why.
+- `loc.load` (Lua): Loads one language file or a folder of them; returns how many, or nil and why.
+- `models.load` (Lua): Loads a model by asset name or game file; returns its id, or nil and why.
+- `music.load` (Lua): Loads the score from a JSON file in the game's folder; true, or false and why.
+- `physics.load` (Lua): Carries loose pieces lying on one of this script's bodies as one load, a static body too.
+- `probes.load` (Lua): Loads probes saved with probes.save; true, or nil and why.
+- `process.load` (Lua): Loads a process diagram from a JSON file in the game's folder; id, or nil and why.
+- `rules.load` (Lua): Replaces the rules with JSON or YAML text; true, or false and why.
+- `scene.load` (Lua): Loads a scene at an origin; returns its id and how many assets were missing.
+- `store.load` (Lua): The value saved under key, or fallback when there is none (never an error).
+- `surf.load` (Lua): Loads surf/.surf.json and uses it; returns true, or nil and why.
+- `timeline.load` (Lua): Builds a timeline from a JSON file in the game's folder; returns its id, or nil and why.
+- `ui.load` (Lua): Opens an .rml file next to the scripts and shows it; returns its id, or nil and why.
+- `vehicle.load` (Lua): Carries loose pieces lying in it as one load until it tips or is dumped.
+- `breakable.load_joint_types` (Lua): Loads a joints.json (rows of joint types) into the library.
+- `scene.loadAsync` (Lua): Loads a scene in the background, calling fn(id, missing) when it is in; returns a ticket.
+- `world.loaded` (Lua): The names of every loaded cell.
+- `scene.loading` (Lua): How many of this script's background loads are not in yet.
+- `world.loading` (Lua): The names of the cells loading now.
+- `combat.lock` (Lua): Turns the hard lock (souls style) on or off; on takes the enemy in front.
+- `editor.lock` (Lua): The Scene tree's padlock: a locked model stays put and is not picked.
+- `models.lod` (Lua): An instance's level of detail now (0 = full).
+- `models.lodBias` (Lua): How far full detail reaches, 0.25..4 (2 = default; more keeps the full shapes farther).
+- `models.lodFade` (Lua): The cross-fade between levels of detail, 0..1 s (0 = switch at once).
+- `models.lodStats` (Lua): Last frame's instances below full detail, triangles saved, impostors drawn.
+- `khy.log` (Lua): Writes its arguments to the game's log and console, like print.
+- `callout.look` (Lua): Tunes the callout's look; every field is optional.
+- `editor.look` (Lua): Edits the mood's look - exposure, sun direction and height, sun, fill, fog.
+- `interact.look` (Lua): Tunes the outline and the prompt (width, glow, colour, pulse, place, the debug view).
+- `player.look` (Lua): The head turns to a point; nil stops.
+- `terrain.look` (Lua): How the layers are drawn - textured, height blend, triplanar, detiling, virtual texture.
+- `play.lookAt` (Lua): A person turns their head toward a thing, a place or you. Needs people.
+- `play.lookAway` (Lua): A person looks ahead again. Needs people.
+- `player.looking` (Lua): Seconds since the player last turned the camera (mouse or stick).
+- `timeline.loops` (Lua): How many times the timeline has looped (or ping-ponged).
+- `player.loseGrip` (Lua): The hands let go and the body falls.
+- `LostSight` (Event): A creature lost track of someone; e has who and what.
+- `terrain.lower` (Lua): Lowers the ground in a soft circle by some metres (a dip).
+- `bullet.made` (Lua): Says what a body is made of for bullets (a materials id), or reads it.
+- `editor.makePrefab` (Lua): Makes a prefab of a placed model and the lights around it (inspector: Make prefab).
+- `twod.mass` (Lua): A rigid body's mass.
+- `anim.match` (Lua): Plays the model by motion matching over some clips; returns the frames it can pick.
+- `cb.match` (Lua): Which match this is (0 the first, one more each cb.restart).
+- `anim.matchGoal` (Lua): Tells anim.match where the player wants to go (world velocity) and which way to face.
+- `anim.matchInfo` (Lua): What anim.match plays now - clip, time, cost, jumps, searches, frames, lift; nil if none.
+- `voxel.material` (Lua): The material at a point, nil in the air.
+- `models.materialAlpha` (Lua): Makes one material of an instance see-through, such as a car's windows.
+- `carry.materialAt` (Lua): The material of the breakable piece nearest a point in a body (standing parts too).
+- `carry.materialOf` (Lua): The material of a loose piece, or nil.
+- `audio.materials` (Lua): The sound materials by name, with their ids ({Stone = 1, Wood = 2...}).
+- `players.max` (Lua): How many may play (the game's addLocalPlayers).
+- `player.mayFall` (Lua): A scripted fall the test-run fall guard leaves alone.
+- `order.menu` (Lua): A menu's orders from data/orders.json, with their words and icons, in order.
+- `ui.menuOpen` (Lua): True while the game's own menu (title, pause, settings) is open.
+- `voxel.mesher` (Lua): The mesher, or swaps it (every chunk is meshed again on the workers).
+- `sky.meteors` (Lua): Shooting stars - about two a minute at 1, a shower at 15.
+- `saves.migrate` (Lua): Registers how a version-from save becomes version from + 1.
+- `sky.milkyWay` (Lua): The faint band of the galaxy across a clear night, 0..2.
+- `models.mirror` (Lua): Adds the mirrored version of a clip (a left-handed swing from a right one).
+- `loc.missing` (Lua): The keys asked for that no language had - what is left to translate.
+- `dep.mission` (Lua): Makes a whole dungeon mission from rewrite rules (acts, keys, lessons, a boss).
+- `anim.mixer` (Lua): Makes a blend of clips that follows parameters (walk to run by speed); returns its id.
+- `clock.mode` (Lua): "cycle", "day" or "night": time passes, or it is always midday, or always midnight.
+- `view.mode` (Lua): Switches the camera view or says which one is on.
+- `editor.model` (Lua): The model Place and the pad's Y put down; sets it or steps through the browser.
+- `ModelId` (Type): A loaded model asset (models.load); spawn it as many times as you like.
+- `profile.modules` (Lua): The slowest engine modules' CPU time, slowest first ({name, avg, max, last} in ms).
+- `clock.moon` (Lua): Reads or sets the moon's phase (0 new, 0.25 first quarter, 0.5 full).
+- `clock.moonLight` (Lua): Reads or sets how strongly the moon lights the scene (0 none, 1 the engine's, up to 3).
+- `clock.moonSky` (Lua): Reads or sets the moonlit sky's blue glow in the shadows (0 none, 1 the engine's, to 3).
+- `face.morph` (Lua): Sets one blend shape directly (any spelling of its name), 0..1; false if there is none.
+- `face.morphs` (Lua): The model's blend shapes by their own names ({"smile", "jawOpen", ...}).
+- `player.motionReport` (Lua): What the motion verifier found so far ("PASS: ..." or "FAIL: ...").
+- `player.motionResets` (Lua): How many times the body forgot its motion state (each teleport counts).
+- `interact.motor` (Lua): Runs or stops a part's own motion (a spinning bit, a stroking chisel, a wheel).
+- `physics.motor` (Lua): Drives a hinge or slider - at a speed, to a position, or off.
+- `twod.motor` (Lua): Drives a hinge, slider, wheel or spring at a speed (with a max force).
+- `audio.move` (Lua): Moves one of this script's 3D sounds (a sound that follows something).
+- `button.move` (Lua): Moves a button.
+- `cblobby.move` (Lua): A walking player's stick.
+- `character.move` (Lua): Sets how fast it walks (horizontal, m/s) until the next call; jump is optional.
+- `editor.move` (Lua): Moves a model by so many metres and turns it, one undo step (the pad's D-pad).
+- `fx.move` (Lua): Moves a running effect (and changes its options).
+- `light.move` (Lua): Moves one of this script's lights.
+- `models.move` (Lua): Moves, turns and resizes one of this script's instances.
+- `nav.move` (Lua): Where sliding along the ground from one point towards another ends.
+- `order.move` (Lua): Sends units to a place; a group spreads out there in a formation.
+- `sign.move` (Lua): Moves a sign to another point.
+- `editor.moveIntoScene` (Lua): Makes a script's models, static boxes and lights the scene's own, editable copies.
+- `play.moveTo` (Lua): Puts a thing at a place at once (its bottom middle); false if it can't be moved.
+- `twod.moveTo` (Lua): Moves a kinematic body (a lift, a platform) there by the next tick.
+- `audio.music` (Lua): Plays one looping music track (crossfades from the last); nil fades out.
+- `MusicBar` (Event): The music reached the start of a bar; e has segment, beat and bar.
+- `MusicBeat` (Event): The music reached a beat; e has segment, beat (0-based in the bar) and bar.
+- `MusicEnded` (Event): A music segment ended with nothing after it; e.segment names it.
+- `MusicSegment` (Event): A music segment began; e.segment names it.
+- `MusicStinger` (Event): A stinger (a short musical hit) played; e.name names it.
+- `models.name` (Lua): A model's name in the editor's scene tree; with a string it sets it.
+- `server.name` (Lua): The server's name, as players see it in the server list.
+- `fx.names` (Lua): The names of every effect in the library.
+- `kidsmenu.names` (Lua): Sets the names a kid can pick from for a kind: zone, item, set or group.
+- `materials.names` (Lua): Every material's id, the built-in ones first.
+- `button.near` (Lua): The button in reach now (any script's), or nil.
+- `fastener.near` (Lua): The fasteners still holding within radius of a point, nearest first.
+- `interact.near` (Lua): Models with interactions near a point, nearest first (with a tag, only those with it).
+- `nav.nearest` (Lua): The closest point on the mesh, within reach (2 m), or nil.
+- `ai.need` (Lua): Hunger, thirst or tiredness now (0 to 1), or nil.
+- `process.needsDone` (Lua): Tells a diagram that a Needs group's goal was reached.
+- `NetMessage` (Event): A message sent with net.send arrived; gets name, data and who sent it.
+- `clock.nightExposure` (Lua): Reads or sets how much of the night's exposure lift is kept (0 none, 1 the engine's).
+- `clock.nightSaturation` (Lua): How much colour is left at night, 0 grey to 1 the engine's look.
+- `ai.noise` (Lua): A sound every mind near enough hears (a bark is 25, footsteps 2).
+- `hearing.noise` (Lua): A sound now - who hears it, loudest first.
+- `player.noJump` (Lua): With on, Jump does nothing (a game gives it another job); returns the setting.
+- `terrain.normal` (Lua): Which way the ground faces at x, z (a unit Vec).
+- `controls.note` (Lua): A line under the buttons; {action} placeholders become button pictures; nil hides it.
+- `player.noVault` (Lua): With on, no vault, climb or hang (Jump still jumps); returns the setting.
+- `loc.number` (Lua): A number written the player's way (1.234,5 or 1,234.5).
+- `tune.number` (Lua): A number game setting between low and high, a slider in the editor; returns it.
+- `nav.obstacle` (Lua): Adds a box or post paths go round from the next frame; returns its id, or nil and why.
+- `twod.occluder` (Lua): An outline that casts 2D shadows (a pillar painted in the backdrop, a fence).
+- `felling.of` (Lua): The tree a model is (the tree, or its stump or top once cut); nil when none.
+- `materials.of` (Lua): What a prop is made of, from its asset name or the editor's choice.
+- `prefab.of` (Lua): Which prefab a model is a copy of, or nil.
+- `mist.off` (Lua): Takes the mist away.
+- `input.offer` (Lua): Shows or hides an action's touch button, for when the action means nothing right now.
+- `rules.ok` (Lua): True if every rule holds for the facts as they are now.
+- `wire.on` (Lua): Runs a function when a thing's output fires.
+- `ui.onClick` (Lua): Runs a function when an element (or anything in it) is clicked or tapped.
+- `ui.onDrop` (Lua): Runs a function when something draggable is dropped on an element.
+- `coop.onHeld` (Lua): Calls fn(top, head, raise) each frame the partner holds something.
+- `online.onHeld` (Lua): Calls fn(id, top, head, raise) after a friend's body placed its item.
+- `player.onHeld` (Lua): Calls fn(top, head, raise) every frame something is held, after the body placed it.
+- `process.onStep` (Lua): Sets what Do, Generate, Camera, Rule and Table steps do in this game.
+- `models.opacity` (Lua): Makes an instance see-through (1 is solid, 0 is gone).
+- `cblobby.open` (Lua): Opens the lobby again.
+- `codeedit.open` (Lua): Opens a script of the game in the editor, by its file name.
+- `door.open` (Lua): A script swings it (the guard from inside, a lever).
+- `editor.open` (Lua): Whether the editor is open; pass true or false to open or close it.
+- `kidsmenu.open` (Lua): Starts the menu again from the goals.
+- `play.open` (Lua): Swings a door open (false for anything else). Needs doors.
+- `settings.open` (Lua): Opens the Settings menu, on a tab.
+- `ui.open` (Lua): Opens an RML document from text and shows it; returns its id.
+- `window.open` (Lua): Opens another window of this game (a local player's own); its id, or nil, why.
+- `khy.option` (Lua): Reads a run switch KHY_OPTION from the environment (developer builds).
+- `online.option` (Lua): A world option of the host this screen joined.
+- `cblobby.options` (Lua): Each lobby row's choice, counted from 0.
+- `OrderDone` (Event): Someone finished an order, or couldn't; e has unit, order and ok.
+- `Ordered` (Event): Someone got a new order; e has unit, order, target, point and by.
+- `gen.origin` (Lua): What made a placed piece - generator, seed, rule, WFC tile, cell, room.
+- `process.outcome` (Lua): "" while a diagram runs, then "win" or "lose".
+- `physics.overlapAllowed` (Lua): How deep two bodies may sit in each other now, in metres.
+- `twod.overlaps` (Lua): Bodies touching triggers (solid = false) this step, as {a, b} pairs.
+- `editor.paint` (Lua): Paints the selected model's paint slots, for this copy or every copy; kept by Save.
+- `models.paint` (Lua): Paints one copy in its own three colours and a decal (a company's or team's colours).
+- `terrain.paint` (Lua): Paints a layer in a soft circle (a path of dirt), by name or number 1-4.
+- `vehicle.paint` (Lua): Paints a vehicle's body in its own colours and decal (models.paint on its body).
+- `voxel.paint` (Lua): Changes the material of the ground within a radius, keeping its shape.
+- `teams.palette` (Lua): The colours a player can pick, in order (their index counts from 0).
+- `editor.panel` (Lua): Adds a panel of your game's own to the editor.
+- `music.param` (Lua): Reads or sets a named parameter that layers can follow ("danger").
+- `gen.params` (Lua): A generator's parameters - name, type, default, range - for a menu or the editor.
+- `models.parent` (Lua): What a placed model hangs under, or nil.
+- `vehicle.park` (Lua): Parks a vehicle so it costs nothing until it is used.
+- `editor.part` (Lua): Picks one part of the selected prefab copy, as clicking it in the inspector does.
+- `weather.particles` (Lua): How much rain and snow falls on screen, 0 none to 2; returns it without an argument.
+- `breakable.partOf` (Lua): Which part of a structure a body (a piece someone hit or holds) belongs to, from 1.
+- `interact.parts` (Lua): A model's marked parts, their motion and whether it runs.
+- `prefab.parts` (Lua): The parts of a prefab or of a copy - name and kind of each.
+- `camera.path` (Lua): Flies the camera along shots ({pos, look, fov, t}); returns its length in seconds.
+- `nav.path` (Lua): The way from one point to another as corner points, or nil when either is off the mesh.
+- `spline.path` (Lua): One path the editor drew - its points, widths and the curve sampled along it.
+- `view.path` (Lua): Flies the camera along keyframes ({pos, target, time}); at least two.
+- `spline.paths` (Lua): The names of the paths the editor drew in the open scene, or only those with a tag.
+- `clock.pause` (Lua): Stops time; the sky keeps the look it has.
+- `timeline.pause` (Lua): Pauses a timeline where it is.
+- `city.pending` (Lua): How many queued town pieces are still to be placed.
+- `music.pending` (Lua): The segment the music is going to next ("" when none is waiting).
+- `order.pet` (Lua): The player pets them - they stand still and enjoy it.
+- `teams.pick` (Lua): Sets a team's colours, by palette name or index, over the lobby's.
+- `twod.pick` (Lua): The rigid bodies under a point (dragging with a mouse or a finger).
+- `combat.pickTarget` (Lua): The enemy the stick points at (soft lock), or nil; a hard lock keeps its enemy.
+- `carry.pickUp` (Lua): Picks up a loose piece; it wakes up if it was lying still.
+- `player.pickUp` (Lua): Bends down, the hand takes an item, and stands up.
+- `carry.piece` (Lua): A loose piece described as carry.held does, without picking it up.
+- `breakable.pieces` (Lua): How many pieces it is in now (1 = whole).
+- `breakable.pin` (Lua): Sticks a point to the breakable piece under it, so it rides that piece (a stuck C4).
+- `player.pin` (Lua): Holds the two-handed tool still at a place (a crowbar wedged in a joint); nil lets it go.
+- `world.pin` (Lua): Keeps a cell once it is loaded, however far away; false lets it go.
+- `breakable.pinned` (Lua): Where a pinned point is now, its facing, and whether its piece broke out or is gone.
+- `player.pinned` (Lua): Is the tool held still by player.pin, all the way in.
+- `twod.pixelsPerUnit` (Lua): How many screen pixels one world unit is drawn as (0 means the camera's height decides).
+- `carry.place` (Lua): Lets go of the held piece with its middle put straight at a spot, still.
+- `combat.place` (Lua): Where a fighter's feet are and which way it faces, every frame.
+- `decal.place` (Lua): Lays a decal at pos; returns its id, or nil and why (an unknown texture).
+- `editor.place` (Lua): Moves, turns, scales, tints or hides a model a script placed; returns its saved key.
+- `gen.place` (Lua): Puts a layout's kit pieces in the scene; each remembers what made it.
+- `window.place` (Lua): Where a window sits beside the main one, in its fractions (x from 1), for the UI.
+- `Placed` (Event): A thing was put in the world; e has thing, point and block.
+- `editor.placeHere` (Lua): Puts a model where the middle of the view looks, as Place and the pad's Y do.
+- `house.plan` (Lua): Generates a row, semi or villa with its rooms, layered pieces, joints and livable check.
+- `rulebook.plan` (Lua): Adds keys, doors, cracked walls and bombs to a map and checks it can be finished.
+- `breakable.plate` (Lua): A plate that dents where things hit it, by its material; returns its body.
+- `anim.play` (Lua): Plays a clip, transition or mixer, fading from what played; returns its state id.
+- `audio.play` (Lua): Plays a sound, in 3D at a place or flat; returns the voice, or nil and why.
+- `fx.play` (Lua): Plays a one-shot effect at pos; true, or nil and why (an unknown name).
+- `interact.play` (Lua): Plays a model's own animation (get_on, idle, open) made in the Animations screen.
+- `models.play` (Lua): Plays an animation clip on an instance (by name or number); nil stops.
+- `music.play` (Lua): Goes to a segment by the transition rules (on the next beat, bar...).
+- `timeline.play` (Lua): Plays a timeline (from a time, at a speed, wrapping); a finished one starts over.
+- `order.player` (Lua): The player, who gives the orders.
+- `cbnet.playerId` (Lua): This screen's player's id in the online game (0 offline).
+- `net.playerId` (Lua): This machine's player id (1..255; 0 on a dedicated server).
+- `online.playerId` (Lua): This screen's network id for local player 1 or 2.
+- `PlayerJoin` (Event): A player joined the server; gets their id and name.
+- `PlayerJoined` (Event): A player joined on this screen (split screen, players 2 to 4).
+- `PlayerLeave` (Event): A player left the server; gets their id and name.
+- `PlayerLeft` (Event): A player on this screen left (players.leave).
+- `coop.players` (Lua): 1, or 2 once someone joined the second seat.
+- `net.players` (Lua): The other players, {id, name} each (on a server also pos).
+- `music.playFrom` (Lua): Cuts to a segment at once, part way in (seconds from its start), with an optional fade in.
+- `music.playFromBar` (Lua): Cuts to a segment at once, at the start of a bar (0 is the first), with a fade in.
+- `audio.playing` (Lua): Whether one of this script's sounds is still playing.
+- `interact.playing` (Lua): The animation playing on a model - its name, seconds in and whether it finished.
+- `music.playing` (Lua): True while music plays.
+- `replay.playing` (Lua): True while a replay is being played.
+- `timeline.playing` (Lua): True while the timeline plays.
+- `music.playNow` (Lua): Cuts to a segment at once, with an optional fade in.
+- `loc.plural` (Lua): The form of a string for a count ("1 coin", "2 coins"); {n} is the count.
+- `interact.point` (Lua): One shape of a model where it is now, by its name or id (a grip, a slot, a drill's tip).
+- `light.point` (Lua): Places a point light; returns its id, or nil and why when every slot is full.
+- `prefab.point` (Lua): Where one part of a copy is in the world now, and which way it faces.
+- `interact.points` (Lua): A model's shapes where they are now - name, kind, pos, forward, up, half size, hand.
+- `gen.poll` (Lua): A started job's layout once it is made, nil while it runs.
+- `wfc.poll` (Lua): A started job's result once it is finished, nil while it runs.
+- `fsm.pop` (Lua): Goes back to where the machine was before the last fsm.push; false if none.
+- `profile.pop` (Lua): Closes the zone the last profile.push opened.
+- `hearing.portal` (Lua): Joins two zones with a doorway.
+- `hearing.portals` (Lua): Every portal and its state.
+- `models.portrait` (Lua): A copy's picture in its pose now, facing the camera: a PNG, or nil while it is drawn.
+- `interact.pose` (Lua): One key pose by name or id, with its body points where they are now.
+- `player.poseCheck` (Lua): Starts or reads the pose check on the two-handed hold and swing.
+- `interact.poses` (Lua): A model's named key poses, in order.
+- `camera.position` (Lua): Where the camera was last frame.
+- `character.position` (Lua): Where its feet are.
+- `coop.position` (Lua): The second player's feet, or nil before they join.
+- `crowd.position` (Lua): Where an agent is now.
+- `models.position` (Lua): Where an instance is now, and which way it faces.
+- `music.position` (Lua): Seconds into the current segment's loop.
+- `physics.position` (Lua): Where a body's centre is now.
+- `play.position` (Lua): Where a thing is (its bottom middle), or nil.
+- `player.position` (Lua): The player's feet position.
+- `twod.position` (Lua): Reads or sets a body's position.
+- `shapes.prefit` (Lua): Fits many models on worker threads and keeps the fits, so shapes.fit finds them at once.
+- `audio.preload` (Lua): Starts decoding a sound file in the background; audio.sound of it later finds it ready.
+- `decal.prepare` (Lua): Makes decal textures now (while loading), so the first decal of each costs no frame.
+- `fx.prepare` (Lua): Makes the effects now (while loading), not on the first fx call in play.
+- `combat.press` (Lua): A light or heavy press, from a side - it starts when the fighter can.
+- `controls.pressed` (Lua): Whether player 1 pressed the action this frame, not while a menu has the controls.
+- `coop.pressed` (Lua): Did the second player press an action this frame (their own controller only).
+- `input.pressed` (Lua): True on the frame the action went down.
+- `console.print` (Lua): Writes a line in the console (several values are joined with spaces).
+- `blockout.problems` (Lua): What is wrong with a level - leaks, a missing player start, empty or duplicate brushes.
+- `ProcessEnd` (Event): A game process was won or lost; e.outcome is "win" or "lose".
+- `ProcessEnter` (Event): A token of a game process reached a node; e has process and node.
+- `ui.profile` (Lua): What screen the menus are for - "phone", "desktop" or "console".
+- `probes.progress` (Lua): How far a bake is, 0..1, or nil when none is running.
+- `world.progress` (Lua): How much of what ready() waits for is in, 0 to 1 (a loading bar).
+- `button.prompt` (Lua): Shows or hides a button's "E ..." line; the button works the same.
+- `input.prompt` (Lua): RML with the button picture for an action, as the player sees it now.
+- `controls.prompts` (Lua): Replaces the script's buttons on the bar; {} or nil shows none.
+- `input.promptText` (Lua): RML for a sentence with {action} placeholders ("{jump} jump").
+- `khy.proofRun` (Lua): True in a test or filming run (developer builds); a game skips its story intro then.
+- `ui.property` (Lua): Sets one RCSS property on an element ("width", "40%").
+- `carry.pull` (Lua): Sets the velocity of a loose piece (the vacuum drawing it in).
+- `fastener.pull` (Lua): Pulls a fastener out by an amount; true when that let it go.
+- `cart.push` (Lua): Takes the cart's handles (true) or lets go (false).
+- `fsm.push` (Lua): Goes to a state and remembers where it was, for fsm.pop (a pause menu, a stagger).
+- `mist.push` (Lua): Something is here this frame and shoves the mist aside.
+- `play.push` (Lua): Pushes a thing (m/s, at most 20) - a box slides and tumbles, a person staggers.
+- `player.push` (Lua): A shove on top of the walk that fades in about a quarter second.
+- `profile.push` (Lua): Opens a named zone round part of your script, shown in a capture next to the engine's.
+- `twod.push` (Lua): Gives a rigid body an impulse (a kick, a blast); at a point it also turns it.
+- `thing.query` (Lua): Every thing that has all of these parts, oldest first.
+- `khy.quit` (Lua): Closes the game after this frame (developer builds; a tour's or test's end).
+- `play.ragdoll` (Lua): Knocks a person over, pushed this way (m/s, 20 at most). Needs people.
+- `RagdollBump` (Event): A ragdoll knocked or flung into another body passed the blow on.
+- `RainStarted` (Event): Rain began to fall; e.weather is the weather bringing it.
+- `RainStopped` (Event): The rain stopped; e.weather is the weather now.
+- `terrain.raise` (Lua): Raises the ground in a soft circle by some metres (a hill).
+- `vehicle.ramp` (Lua): Slides a vehicle's ramp (a trailer's or a truck bed's) out and down, or stows it.
+- `graph.ran` (Lua): Called by compiled node graphs: this node just ran.
+- `nav.random` (Lua): A reachable point about that far from a centre, or nil (for wandering).
+- `weather.random` (Lua): Lets the weather change by itself every so often; random(false) stops it.
+- `camera.range` (Lua): How far the camera draws, metres (10..20000, default 100); give one to set it.
+- `shading.rate` (Lua): Reads or asks for a shading-rate mode, strength and gaze point.
+- `twod.ray` (Lua): The first tile or body a ray hits - point and body id (0 a tile), or nil.
+- `voxel.ray` (Lua): Where a ray first meets the ground.
+- `physics.raycast` (Lua): The first body a ray hits, or nil.
+- `player.reach` (Lua): A hand goes out to a point and back.
+- `blockout.read` (Lua): Reads a level file into a table of brushes and entities.
+- `saves.read` (Lua): The data and info in a slot, migrated to now; or nil and why.
+- `nav.ready` (Lua): True when there is a navmesh.
+- `voxel.ready` (Lua): Whether every chunk is drawn, and how far it is.
+- `world.ready` (Lua): True when every cell a focus needs close by is in (for a loading screen).
+- `player.rebound` (Lua): A hard hit bounces the swing or strike back a share of its wind-up, then to rest.
+- `replay.record` (Lua): Turns recording on or off.
+- `video.record` (Lua): Starts recording to a video file.
+- `video.recording` (Lua): How many seconds have been recorded.
+- `editor.redo` (Lua): Redoes the last undone edit; true if there was one.
+- `accessibility.reduceMotion` (Lua): True when the player asked for less motion (no shake, no flashing).
+- `voxel.regenerate` (Lua): Makes the world again with another cell size, seed or cave amount; edits replay on top.
+- `thing.register` (Lua): Describes a new kind of part of your own; no C++ needed.
+- `order.regroup` (Lua): Units gather round the player (or a place).
+- `breakable.release` (Lua): Frees one part of a structure whole (a plank whose last nail let go); returns its bodies.
+- `camera.release` (Lua): Gives the camera back to gameplay, blending over seconds (default 0.5).
+- `fastener.release` (Lua): Lets a fastener go now (a cut strap); true when it was holding.
+- `cbnet.remotes` (Lua): The friends on other PCs, with where their bodies stand here.
+- `online.remotes` (Lua): Every other player (and the host's bots) with where this screen draws them.
+- `ai.remove` (Lua): Takes a thing's mind away (it stands still); false if it had none.
+- `breakable.remove` (Lua): Removes a breakable and all its pieces.
+- `button.remove` (Lua): Removes one of this script's buttons.
+- `cart.remove` (Lua): Takes a cart out of the world.
+- `character.remove` (Lua): Takes the character out of the world.
+- `combat.remove` (Lua): Takes a fighter out of the fight.
+- `crowd.remove` (Lua): Removes an agent (its model stays where it is and animates on its own).
+- `decal.remove` (Lua): Removes one decal; true if it was there.
+- `door.remove` (Lua): Takes a door away.
+- `dormancy.remove` (Lua): Forgets a building.
+- `fastener.remove` (Lua): Takes a fastener away without the FastenerLetGo hook.
+- `hook.Remove` (Lua): Takes the hook with this id off the event.
+- `interact.remove` (Lua): Takes a thing interact.add made away.
+- `light.remove` (Lua): Removes one of this script's lights.
+- `models.remove` (Lua): Takes one of this script's instances, or a list of them, out of the world.
+- `nav.remove` (Lua): Removes an obstacle this script added.
+- `physics.remove` (Lua): Removes one of this script's bodies, or a list of them (and their joints).
+- `play.remove` (Lua): Takes a thing out of the world.
+- `portal.remove` (Lua): Removes a portal this script placed.
+- `ragdoll.remove` (Lua): Takes the ragdoll off (the body is animated again).
+- `rules.remove` (Lua): Takes a rule away; true if there was one.
+- `saves.remove` (Lua): Deletes a slot; true, or false and why (an empty slot is fine).
+- `sign.remove` (Lua): Takes a sign away.
+- `slots.remove` (Lua): Takes a slot away in the running game.
+- `store.remove` (Lua): Deletes the value under key; true, or false and why.
+- `subtitles.remove` (Lua): Takes one caption away, by the id say gave.
+- `terrain.remove` (Lua): Takes the terrain away.
+- `thing.remove` (Lua): Takes a part off a thing.
+- `timer.Remove` (Lua): Stops the named timer.
+- `twod.remove` (Lua): Removes a sprite, map, light, body, joint or occluder.
+- `vehicle.remove` (Lua): Takes a vehicle out of the world.
+- `voxel.remove` (Lua): Takes a world away.
+- `water.remove` (Lua): Removes a lake or river.
+- `zone.remove` (Lua): Removes a zone this script made.
+- `physics.removeJoint` (Lua): Takes a joint away; the bodies move freely again.
+- `editor.removePanel` (Lua): Takes a panel made with editor.panel out of the editor.
+- `audio.removeReverbZone` (Lua): Removes a reverb zone this script made.
+- `surf.removeRider` (Lua): Takes a surfer out of the water.
+- `editor.rename` (Lua): Renames a model in the scene tree (as F2 does); one undo step.
+- `editor.renameGroup` (Lua): Renames a group and everything in it; one undo step.
+- `vehicle.repair` (Lua): Mends a damaged vehicle, wholly or in part.
+- `cbnet.replicate` (Lua): The breakables that break along the host's cuts, the same order on every PC.
+- `online.replicateCrates` (Lua): Makes the level's breakable boxes break along the host's cuts.
+- `cblobby.rerolls` (Lua): How many times "Roll again" was pressed on the lobby card.
+- `models.rescan` (Lua): Reads the asset list again, after files were copied into the game's assets/.
+- `bt.reset` (Lua): Starts a tree over; running nodes get their abort callback.
+- `combat.reset` (Lua): Full health, stamina and poise again.
+- `vehicle.reset` (Lua): Puts a vehicle back upright and still.
+- `dormancy.rest` (Lua): Whether all the building's pieces are at rest; it does not go to sleep while they are not.
+- `cb.restart` (Lua): Starts a new match: every script reloads at the start of the next frame.
+- `khy.restart` (Lua): A new round: every script loads again at the start of the next frame.
+- `khy.restarts` (Lua): How many khy.restart so far (0 in the first round).
+- `process.restore` (Lua): Puts a saved state back; false and why when it doesn't fit the diagram.
+- `Restore` (Event): A saved world object was rebuilt on load; gets its new id, kind and key.
+- `clock.resume` (Lua): Time passes again after clock.pause.
+- `timeline.resume` (Lua): Plays a paused timeline on from where it is.
+- `models.retarget` (Lua): Gives a model the clips of another rig or a motion capture, by bone name.
+- `audio.reverb` (Lua): The reverb the listener hears now (rt60, wet, zone).
+- `audio.reverbZone` (Lua): Makes a place echo like a room, hall or cave; returns its id.
+- `cbnet.ride` (Lua): Seats a friend's body in the vehicle they drive, or gets it out.
+- `player.ride` (Lua): Sits the player on a vehicle or in a model with a vehicle rig, or gets off.
+- `player.rideBody` (Lua): The seated copy of the player's body, or nil when not riding.
+- `player.rideInputs` (Lua): The axes a ridden rig reads, over the player's own controls (a script driving it).
+- `surf.rider` (Lua): Puts a surfer lying on their board on the water; returns its id.
+- `vehicle.riderFit` (Lua): Tells whether a seated body goes through the vehicle's shell.
+- `surf.riderState` (Lua): Where a surfer is and what they are doing, and what happened since the last call.
+- `player.riding` (Lua): The vehicle or rigged model the player sits in, or nil.
+- `interact.rig` (Lua): One step of a vehicle rig from input axes; sticks follow, joints turn, parts move.
+- `twod.rigid` (Lua): A Box2D body that tumbles, rolls and bounces (crates, balls, lifts); returns its id.
+- `ui.ring` (Lua): Fills a  element (a smooth ring round a centre) to a value from 0 to 1.
+- `terrain.river` (Lua): Cuts a river from a source down to the edge or a lake; returns its water line.
+- `water.river` (Lua): Adds a river along a path (terrain.river's); returns its id.
+- `ui.rml` (Lua): Replaces what is inside an element with RML markup.
+- `cblobby.roamAllowed` (Lua): Lets players walk about in the lobby room (Y on a pad, Tab on the keyboard).
+- `cblobby.roaming` (Lua): Whether a player walks about now.
+- `net.role` (Lua): How this machine plays - "offline", "host", "client" or "server".
+- `prefab.role` (Lua): What a prefab is to the game - prop, weapon, tool, interactable or pickup.
+- `cblobby.room` (Lua): The name of the lobby room picked.
+- `anim.rootMotion` (Lua): How far the clips moved the character during the last frame, in the world.
+- `physics.rotation` (Lua): How a body is turned now, in degrees and as a quaternion.
+- `loc.rtl` (Lua): True when the language in use is written right to left (Arabic, Hebrew).
+- `input.rumble` (Lua): Rumbles the pad's two body motors for a moment.
+- `input.rumbleTriggers` (Lua): Rumbles the motors in the triggers, on pads that have them.
+- `console.run` (Lua): Types a line into the console as if a person had, and gives back what it said.
+- `editor.run` (Lua): Runs a command of the command palette by its id, as its menu entry or shortcut does.
+- `gen.run` (Lua): Makes a world here and now and returns its layout.
+- `hook.Run` (Lua): Runs every function hooked to event; the first that returns a value stops the rest.
+- `clock.running` (Lua): True while time is passing.
+- `process.running` (Lua): True while a diagram runs (started, not yet won or lost).
+- `cbplayers.sameTeam` (Lua): True when player i plays on player 1's team.
+- `spline.sample` (Lua): A smooth curve through the points, as Vecs about spacing apart.
+- `breakable.save` (Lua): Bakes breakables as they lie now into a file, for breakable.load to put back.
+- `codeedit.save` (Lua): Saves the open script to its file; the game reloads it as for any edit on disk.
+- `data.save` (Lua): Writes a table (or the one data.load gave) to data/.json.
+- `editor.save` (Lua): Saves the edits; returns ok and what happened.
+- `fsm.save` (Lua): The machine's state and blackboard as JSON text, for a save game.
+- `kidsmenu.save` (Lua): Writes the game the kid made into the game's folder; true, or nil and why.
+- `probes.save` (Lua): Saves the probes as probes/.kkprobes in the game's folder; the path, or nil and why.
+- `process.save` (Lua): The diagram's state as text, to keep in a save slot.
+- `replay.save` (Lua): Saves this session so far as replays/.khyreplay; returns the path, or nil and why.
+- `store.save` (Lua): Saves a value under key (nil removes it); true, or false and why.
+- `terrain.save` (Lua): Writes heights, paint, holes and layers to terrain/.kkterrain; returns the path.
+- `breakable.save_joint_types` (Lua): Writes the library to a joints.json.
+- `graph.saw` (Lua): Called by compiled node graphs: what went along a wire; gives it back unchanged.
+- `face.say` (Lua): Moves the mouth through the vowels of a text for some seconds (lip sync without audio).
+- `play.say` (Lua): Shows words on the screen for a few seconds.
+- `server.say` (Lua): Sends a message every player sees from the server.
+- `subtitles.say` (Lua): Shows a caption; returns its id. Text is translated ("@key" or English).
+- `impact.scale` (Lua): Turns all shake, hit-stop, lines, flash or particles up or down (0..2); returns them.
+- `ui.scale` (Lua): Makes a whole page bigger or smaller, px and dp sizes alike.
+- `Scared` (Event): A creature got scared and runs away; e has who and of.
+- `terrain.scatter` (Lua): Puts copies of a model over the terrain by rule (a forest); returns the group and count.
+- `terrain.scattered` (Lua): How many scattered things there are in all.
+- `console.scenario` (Lua): Adds a test situation that "scenario run" sets up and measures (frame, physics, GPU ms).
+- `SceneChanged` (Event): Another of the editor's scenes is open now (scene.switch); its name, spawn and turn.
+- `play.score` (Lua): The score now.
+- `server.score` (Lua): Puts a score on a leaderboard for a player; true when it made the board.
+- `accessibility.screenReader` (Lua): True when a screen reader is on.
+- `water.sea` (Lua): The open sea at a level, out to the horizon round the camera; returns its id.
+- `cblobby.seats` (Lua): Each joined player's lobby colours and body, in seat order.
+- `timeline.seek` (Lua): Jumps to a time; every value is re-sent (events only when asked, and forwards).
+- `timeline.seekToMarker` (Lua): Jumps to a named marker; false if there is none.
+- `models.seeThrough` (Lua): false keeps an instance solid under the camera fade (what a player holds).
+- `player.seeThrough` (Lua): Turns the camera see-through on or off (walls between camera and you are hidden).
+- `physics.seeThroughLayers` (Lua): The layers the camera's see-through may cut open, as ticked on the editor's Camera page.
+- `editor.select` (Lua): Picks a model as a click does; the inspector and the gizmo follow.
+- `loc.select` (Lua): The form of a string named by a choice ("male", "female"...), else "other".
+- `editor.selected` (Lua): The picked model, or nil.
+- `order.selected` (Lua): Everyone the player has selected now.
+- `fsm.send` (Lua): Tells a machine something happened ("open", "hit"); true when it knows the event.
+- `net.send` (Lua): Sends a named message - client to host, host or server to every player (or one).
+- `wire.send` (Lua): Sends an input to a thing right now, with no wire.
+- `twod.sensed` (Lua): Things entering and leaving sensors this tick ({sensor, visitor, begin}).
+- `anim.set` (Lua): Sets a parameter mixers follow; with a rate, eases toward it.
+- `bt.set` (Lua): Stores a value on a tree's blackboard (nil removes it).
+- `cblobby.set` (Lua): Picks a lobby row's choice (from 0), as its arrows do.
+- `clock.set` (Lua): Jumps to an hour (18.5 is half past six); stays frozen unless started.
+- `fsm.set` (Lua): Stores a value on the machine's blackboard (nil removes it).
+- `hearing.set` (Lua): A door opened, closed or broken - by number or the portal nearest a position.
+- `interact.set` (Lua): Changes a thing interact.add made - its place, words, actions or on/off.
+- `light.set` (Lua): Changes a light's colour, intensity, range, shadows or on/off.
+- `loc.set` (Lua): Switches the language; false when there is no such language.
+- `mist.set` (Lua): Turns the mist on, or changes its numbers.
+- `mood.set` (Lua): Switches to a mood; true, or false and the reason.
+- `rules.set` (Lua): Says how a fact is now (true and "yes" are 1, false and "no" 0; no value is 1).
+- `settings.set` (Lua): Changes a setting at once and keeps it.
+- `sign.set` (Lua): Changes some of a sign's fields.
+- `thing.set` (Lua): Changes a field of a part (a number is clamped to the field's range).
+- `twod.set` (Lua): Changes a sprite - pos, frame, flip, color, z, visible, rotation, size.
+- `water.set` (Lua): Changes a lake's level or waves (wind, direction, choppiness), or a river's flow.
+- `weather.set` (Lua): Blends to a weather over some seconds (30); returns true, or false and why.
+- `zone.set` (Lua): Changes a zone's place, size or shape; fields you leave out stay.
+- `cbnet.setBody` (Lua): Draws a friend's body as they picked it on their PC.
+- `player.setBody` (Lua): Draws the player as the male or the female mannequin; the pose and clips stay.
+- `player.setBodyVisible` (Lua): Draws the player's own body or hides it, shadow and all.
+- `physics.setColor` (Lua): Changes the colour of a body this script made; the other players see it too.
+- `physics.setCrumbsTouchCrumbs` (Lua): Whether rubble piles on rubble or passes through it.
+- `net.setGroup` (Lua): Puts a player in a group (a room, a court); host or server only.
+- `cbnet.setHeld` (Lua): Tells the others what this screen's player holds.
+- `online.setHeld` (Lua): Tells the others what this screen's player holds, and its flags.
+- `ai.setInput` (Lua): A number its own decisions can use ("health", "loyalty"...); false if it has no mind.
+- `ragdoll.setJoint` (Lua): Tunes one joint - rest, tone, stiffness at once, limits from the next fall.
+- `physics.setLayer` (Lua): Changes a body's collision layers while the game runs (a door only players pass).
+- `breakable.setLayers` (Lua): Puts a breakable on collision layers for the camera's see-through (walls it may hide).
+- `ai.setMood` (Lua): Sets boldness, curiosity, aggression or sociability, 0 to 1.
+- `ai.setNeed` (Lua): Sets hunger, thirst or tiredness (0 fine, 1 desperate); false if it has no such need.
+- `cblobby.setNetTeams` (Lua): Online, a joiner paints every team with the host's colours.
+- `physics.setOverlapAllowed` (Lua): How deep two bodies may sit in each other before they are pushed apart.
+- `models.setParent` (Lua): Hangs one placed model under another; nil takes it off.
+- `physics.setPosition` (Lua): Puts a body at a place at once, standing still (a teleport).
+- `physics.setRadius` (Lua): Makes a ball this script made this big; false for anything but a ball.
+- `physics.setRotation` (Lua): Turns one of this script's bodies; it stays where it is.
+- `play.setScore` (Lua): Makes the score this number (0 starts again).
+- `physics.setSize` (Lua): Makes a box this script made this big; false for anything but a box.
+- `net.setState` (Lua): This machine's player as the others see it - where, how fast, which way, what doing.
+- `physics.setStepsPerFrame` (Lua): How many times physics moves things each 1/60 s.
+- `ai.setTeam` (Lua): Puts it on a team - same team friends, different teams enemies, 0 no team.
+- `Settings` (Event): The player changed a setting in the Settings menu; gets its key.
+- `terrain.settle` (Lua): Makes the ground's collision now, after edits, so things placed next stand on it.
+- `cb.setup` (Lua): Keeps the match setup (map seed, teams) across cb.restart, or reads it back.
+- `sight.setup` (Lua): The tunables; sight.setup{on = true} turns the reveal on.
+- `physics.setVelocity` (Lua): Sets one of this script's bodies moving at this speed.
+- `online.setWorld` (Lua): Host: the options this dungeon was built with.
+- `rays.shadows` (Lua): The shadow-ray mode; give "off", "khy", "classic" or a software one to switch.
+- `camera.shake` (Lua): Shakes the camera; strength 0..1 (1 = a big explosion next to you).
+- `view.shake` (Lua): Shakes the camera.
+- `editor.shape` (Lua): Picks one interaction shape of the selected model, as clicking it in the inspector does.
+- `twod.shape` (Lua): Adds another shape to a rigid body (an L-shaped piece, a cart with a cabin).
+- `models.share` (Lua): Draws an instance from a shared pose (a crowd's cheap looping clips).
+- `teams.share` (Lua): Online, a joiner: paints with the host's colours; nil goes back to this machine's own.
+- `cbnet.shot` (Lua): Saves the next frame as a PNG in KHY_NETCHECK_SHOTS' folder (the 2-PC run's pictures).
+- `combat.shot` (Lua): A bow's arrow speed if it let go in the last combat.step.
+- `callout.show` (Lua): Shows the callout for a thing in reach; call it every frame.
+- `codeedit.show` (Lua): Opens or closes the editor over the game; returns whether it is open.
+- `probes.show` (Lua): Whether surfaces use the probes (false = as if there were none, to compare).
+- `settings.show` (Lua): Puts rows settings.hide took off back on the Settings page.
+- `ui.show` (Lua): Shows or hides one of this script's documents.
+- `vkeyboard.show` (Lua): Shows or hides the keyboard along the bottom of the screen; returns whether it is shown.
+- `voxel.show` (Lua): Shows or hides a world (it keeps colliding).
+- `vpad.show` (Lua): Shows or hides the on-screen controller; returns whether it is forced on.
+- `net.showGroups` (Lua): Lets a player also see other groups (a spectator watching court 3); host or server only.
+- `physics.showHidden` (Lua): Draws the invisible bodies faintly, on this machine (for building levels).
+- `codeedit.shown` (Lua): Whether the editor is open.
+- `vkeyboard.shown` (Lua): Whether the keyboard is on screen.
+- `vpad.shown` (Lua): Whether the on-screen controller is forced on.
+- `Shutdown` (Event): Runs once as the game or server stops; tidy up here.
+- `process.signal` (Lua): Tells a diagram something happened: collect, defeat, destroy or message.
+- `timer.Simple` (Lua): Runs fn once, delay seconds from now.
+- `order.sit` (Lua): Units sit down.
+- `window.size` (Lua): A window's size in pixels (none or 0 = the main one); 0, 0 when it is not open.
+- `player.skin` (Lua): Uses a character model instead of the mannequin; nil goes back.
+- `combat.skinJudge` (Lua): The host's answer to a friend's claimed hit, on the pose their screen showed.
+- `combat.skinPoint` (Lua): Where a spot on a body's skin is now, for a mark that stays on it.
+- `combat.skinRecord` (Lua): Keeps a body's pose for a net tick, so a friend's hit can be judged on it.
+- `combat.skinTouch` (Lua): Where a fighter's active swing meets a body's skin now, or nil.
+- `breakable.sleep` (Lua): Puts every piece of a breakable to sleep where it lies now (a wreck kept as it settled).
+- `player.slide` (Lua): "slide" while sliding, "slidejump" in the air after jumping out of a slide, else nil.
+- `terrain.slope` (Lua): How steep the ground is at x, z, in degrees (0 flat, 90 a wall).
+- `breakable.slowestHit` (Lua): Settling rubble no longer wears a structure down.
+- `terrain.smooth` (Lua): Softens the ground in a circle.
+- `voxel.smooth` (Lua): Rounds off the ground within a radius.
+- `editor.snap` (Lua): Sets or reads the grid step and the turn step; 0 metres turns snapping off.
+- `audio.snapshot` (Lua): Sets several categories' volumes at once (a pause menu, underwater).
+- `SnowStarted` (Event): Snow began to fall; e.weather is the weather bringing it.
+- `SnowStopped` (Event): The snow stopped; e.weather is the weather now.
+- `net.solid` (Lua): Whether a player has a body in the server's physics (spectators walk through the ball).
+- `wfc.solve` (Lua): Fills a grid now and returns the result (small grids; big ones go to wfc.start).
+- `audio.sound` (Lua): Loads a sound file once; returns its id, or nil and why.
+- `play.sound` (Lua): Plays a sound (bonk, wood, stone, metal, ...), at a place if given.
+- `voxel.sound` (Lua): The sound event a material gave in voxel.create.
+- `cart.spawn` (Lua): Makes a cart standing at pos, turned yaw degrees; returns its id.
+- `character.spawn` (Lua): Makes a character standing at pos; returns its id.
+- `models.spawn` (Lua): Places a copy of a loaded model in the world; returns the instance.
+- `play.spawn` (Lua): Brings out a new thing of a block at a place; returns its id.
+- `prefab.spawn` (Lua): Places a copy of a prefab - the model and all its parts; returns the model.
+- `vehicle.spawn` (Lua): Makes a drivable vehicle from a model.
+- `vehicle.spawnKind` (Lua): Makes a vehicle of a kind in the game's data/vehicles.json (its model and options).
+- `scene.spawnPoint` (Lua): Where a loaded scene says the player starts - position and yaw.
+- `fsm.spec` (Lua): A machine's shape as JSON text (what the editor saves), from its name or a machine.
+- `ai.species` (Lua): Every species id ({"sheep", "cow", ...}).
+- `anim.speed` (Lua): Sets a state's speed; 0 pauses, negative plays it backwards.
+- `impact.speed` (Lua): A player's speed now - 1, or a split-screen hit-stop's speed.
+- `models.speed` (Lua): The clip models.play plays goes on at this speed, from where it is.
+- `timeline.speed` (Lua): Reads or sets a timeline's speed; negative plays backwards.
+- `twod.speed` (Lua): Reads or sets a rigid body's velocity (units per second).
+- `player.speedScale` (Lua): How fast the player moves, as a factor of normal.
+- `physics.sphere` (Lua): Makes a ball that falls, rolls and bounces; returns its id.
+- `twod.spin` (Lua): Reads or sets a rigid body's turning speed (radians a second, counter-clockwise).
+- `players.split` (Lua): Off shows one view, player 1's (a lobby, a cut scene); on splits again.
+- `ui.splitLine` (Lua): The width of the line between split-screen views.
+- `light.spot` (Lua): Places a spot light (a cone); returns its id, or nil and why when every slot is full.
+- `Spotted` (Event): A creature noticed someone; e has who and what.
+- `twod.sprite` (Lua): Draws a cell of an atlas at a place (and follows a body); returns its id.
+- `play.stagger` (Lua): Shoves a person, who tries to keep their feet. Needs people.
+- `player.stand` (Lua): Walks the player to a spot in a few slow steps, then turns him on the spot to face a way.
+- `breakable.standing` (Lua): How much of a structure still stands, in m^3, and how much it was made with.
+- `player.standing` (Lua): How far player.stand got.
+- `play.standUp` (Lua): Stands a fallen person up again. Needs people.
+- `sky.starColors` (Lua): Spread of star colours and brightness, 0..2 (0 = all alike).
+- `cblobby.start` (Lua): Presses Start in the open lobby on the next frame (tests).
+- `clock.start` (Lua): Starts time passing, from an hour, with the day's length and sun path.
+- `fx.start` (Lua): Starts a running effect at pos; returns its id, or nil and why.
+- `gen.start` (Lua): Makes a world on a worker thread; done(layout) runs on a later frame.
+- `process.start` (Lua): Puts the first token on the diagram's Start; false when it has none or runs already.
+- `weather.start` (Lua): Starts the weather system as it is (clear) without changing it.
+- `wfc.start` (Lua): Fills a grid on a worker thread; done(result) runs on a later frame.
+- `combat.started` (Lua): The move that began in the last combat.step, to play its clip.
+- `StartsDoing` (Event): A creature chose something new to do; e has who and action.
+- `anim.state` (Lua): A state's time, weight, speed and whether it has finished; nil if there is none.
+- `cart.state` (Lua): Where the cart is and how it lies.
+- `cbnet.state` (Lua): How this PC plays and whether it is online.
+- `charge.state` (Lua): The charge's state without a step; nil for a key never updated.
+- `dormancy.state` (Lua): "awake" or "dormant".
+- `fsm.state` (Lua): Where the machine is, "Combat.Attack" ("Legs.Run | Arms.Aim" with parallel states).
+- `online.state` (Lua): Offline, host or client, and whether a connection is up.
+- `twod.state` (Lua): What a body touched last step - {ground, slope, normal, ceiling, wall}.
+- `vehicle.state` (Lua): Where a vehicle is and how fast it goes.
+- `weather.state` (Lua): Every number the weather has now (rainFall, wetness, windVector, flash...).
+- `world.state` (Lua): A cell's state, "unloaded", "loading", "loaded" or "failed" (nil for no such cell).
+- `StateChanged` (Event): A state machine changed state; e has machine, state, from and thing.
+- `net.states` (Lua): The other players' states (net.setState on their machines), slid between ticks for now.
+- `city.stats` (Lua): What the dressed town is made of.
+- `models.stats` (Lua): Last frame's draw calls, instanced and shared-pose instances.
+- `sight.stats` (Lua): What sight costs - things watched, rays and ms over the last second.
+- `bt.status` (Lua): What the tree answered on its last tick ("success", "failure", "running").
+- `order.stay` (Lua): Units hold where they are (or go to a place and stay), and defend it.
+- `breakable.steadyLoads` (Lua): Heavy bodies resting or leaning on a structure push on it while they touch (kg, 0 off).
+- `crowd.steer` (Lua): Moves an agent at a velocity instead of to a point (a player-steered agent).
+- `player.steer` (Lua): Walks the player that way while the stick is idle; nil stops.
+- `combat.step` (Lua): Moves every fight on by dt and returns what landed.
+- `door.step` (Lua): One frame of the player at a door - returns the door and what happened.
+- `cbnet.stepAside` (Lua): This screen's player was just put somewhere; steps aside if someone stands there.
+- `online.stepAside` (Lua): Steps a just-placed player clear of anyone standing there.
+- `player.still` (Lua): With on, he stands still (no walk, jump or vault) while a menu has the sticks.
+- `music.stinger` (Lua): Plays a stinger (a short hit) on its beat or bar; true, or false and why.
+- `StoodUp` (Event): A person stood up again; e has thing and block.
+- `anim.stop` (Lua): Stops everything (rest pose), or fades one layer out.
+- `audio.stop` (Lua): Stops one of this script's sounds, at once or with a fade.
+- `clock.stop` (Lua): The clock lets go of the lighting, which stays as it was.
+- `crowd.stop` (Lua): Stops an agent where it is.
+- `fx.stop` (Lua): Stops a running effect; what is already in the air finishes.
+- `interact.stop` (Lua): Puts a model that interact.play moved back to its own shape.
+- `music.stop` (Lua): Fades the music out (1 second by default).
+- `profile.stop` (Lua): Ends a capture now and saves it; returns the path, or nil and why.
+- `timeline.stop` (Lua): Stops a timeline; spans and clips that were on end.
+- `video.stop` (Lua): Ends the recording and writes the file.
+- `weather.stop` (Lua): Stops every weather effect and gives the lighting back.
+- `world.stop` (Lua): Unloads every cell (through your unload) and forgets the world.
+- `input.stopHaptics` (Lua): Stops every rumble for a player.
+- `player.stopRise` (Lua): Takes the player's upward speed away and keeps the walking speed.
+- `player.stow` (Lua): Puts the held tool on the back (true) or back into the hands (false).
+- `player.stowed` (Lua): Is the held tool on the back.
+- `vehicle.strap` (Lua): Straps a vehicle onto another where it stands now, or takes the straps off.
+- `terrain.stream` (Lua): Ground out of tiles that load round the camera (no edges); true, or false and why.
+- `world.stream` (Lua): Describes the world's cells and how they load; returns true, or false and why.
+- `terrain.streamInfo` (Lua): How the streamed terrain is doing (loaded, loading, progress, ready, tiles); nil if none.
+- `terrain.streamStop` (Lua): Stops streaming and unloads every tile.
+- `breakable.stress` (Lua): How close a structure's worst joint is to giving under weight (1 = gives).
+- `player.strideFeel` (Lua): The run's least play rate, and the walk, jog and sprint clips' measured strides.
+- `models.strideSpeed` (Lua): How fast a walk or run clip's own stride carries the body (m/s), or nil.
+- `cbnet.strike` (Lua): Plays a swing on a friend's body's arms.
+- `online.strike` (Lua): Plays an arm clip on a friend's body, for a swing seen by the others.
+- `player.strike` (Lua): Plays a swing clip on the arms; true when one played.
+- `anim.strikeAt` (Lua): A swing's strike in a clip, when the weapon hand is out in front.
+- `breakable.structure` (Lua): Boxes that carry their own weight; knock out a column and what it held comes down.
+- `nav.stuck` (Lua): True on the frame a walker trying to move got under 1 m in the last second (it is stuck).
+- `breakable.sturdiness` (Lua): Makes a structure weaker or stronger under weight (a fire, a game's knob).
+- `input.style` (Lua): Which device the player uses now ("keyboard", "xbox", "touch"...).
+- `materials.styles` (Lua): The picture style rules set so far, by pattern.
+- `materials.stylize` (Lua): Makes matching colour pictures flatter and more cartoony when they load.
+- `clock.sun` (Lua): The direction towards the sun and how high it stands, in degrees.
+- `player.superpower` (Lua): No human speed limits on the body for some seconds (a dash, a blink).
+- `breakable.supportedSleep` (Lua): Rubble sleeps only with something under it; a piece left in the air falls.
+- `weather.surfaces` (Lua): How wet and snowy surfaces look, 0 none to 1; returns it without an argument.
+- `combat.swap` (Lua): Takes up another weapon mid-combo; the next press starts its combo.
+- `play.swing` (Lua): The bat swings through someone (a Hit). Needs people.
+- `player.swing` (Lua): Starts the two-handed tool swing (sledgehammer), optionally aimed at a point.
+- `player.swingClearance` (Lua): How deep the two-handed tool went into the body in a swing, and the palms off the handle.
+- `player.swinging` (Lua): Seconds into the swing, "walking" on the way to its stance, nil when none.
+- `scene.switch` (Lua): Goes to another of the editor's scenes before the next frame; true, or nil and why.
+- `net.table` (Lua): A synced table everyone can watch (sv scripts only); rows with :set, :get, :remove.
+- `tune.table` (Lua): Every number and true/false in a table becomes a game setting, grouped by sub-table.
+- `settings.tabs` (Lua): The Settings menu's tab names.
+- `editor.tag` (Lua): Gives a model a tag or takes it off, for every copy of its asset or only this copy.
+- `gen.tagged` (Lua): The placed pieces that carry a tag (their own, else their asset's).
+- `interact.tags` (Lua): A model's tags (an empty list when it has none).
+- `carry.take` (Lua): Removes a loose piece from the world and gives its mass and material.
+- `vkeyboard.tap` (Lua): Presses a key for one frame, as a tap would, with the text it types (none by default).
+- `camera.target` (Lua): The point the camera looked at last frame.
+- `combat.target` (Lua): The enemy chosen now (or nil) and whether it is hard locked.
+- `order.target` (Lua): Who or what a unit's order is about, or nil.
+- `ai.teach` (Lua): "In a moment like this, do that" - one example for its kind; false if unknown.
+- `cblobby.teams` (Lua): Each team's main and second colour, never two teams the same.
+- `character.teleport` (Lua): Puts its feet at pos.
+- `coop.teleport` (Lua): Puts the second player somewhere.
+- `player.teleport` (Lua): Puts the player somewhere, optionally turned.
+- `music.tempo` (Lua): The tempo and beats per bar now (0, 0 with no music).
+- `sign.text` (Lua): Changes what a sign says.
+- `tune.text` (Lua): A text game setting (a file, a slot, a clip's name), a box or pick list in the editor.
+- `ui.text` (Lua): Sets an element's text exactly as given (no markup, safe for player names).
+- `door.texts` (Lua): The bubbles' words (locked, rusty, barred, unlock), to translate.
+- `editor.texture` (Lua): Paints the selected model with another texture, for this copy or every copy; kept by Save.
+- `models.texture` (Lua): Draws an instance with another texture (a recoloured atlas); nil puts its own back.
+- `decal.textures` (Lua): The names of the built-in decal textures.
+- `prefab.thing` (Lua): The name of a copy for wire.; its parts are ..
+- `Thing` (Type): The id of a placed thing (a play block, a person, a prop); 0 or nil is nobody.
+- `wire.thing` (Lua): Makes something you can wire up, with its outputs and what it does for each input.
+- `wire.things` (Lua): The names of every thing that can be wired.
+- `combat.think` (Lua): Runs a fighter's mind one step and does what it decides (swing, guard, dodge).
+- `Think` (Event): Runs every frame with the frame's time step, in seconds.
+- `carry.throw` (Lua): Lets go of the held piece, thrown along the player's facing and a little up.
+- `Thunder` (Event): A lightning strike's thunder arrives now; e.distance says how far.
+- `bt.tick` (Lua): Runs a tree for one frame; returns "success", "failure" or "running".
+- `Tick` (Event): Runs at the fixed simulation rate, for rules that must be the same everywhere.
+- `twod.tile` (Lua): Reads a tile of a map, or sets it (a block broken, a coin taken); 0 is empty.
+- `twod.tileAnim` (Lua): Makes every copy of a tile show frames in turn (water, torches); no table stops it.
+- `twod.tiled` (Lua): Loads a Tiled map (.tmx or .tmj) with its layers, collisions and objects.
+- `twod.tilemap` (Lua): A tile level from rows of text and a legend; solid tiles collide. Returns its id.
+- `anim.time` (Lua): Jumps a state to a normalized time (0 start, 1 end).
+- `clock.time` (Lua): The time now as text, "07:30".
+- `fsm.time` (Lua): Seconds the machine has been in a state (default the deepest active one).
+- `khy.time` (Lua): Seconds since the game started; timers run on this clock.
+- `net.time` (Lua): Seconds on the session's shared clock - the same for every player at the same moment.
+- `surf.time` (Lua): The shared clock the waves follow (net.time).
+- `timeline.time` (Lua): Where the timeline is, in seconds.
+- `weather.time` (Lua): Sets the hour the weather lights for by hand; time(nil) follows the clock again.
+- `TimelineActive` (Event): A timeline turned something on or off; e has timeline, target and on.
+- `TimelineClip` (Event): A timeline started an animation clip on a target.
+- `TimelineDone` (Event): A timeline that doesn't wrap reached its end.
+- `TimelineEvent` (Event): A timeline's event track fired; e has timeline, name, data and time.
+- `TimelineLoop` (Event): A wrapping timeline went round again; e.count is how many times.
+- `TimelineMarker` (Event): A timeline passed a marker; e has timeline, name and time.
+- `khy.timeScale` (Lua): Game speed against the clock (1 normal, 0.25 slow motion); give a number to set it.
+- `models.tint` (Lua): Multiplies an instance's colours (Vec(1, 1, 1) is as made).
+- `cart.tip` (Lua): How far the pushed cart is tipped, 0 (grips at the waist) to 1 (grips at tipUp).
+- `vehicle.tip` (Lua): Tips a tipper's tray up, or lowers it.
+- `codeedit.toggle` (Lua): Opens the editor when it is closed and closes it when it is open.
+- `vkeyboard.toggle` (Lua): Shows the keyboard when it is hidden and hides it when it is shown.
+- `combat.tokens` (Lua): How many fighters of a team may strike at once (default 2).
+- `process.tokens` (Lua): The ids of the nodes the tokens wait on.
+- `shading.toon` (Lua): Cel shading - direct light in a few flat bands - for terrain, boxes and models.
+- `server.top` (Lua): A leaderboard's best scores, best first ({name, score} each, 10 by default).
+- `ui.topEdge` (Lua): Lets the UI reach the screen's top edge (dp under it); nil goes back to the safe area.
+- `twod.torque` (Lua): Turns a rigid body with a torque for the next tick.
+- `camera.toScreen` (Lua): Where a world point shows on screen (0..1 across and down), nil when behind the camera.
+- `dormancy.touch` (Lua): A blow or a blast on a building: it wakes at the next frame, whoever is near.
+- `dormancy.touchAt` (Lua): Touches every building within reach of a point (a blast); returns how many.
+- `Touched` (Event): Something bumped into a thing or landed on it; e has thing, other, with, point, block.
+- `input.touchStick` (Lua): Where an on-screen stick is, in the UI's dp, to line a HUD up with it.
+- `loc.tr` (Lua): A string in the player's language, with {name} filled from args.
+- `zone.track` (Lua): Lets zones watch a thing of yours: a function that says where it is, asked every frame.
+- `anim.transitions` (Lua): Loads named transitions (clip, fade, events) from a file or JSON; true, or nil and why.
+- `player.traversal` (Lua): Turns vaults, climbs and ledge grabs on or off; jumping stays.
+- `felling.tree` (Lua): Makes a placed model a tree that can be felled; its id, or nil when it is no placed model.
+- `terrain.tree` (Lua): Grows a tree by space colonisation and returns its model.
+- `TreeFall` (Event): A tree being felled (felling.chop) started to fall.
+- `terrain.treeKit` (Lua): One of the kit's 56 low-poly trees (8 species x 7 seeds) as a model.
+- `TreeLand` (Event): A felled tree's top hit the ground; its branches that stopped hardest snapped off.
+- `carry.tune` (Lua): Sets how a carried piece is held (fields left out stay) and returns the current values.
+- `cart.tune` (Lua): How pushed carts are held (handleUp, handleAhead, tipUp, tipReach in m; turn in deg/s).
+- `player.tune` (Lua): Sets the player's walk, posture, rubble and first-person tunables by name, no rebuild.
+- `player.tuning` (Lua): Every player tunable now, as the JSON text player_tuning.json takes.
+- `carry.turn` (Lua): Turns the carried piece end first or back across the body; returns which way it is now.
+- `sky.twinkle` (Lua): How much the stars twinkle, 0..2 (more near the horizon).
+- `twod.twist` (Lua): Gives a rigid body an angular impulse (a sudden spin).
+- `vkeyboard.type` (Lua): Types text, one tap per character.
+- `weather.types` (Lua): The names of every weather type, built-in and the game's own.
+- `timeline.unbind` (Lua): Removes the function bound to a target (or one of its properties).
+- `editor.undo` (Lua): Undoes the last edit; true if there was one.
+- `world.unfocus` (Lua): Removes a focus; true if there was one with that id.
+- `vehicle.unhitch` (Lua): Takes a trailer off its hitch.
+- `breakable.unjoint` (Lua): Lets a joint go with its undo motion (pull a nail, twist a screw, pry a bracket).
+- `ai.unlearn` (Lua): Back to its kind's instincts (the examples are kept).
+- `physics.unload` (Lua): Lets a body's load go loose again.
+- `scene.unload` (Lua): Takes a loaded scene's models and bodies out of the world.
+- `vehicle.unload` (Lua): Lets a vehicle's load go loose again.
+- `breakable.unpin` (Lua): Forgets a pin (the thing stuck there went off or was picked up).
+- `terrain.unscatter` (Lua): Takes a scatter or grass group away again.
+- `zone.untrack` (Lua): Stops watching a thing you tracked.
+- `charge.update` (Lua): One frame of a charge; returns its state (released is true on the frame it is let go).
+- `fsm.update` (Lua): Steps a machine made with auto = false (update functions, timed and checked transitions).
+- `vehicle.upright` (Lua): Stands a fallen bike back on its wheels where it lies.
+- `camera.use` (Lua): The game looks from a placed model (a scene camera) until camera.use(nil).
+- `rooms.useSpot` (Lua): Gives the strip a piece is used from (a bed's long sides, a sink's front) as a target.
+- `camera.using` (Lua): The model the game looks from (a scene camera), or nil.
+- `Uuid` (Type): An id that never changes: 36 characters, as in 3f2b8c1e-5d4a-4e7b-9c3d-1a2b3c4d5e6f.
+- `character.valid` (Lua): Whether id is a script's character that is still in the world.
+- `models.valid` (Lua): Tells whether an id is still a model a script spawned.
+- `physics.valid` (Lua): Tells whether a body is still in the world.
+- `ui.valid` (Lua): Tells whether an id is still one of this script's open documents.
+- `input.value` (Lua): How far the action is pushed now, 0..1 (a trigger, a stick).
+- `ui.value` (Lua): Reads (and sets) what a form field holds - a typed name, a picked option.
+- `Vec` (Lua): Makes a vector; missing parts are 0.
+- `Vec` (Type): A 3D vector (x, y, z) in metres; every position, direction and push is one.
+- `interact.vehicle` (Lua): A model's vehicle rig - seat, cameras, sticks with their hands, arm joints and drive.
+- `character.velocity` (Lua): How fast it moves now.
+- `crowd.velocity` (Lua): How fast and which way an agent moves now (m/s).
+- `physics.velocity` (Lua): How fast and which way a body is moving now (m/s).
+- `twod.velocity` (Lua): Reads or sets a body's velocity (units per second).
+- `player.verifyMotion` (Lua): Turns the engine's motion verifier on or off.
+- `saves.version` (Lua): The save version saves.write stamps; give n to set it.
+- `input.vibration` (Lua): The player's rumble strength, 0 (off) to 1.5; returns it.
+- `kidsmenu.view` (Lua): What to draw now: title, hint, message, focus, rows, finishable, done.
+- `player.view` (Lua): First or third person (the V key); with a pitch it turns the view up or down.
+- `players.view` (Lua): Player i's part of the window (0..1 from the top left), for a HUD or a minimap.
+- `player.viewCycle` (Lua): The camera stops the view button (V, right stick click) steps through, in order.
+- `sight.viewer` (Lua): Who sees this frame (your character); sight.viewer(false) shows everything.
+- `terrain.virtualStats` (Lua): The virtual texture's pages, cache and memory while it draws from one; else nil.
+- `probes.visibility` (Lua): Keep probe light out of walls (on by default; ENG-F01).
+- `editor.visible` (Lua): The Scene tree's eye: shows or hides a model; Save keeps it for placed models.
+- `models.visible` (Lua): Shows or hides one of this script's instances.
+- `audio.volume` (Lua): Glides one of this script's sounds to a volume.
+- `rooms.walk` (Lua): Checks a person can walk from the way in to every room and every piece they use.
+- `nav.walkable` (Lua): Whether a straight walk from one point to another stays on the mesh, and how far it gets.
+- `timeline.walkOut` (Lua): Builds a lobby walk-out (get up, stretch, cheer, out of the door) as a timeline.
+- `models.walkTop` (Lua): The height of the face you stand on, in the model's own space.
+- `net.watch` (Lua): Watches a synced table's rows (with a filter); the callback gets each change.
+- `sight.watch` (Lua): Hide this thing while the viewer can't see it; call it each frame.
+- `combat.weapons` (Lua): Every weapon there is, with its combo table.
+- `WeaponStylePicked` (Event): Weapon Styles view picked a style for another weapon; the game can take that weapon up.
+- `WeatherChanged` (Event): The weather finished turning; e.weather is the one it reached.
+- `WeatherChanging` (Event): The weather starts to turn; e has from and to.
+- `physics.wedge` (Lua): Makes a ramp-shaped body (a wedge); returns its id.
+- `anim.weight` (Lua): Sets one child's weight in a manual mixer (children count from 1).
+- `editor.where` (Lua): Where any model stands now (the console and tests).
+- `slots.where` (Lua): Where a slot is in the world now.
+- `twod.where` (Lua): Reads a rigid body's position and angle; with a position it teleports it.
+- `combat.wield` (Lua): A weapon model follows the fighter's hand, and its blade is what hits.
+- `fx.wind` (Lua): Sets the wind that drifts smoke and flakes, in m/s.
+- `mist.wind` (Lua): The wind the mist drifts with.
+- `weather.wind` (Lua): Sets which way the wind blows, in degrees (0 north, 90 east).
+- `players.window` (Lua): The window player i is shown in, 0 the main one (window.close, window.place).
+- `WindowClosed` (Event): The player closed one of the game's extra windows (window.open, players.windows).
+- `players.windows` (Lua): Whether players 2 to 4 get OS windows of their own; true or false switches.
+- `player.windup` (Lua): Holds a charged strike's wind-up - the hand drawn back by windBack, the chest turned.
+- `Wire` (Event): A wire sent an input that no thing handles; e has from, output, to, input and arg.
+- `models.without` (Lua): A copy of a model with some of its meshes left out (by name, or all below a height).
+- `vehicle.woke` (Lua): The parked vehicles that woke this frame.
+- `physics.world` (Lua): How many bodies the whole physics world has, and how many are awake.
+- `saves.write` (Lua): Saves data in a slot with a title and play time; true, or false and why.
+- `hearing.zone` (Lua): Adds a box zone (a hand-made level).
+- `hearing.zoneAt` (Lua): The zone a position is in, or nil.
+- `ZoneEnter` (Event): Something went into a trigger area (zone.add); e has zone, name, kind and id.
+- `ZoneLeave` (Event): Something left a trigger area, or went away inside it; e has zone, name, kind and id.

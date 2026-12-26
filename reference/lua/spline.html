@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>spline · Khymera manual</title><meta name="description" content="Smooth curves through points, and the paths the editor drew in the scene."><link rel="canonical" href="https://khyretos.github.io/khymera-engine/reference/lua/spline.html">
+<meta property="og:site_name" content="Khymera Engine"><meta property="og:title" content="spline · Khymera manual"><meta property="og:description" content="Smooth curves through points, and the paths the editor drew in the scene."><meta property="og:image" content="https://khyretos.github.io/khymera-engine/_static/og-image.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<link rel="alternate" type="text/markdown" href="spline.md" title="This page as Markdown">
+<link rel="icon" href="../../_static/favicon.ico" sizes="48x48"><link rel="icon" href="../../_static/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../../_static/apple-touch-icon.png"><meta name="theme-color" content="#0A0A0A">
+<link rel="stylesheet" href="../../_static/book.css">
+<script src="../../_static/theme.js"></script>
+</head><body class="kind-gen page-spline">
+<a class="skip" href="#content">Skip to the text</a>
+<div class="layout">
+<aside class="sidebar" id="sidebar" aria-label="The manual">
+<a class="brand" href="../../index.html"><img class="on-dark" src="../../_static/logo.png" alt=""><img class="on-light" src="../../_static/mark-light.svg" alt=""><span>Khymera Engine<small>Manual</small></span></a>
+<form class="search" action="../../search.html" role="search"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 10m-7 0a7 7 0 1 0 14 0a7 7 0 1 0 -14 0" /><path d="M21 21l-6 -6" /></svg><input name="q" type="search" autocomplete="off" placeholder="Search the manual" aria-label="Search the manual"><kbd>/</kbd><div class="results" hidden></div></form>
+<nav class="tree" data-up="../.." data-here="reference/lua/spline.html" aria-label="Chapters"><a href="../../contents.html">Contents</a></nav>
+</aside>
+<div class="main">
+<header class="topbar"><button type="button" class="menu" aria-label="Chapters" aria-controls="sidebar"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l16 0" /><path d="M4 12l16 0" /><path d="M4 18l16 0" /></svg></button><ol class="crumbs"><li><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l-2 0l9 -9l9 9l-2 0" /><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-7" /><path d="M9 21v-6a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v6" /></svg><span class="sr">Home</span></a></li><li><a href="../../parts/reference.html">Reference</a></li><li><a href="../lua-api.html">Lua API</a></li><li aria-current="page">spline</li></ol>
+<div class="tools"><a class="tool" href="spline.md" title="This page as plain Markdown (for AI tools)"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5m0 2a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2z" /><path d="M7 15v-6l2 2l2 -2v6" /><path d="M14 13l2 2l2 -2m-2 2v-6" /></svg><span>Markdown</span></a>
+<button type="button" class="tool theme" aria-label="Light or dark"><svg class="icon dark-only" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454z" /></svg><svg class="icon light-only" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 12m-4 0a4 4 0 1 0 8 0a4 4 0 1 0 -8 0" /><path d="M3 12h1m8 -9v1m8 8h1m-9 8v1m-6.4 -15.4l.7 .7m12.1 -.7l-.7 .7m0 11.4l.7 .7m-12.1 -.7l-.7 .7" /></svg></button></div></header>
+<div class="content-wrap"><main id="content"><article class="doc">
+<p class="kicker">Lua table · module ScriptModule</p>
+<h1 id="spline"><code>spline</code></h1>
+<p class="lead">Smooth curves through points, and the paths the editor drew in the scene.</p>
+<h2 id="description">Description<a class="anchor" href="#description">#</a></h2>
+<p>Curves for scripts (khy/Spline.h, G781). spline.sample and spline.length make a smooth curve of your own through points (centripetal Catmull-Rom, the racing game&#x27;s track maths). spline.paths and spline.path read the paths drawn in the editor&#x27;s Paths panel for the open scene (paths/&lt;scene&gt;.paths.json, the game&#x27;s own world in paths/_world.paths.json): a car that follows a road, a camera on a rail, lamps along a street. The file is read again on each call, so a path saved in the editor is seen at once.</p>
+<p class="see-guide"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 4v16h-12a2 2 0 0 1 -2 -2v-12a2 2 0 0 1 2 -2h12z" /><path d="M19 16h-12a2 2 0 0 0 -2 2" /><path d="M9 8h6" /></svg> The guide for this part of the engine: <a href="../../PATHS.html">docs/PATHS.md</a></p>
+<h2 id="functions">Functions<a class="anchor" href="#functions">#</a></h2>
+<div class="table-wrap"><table class="summary"><thead><tr><th>Returns</th><th>Function</th><th>What it does</th></tr></thead><tbody>
+<tr><td><code class="type">number</code></td><td><a href="#length"><code>spline.length(points, opts?)</code></a></td><td>How long the smooth curve through the points is, in metres.</td></tr>
+<tr><td><code class="type">table|nil</code></td><td><a href="#path"><code>spline.path(name, spacing?)</code></a></td><td>One path the editor drew - its points, widths and the curve sampled along it.</td></tr>
+<tr><td><code class="type">table</code></td><td><a href="#paths"><code>spline.paths(tag?)</code></a></td><td>The names of the paths the editor drew in the open scene, or only those with a tag.</td></tr>
+<tr><td><code class="type">table</code></td><td><a href="#sample"><code>spline.sample(points, opts?)</code></a></td><td>A smooth curve through the points, as Vecs about spacing apart.</td></tr>
+</tbody></table></div>
+<h2 id="function-descriptions">Function descriptions<a class="anchor" href="#function-descriptions">#</a></h2>
+<section class="api-fn" id="length"><h3><code>spline.length(points, opts?) -&gt; metres</code><a class="anchor" href="#length">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">How long the smooth curve through the points is, in metres.</p>
+<p>The same curve spline.sample makes, measured finely (a loop includes the way back to the first point).</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>points</code></td><td><code>table</code></td><td></td><td>Two or more Vec</td></tr><tr><td><code>opts</code> <span class="badge">optional</span></td><td><code>table</code></td><td></td><td>The curve&#x27;s shape</td></tr><tr><td><code>opts.closed</code> <span class="badge">optional</span></td><td><code>boolean</code></td><td><code>false</code></td><td>A loop back to the first point</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>metres</code> <code>number</code>: Its length</li></ul>
+<p class="api-label">Errors</p><ul class="errors"><li>fewer than two points</li><li>a point that is not a Vec</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptSpline.cpp#L82">engine/src/ScriptSpline.cpp:82</a></p>
+</section>
+<section class="api-fn" id="path"><h3><code>spline.path(name, spacing?) -&gt; path</code><a class="anchor" href="#path">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">One path the editor drew - its points, widths and the curve sampled along it.</p>
+<p>The editor&#x27;s curve (points with handles and widths, as drawn), sampled about spacing apart: line holds the Vecs, along the way the path runs at each (unit Vecs), distances the metres from the start to each. nil when the open scene has no path of that name.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>name</code></td><td><code>string</code></td><td></td><td>The path&#x27;s name in the Paths panel</td></tr><tr><td><code>spacing</code> <span class="badge">optional</span></td><td><code>number</code></td><td><code>1</code></td><td>Metres between samples, 0.01 to 1000</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>path</code> <code>table</code>|<code>nil</code>: {name, closed = boolean, tags = {string}, kind = road|street|path|pavement|stream|wall, length = metres, points = {Vec}, widths = {number}, line = {Vec}, along = {Vec}, distances = {number}}</li></ul>
+<p class="api-label">Errors</p><ul class="errors"><li>spacing out of range</li><li>a paths file that does not read</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptSpline.cpp#L111">engine/src/ScriptSpline.cpp:111</a></p>
+</section>
+<section class="api-fn" id="paths"><h3><code>spline.paths(tag?) -&gt; names</code><a class="anchor" href="#paths">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">The names of the paths the editor drew in the open scene, or only those with a tag.</p>
+<p>In the order the Paths panel lists them. An empty list when the scene has none. With a tag, only the paths given that tag in the Paths panel (Tags field), e.g. spline.paths(&quot;ai_road&quot;) for the roads cars may drive.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>tag</code> <span class="badge">optional</span></td><td><code>string</code></td><td></td><td>Only paths with this tag</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>names</code> <code>table</code>: Path names</li></ul>
+<p class="api-label">Errors</p><ul class="errors"><li>a paths file that does not read</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptSpline.cpp#L97">engine/src/ScriptSpline.cpp:97</a></p>
+</section>
+<section class="api-fn" id="sample"><h3><code>spline.sample(points, opts?) -&gt; line</code><a class="anchor" href="#sample">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">A smooth curve through the points, as Vecs about spacing apart.</p>
+<p>The curve passes through every point. Open, its ends run straight on and the last point is the last Vec; closed, it comes back round to the first point (which is not repeated). At least four Vecs between two points.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>points</code></td><td><code>table</code></td><td></td><td>Two or more Vec</td></tr><tr><td><code>opts</code> <span class="badge">optional</span></td><td><code>table</code></td><td></td><td>The curve&#x27;s shape</td></tr><tr><td><code>opts.closed</code> <span class="badge">optional</span></td><td><code>boolean</code></td><td><code>false</code></td><td>A loop back to the first point</td></tr><tr><td><code>opts.spacing</code> <span class="badge">optional</span></td><td><code>number</code></td><td><code>1</code></td><td>Metres between Vecs, 0.01 to 1000</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>line</code> <code>table</code>: The Vecs along the curve</li></ul>
+<p class="api-label">Errors</p><ul class="errors"><li>fewer than two points</li><li>a point that is not a Vec</li><li>spacing out of range</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptSpline.cpp#L72">engine/src/ScriptSpline.cpp:72</a></p>
+</section>
+</article><nav class="pager" aria-label="Previous and next"><a class="prev" href="slots.html"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l14 0" /><path d="M5 12l6 6" /><path d="M5 12l6 -6" /></svg><span><small>Previous</small>slots</span></a><a class="next" href="store.html"><span><small>Next</small>store</span><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l14 0" /><path d="M13 18l6 -6" /><path d="M13 6l6 6" /></svg></a></nav><section class="backlinks"><h2>Pages that link here</h2><ul><li><a href="../../PATHS.html">Paths, roads, streams and walls</a></li></ul></section>
+<footer class="foot"><a href="https://kreative-kompas.com/"><img class="kk-sig on-light" src="../../_static/kk-signature-light.png" alt="A product of Kreative Kompas"><img class="kk-sig on-dark" src="../../_static/kk-signature-dark.png" alt="A product of Kreative Kompas"></a><p>Khymera Engine manual · built 2026-12-26 from <code>docs/</code> by <code>tools/docs_site/book.py</code> ·
+MIT licence · <a href="../../contents.html">Contents</a> · <a href="../../llms.txt">llms.txt</a></p></footer></main>
+<aside class="toc" aria-label="On this page"><p>On this page</p><ul><li class="l2"><a href="#description">Description</a></li><li class="l2"><a href="#functions">Functions</a></li><li class="l2"><a href="#function-descriptions">Function descriptions</a></li><li class="l3"><a href="#length">spline.length</a></li><li class="l3"><a href="#path">spline.path</a></li><li class="l3"><a href="#paths">spline.paths</a></li><li class="l3"><a href="#sample">spline.sample</a></li></ul></aside></div></div></div>
+<script src="../../nav.js"></script><script src="../../_static/book.js"></script>
+</body></html>

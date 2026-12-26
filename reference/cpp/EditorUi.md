@@ -1,0 +1,146 @@
+# khy/EditorUi.h
+
+The look of the developer UI and the live editor (ED4, docs/EDITOR.md): the kk theme and four more to choose from (Theme below; night and plum panels, violet fills, lilac highlights, colourful icons, white text), Inter for text and Fira Code for code (other text faces in setTextFace), and the icon fonts (Tabler Icons outline and filled, the editor's own; Material Icons; Nerd Fonts symbols for file types and weather) with every icon named in khy/EditorIcons.h and khy/EditorIconsNerd.h. The widgets below take an icon and a tooltip for every control: an editor where each button says what it does when the mouse rests on it.
+
+- `enum class IconSet : uint8_t`: Which icon set an icon comes from.
+- `struct Icon`: An icon: its set and code.
+- `float barIconSize()`: The activity bar's icon size in pixels (22 at scale 1). Draw Font::Bar at exactly this size: any other size scales the baked glyphs and blurs them.
+- `enum class Font : uint8_t`: The fonts the editor uses.
+- `enum class TextFace : uint8_t`: The panels' text font: Inter (the default, an interface face drawn to be easy to read at small sizes), Fira Code or Noto Sans. Code, values and the console are always Fira Code. Set it before setup(); the editor's settings keep the choice (khy/EditorShell.h). Noto Sans fills the letters the chosen face lacks.
+- `void setTextFace(TextFace face)`: Picks the panels' text face (before setup()).
+- `TextFace textFace()`: The panels' text face in use.
+- `enum class Theme : uint8_t`: The editor's colours and shape. Khymera is the engine's own look (the default), matching its website: black and greys with orange, or white and light greys with purple. The others are for people who would rather have something else: Kreative Kompas (the studio's violet, dark and light), the neutral light and dark greys most programs ship, and Classic, one square grey look like a 1990s desktop. Every Colour below keeps its meaning in every theme, so code that asks for ui::colour(...) follows the theme without knowing about it. setTheme applies at once when the editor is running; the editor's settings keep the choice (khy/EditorShell.h) and KHY_EDITOR_THEME=<id> overrides it for a run.
+- `void setTheme(Theme which)`: Switches the editor's theme, at once when it is running.
+- `Theme theme()`: The theme in use.
+- `const char* themeName(Theme which)`: "Standard Dark"
+- `const char* themeId(Theme which)`: "khymera", "khymera-light", "kk", "kk-light", "light", "dark", "classic"
+- `Theme themeFromId(std::string_view id)`: an unknown id is Khymera; "retro" (its old id) is Classic
+- `uint32_t themeHex(Theme which, Colour token)`: A theme's colour as sRGB hex (0xRRGGBB), whichever theme is in use.
+- `void setup(float scale, bool linear)`: Called by DebugUi when the ImGui context is made, before the font atlas is built. `scale` is the content scale (the 15 px text and every size with it). `linear`: the swapchain encodes sRGB, so colours are converted to linear (see DebugUi.cpp). A missing font file falls back to ImGui's built-in font with a warning, and its icons draw as '?'.
+- `gui::Font* font(Font f)`: One of the loaded fonts (after setup()).
+- `gui::Font* fontFor(IconSet set)`: The font that holds that icon set's icons.
+- `void pushFont(gui::Font* f)`: ImGui::PushFont at the size the font was loaded for (pair with ImGui::PopFont). Since ImGui 1.92 a font has no size of its own and PushFont asks for one.
+- `inline void pushFont(Font f)`: The same by Font.
+- `float contentRight()`: The right edge of the space widgets fill, in the units gui::sameLine(x) takes: SameLine(contentRight() - w) puts a w-wide item against that edge.
+- `void line(gui::DrawList dl, const glm::vec2& a, const glm::vec2& b, uint32_t colour, float thickness = 1.0f)`: A stroked line the way the editor's drawings mean it: whole-number coordinates name a pixel, as they do for rectangles. A level or upright line is drawn on whole pixels (sharp at any thickness, the extra thickness shared over both sides); a slanted one runs through pixel centres. ImGui 1.93 took the hidden half-pixel shift out of ImDrawList::AddLine, so custom drawing goes through this instead.
+- `uint32_t treeLineColour()`: Every tree's guide lines (Kees 19 Dec 16:09 NL: "everything that is a tree view ... should have the indicator lines ... and of course the icon centred next to the lines"): white as the text at 55%, never violet on the violet panels.
+- `void treeGuide(gui::DrawList dl, const gui::edges::TreeRow& row, float left, float indent, float top, float bottom, float midY, float endX)`: Draws one row's guide lines (khy/PanelEdges.h edges::treeRows says which): column d's line at x = left + d * indent, from the row's top to its bottom (to its middle on a parent's last row), and a dash at midY from the row's own column to endX, a small gap before its arrow, icon or tick box, so the icon sits centred on the dash's height. tools/ci/check_panel_style.py fails a tree drawn by depth that does not call this (or draw its lines in treeLineColour, as the Scene and Project trees do).
+- `enum class Colour : uint8_t`: Colour has one meaning each (docs/EDITOR.md "Colours"), and colour is never the only sign: an icon or a word says the same. Night, Plum, Panel        backgrounds: bars, panels, raised (dark in the dark themes, light in the light ones) Violet, Lilac, Neon       the accent: fills, highlights, focus Orange                    the brand's icon colour (an icon with no kind) Mist, Muted               text, normal and dimmed Good, Bad, Warn, Info     status: success, error, warning, information Cyan, Magenta, Teal, Lime, Periwinkle, Slate kinds of things (camera, lights, models, files...), so a tree reads at a glance
+- `uint32_t colour(Colour c, float alpha = 1.0f)`: A theme colour as a 32-bit value, with opacity.
+- `constexpr uint32_t rgba(uint32_t r, uint32_t g, uint32_t b, uint32_t a = 255)`: Any colour, packed as ImGui packs IM_COL32 (red in the low byte): the macro has C casts in it, which -Wold-style-cast reports in C++. Not converted for an sRGB swapchain, like IM_COL32.
+- `uint32_t srgb(float r, float g, float b, float alpha = 1.0f)`: Any colour given as sRGB 0..1 (as a picker or a screen shows it), converted the same way: for swatches of what the game shows (khy/EditorLook.h).
+- `struct Utf8`: An icon as UTF-8 (for labels in the icon's own font; at most 4 bytes + 0).
+- `Utf8 utf8(Icon icon)`: The icon's character as UTF-8.
+- `Icon filled(Icon icon)`: A Tabler outline icon's filled twin (icons::tbf, the same shape solid), or the icon itself when it has none: how a control shows that it is on (toggle() does it by itself).
+- `std::string title(Icon icon, const char* name)`: A window title with a Tabler outline icon (ui::icons::tb, merged into the default font): "<icon>  Name###Name". The id stays "###Name", so code that finds the window (ImGui::SetWindowPos) uses that.
+- `std::string titleIcon(const char* windowName)`: The icon a window's title starts with: "<icon>  Name###Name" (title()) or a tab drawn as its icon alone ("<icon>###Name", a narrow tab row); "" when it starts with no icon. Never any of the "###" id after it.
+- `void pushIconTint(uint32_t tint)`: The colour the widgets below draw their icon in until popIconTint() (orange when none is pushed): a status or kind colour, ui::colour(...).
+- `void popIconTint()`: Goes back to the icon colour pushed before (orange when none).
+- `void forceIconColour(uint32_t colour)`: Draws icons in exactly `colour`, whatever the icon theme, until forceIconColour(0): for a colour that is the message (the assistant's connection: green, yellow, red).
+- `void pushFlatButtons()`: A bar of bare icons: buttons with no box or edge, a faint orange one under the pointer, until popFlatButtons().
+- `void popFlatButtons()`: ends pushFlatButtons
+- `bool pointerOnEmptyBar()`: The pointer is on the current window (a bar) but on none of its buttons, fields or menus.
+- `void startLineAt(float y)`: In a menu bar: the items after this sit on a line whose top is `y` (window coordinates).
+- `void icon(Icon icon, uint32_t tint = 0)`: The icon alone, inline, in its font and orange (or `tint`).
+- `void iconExact(Icon icon, uint32_t colour)`: in exactly this colour whatever the icon theme: a colour the user picked
+- `void iconSized(Icon icon, uint32_t tint, float size, bool exact = false)`: An icon `size` pixels high (a header's big icon), as one item of that size; `exact`: the colour as given, as iconExact.
+- `void tip(const char* text)`: The tooltip of the last item, shown after the mouse rests on it. Every widget below calls it; use it after plain ImGui calls too.
+- `bool colourEdit3(const char* id, float* rgb, int extraFlags = 0)`: A colour field: the colour's numbers as 0-1, 0-255 or a hex code (one choice for every colour field, a chip after the field switches it and the editor keeps it, colourNotation()), and the swatch opens the picker. colourEdit3 is a colour with no alpha (a light's colour: its strength is the intensity); colourEdit4 has a real alpha (A, or the last two hex digits). Set the width first (gui::setNextItemWidth) as for any field. True when it changed.
+- `bool colourEdit4(const char* id, float* rgba, int extraFlags = 0)`: The same with alpha.
+- `void colourChip(bool alpha)`: the chip alone, on the same line after a colour field (colourEdit3/4 draw it themselves)
+- `int colourNotation()`: 0: 0-1, 1: 0-255, 2: hex
+- `void setColourNotation(int mode)`: Sets how every colour field shows its numbers (0: 0-1, 1: 0-255, 2: hex); the editor keeps it.
+- `void explain(const char* what, const char* explanation, const char* shortcut = nullptr)`: A longer tooltip for the last item: what it is (one line, white) and an explanation under it (dimmed, wrapped), plus an optional shortcut.
+- `void tabTip(const char* windowId, const char* what, const char* explanation)`: The tooltip of a docked panel's tab ("###Output" or a whole window name): what the panel is and what it is for. ImGui draws the tabs itself, so they are kept here and shown by tabTips(), which the editor calls once a frame.
+- `void tabTips()`: Shows the tooltip of the panel tab under the mouse (the editor calls it once a frame).
+- `bool floatedByPerson(unsigned windowId)`: A window (its id) that a person floated with its tab menu's "Float this panel" this run: the editor's panel sweep leaves it floating (G706 r1).
+- `void reveal(const char* name)`: Search Everything (158-40i): point at one named part of a panel. The next ui::section, ui::explain or ui::fieldLabel drawn with that name (any case, "##id" ignored) opens (a section), scrolls into view and is outlined for a couple of seconds; a name no panel draws within five seconds is dropped. An empty name clears it.
+- `void revealItem(const char* name)`: The item just drawn takes part in reveal()/pulse() under `name` (a list row, a tile): scrolled to and outlined when asked for.
+- `void pointable(const char* name, const glm::vec2& min, const glm::vec2& max)`: The Assistant's pointer (ui::point, U2) can find this part by `name`: a Scene tree row by its object's name, drawn at min..max (screen pixels). Panels need nothing: their tab is found by its name and all of a panel by "<name> panel".
+- `void pulse(const char* name, double seconds)`: The same, pulsing for `seconds` (1 to 3) instead of a steady outline: the AI's "here it is" (task 236, khy/AiTools.h pulse).
+- `const char* revealing()`: The name ui::reveal is waiting for, or "" (tests).
+- `enum class PointState`: The assistant's pointer ("Show me"): a glowing frame, an arrow and a bubble with `note` on the control whose visible name (or else tooltip) best fits `name`, any case. It stays until the person clicks the control or the bubble, presses Escape, or two minutes pass. Only what is drawn can be pointed at: a control in a closed panel or menu is NotFound after five seconds (open its panel first).
+- `void point(const char* name, const char* note = nullptr)`: Points at the control that best fits `name`, with `note` in the bubble.
+- `PointState pointState()`: Where the last point() is: waiting for the control, shown, not found or done.
+- `const std::string& pointedAt()`: the name of the control it found
+- `void watchControls()`: The names of the controls drawn last frame (what can be pointed at now); starts listing after the first call.
+- `const std::vector<std::string>& controlsOnScreen()`: The names of the controls drawn last frame (after watchControls()).
+- `void tipIcon(Icon icon)`: The last item's tooltip starts with this icon (a control the caller draws itself; the widgets here do it already).
+- `void itemTip(const char* fmt, ...) KHY_PRINTF(1, 2)`: Shows a tooltip for the last item.
+- `void itemTip(const char* fmt, ...)`: Shows a tooltip for the last item.
+- `void hasTip()`: The last item shows a tooltip the caller draws itself (ImGui::BeginTooltip when hovered, a canvas that names what is under the mouse): tells the tooltip audit (khy/TooltipAudit.h) it has one.
+- `bool button(Icon icon, const char* label, const char* tooltip)`: Widgets: an icon (in orange), an optional label (white) and a tooltip (required: nullptr or "" is an assert in debug builds). The label may carry "##id" to keep ids unique.
+- `float buttonWidth(Icon icon, const char* label)`: How wide button(icon, label) is: to line buttons up on the right.
+- `bool iconButton(Icon icon, const char* id, const char* tooltip)`: square, icon only
+- `float iconButtonSide(Icon icon)`: the width of iconButton(icon, ...): the icon font's frame height, more than the text's at large text sizes
+- `bool toggle(Icon icon, const char* label, bool* value, const char* tooltip)`: lit when on
+- `bool toggle(Icon icon, const char* label, bool* value, const char* what, const char* why, const char* shortcut = nullptr)`: The same with the longer tooltip of explain() instead of the one-line one.
+- `bool iconButton(Icon icon, const char* id, const char* what, const char* why, const char* shortcut = nullptr)`: The icon-only button with the longer tooltip of explain().
+- `bool selectable(Icon icon, const char* label, bool selected, const char* tooltip)`: A row to pick, lit when `selected`; true when clicked.
+- `bool panelFocused()`: Whether you are in a panel (docked or floating, or a popup it opened) rather than the middle view, and how thick a panel's outline is: the same for every panel (the one you are in differs by colour only).
+- `float panelEdgeWidth(bool focused)`: that outline's thickness (focused: the panel you are in)
+- `void panelEdges()`: An edge round every docked panel (call after the panels of the frame): brighter round the one with the focus.
+- `bool treeNode(Icon icon, const char* label, bool defaultOpen, const char* tooltip)`: TreePop() when true
+- `bool menuItem(Icon icon, const char* label, const char* shortcut, bool selected, const char* tooltip)`: A menu entry with its shortcut text on the right; true when chosen.
+- `[[nodiscard]] bool beginMenu(Icon icon, const char* label, const char* tooltip)`: EndMenu() when true
+- `void heading(Icon icon, const char* text)`: a section title in the heading font
+- `void titleBand(Icon icon, const char* text)`: A title over a list or a group (Kees 2026-11-24: "everything that is a title should be distinguishable"): the heading font, bold, on a tinted band the width of the column, so it never reads as one of the items under it.
+- `void beginCard(const char* id)`: A card (R6, Kees 2026-11-25: "sections clearly separated"): what is drawn between beginCard and endCard sits in a framed box on its own background, a little in from the edges, so one part of a page reads apart from the next. Use it under a titleBand. `id` names the card on its window (its height is kept from the frame before, to draw the box first).
+- `void endCard()`: Ends the card beginCard started.
+- `void field(const char* name, const char* value, const char* tooltip)`: A "name: value" row of the inspector: the name dimmed with its tooltip.
+- `void badge(Icon icon, const char* text, Colour colour, const char* tooltip = nullptr)`: A small coloured label (a pill) on the line: "Game", "Not built", "3 errors". The colour backs up the text, never replaces it (colour-blind readers read the word), so always give it a word.
+- `float badgeWidth(Icon icon, const char* text)`: How wide badge() draws it, to line things up before drawing.
+- `std::string tabTitle(const char* title, const char* id, int errors, int warnings)`: Counts on a panel's own tab (Kees 2026-11-24: "not the 1 in brackets: a badge"): a red badge with the errors and a yellow one with the warnings, drawn on the tab of the window begun last (docked) or its title bar. Give the window a title made with tabTitle() so its tab has room for them. Zero counts draw nothing.
+- `bool countButton(Icon icon, int count, Colour colour, const char* id, const char* tooltip)`: A count as a clickable filled badge on the line (the status bar's errors and warnings): the icon and the number on `colour`, muted and outlined when it is 0. True when clicked.
+- `void tabBadges(int errors, int warnings)`: Draws the error and warning badges on the tab of the window begun last (see tabTitle).
+- `void info(const char* what, const char* how = nullptr)`: An (i) after a readout or setting: hover it for what the value means and how to change it (Kees 2026-11-24: "every number gets a plain label and an explanation, no magic numbers").
+- `enum class IconTheme : uint8_t`: The icon theme (rule 11), next to the colour themes: Monochrome (the default, Kees 2026-11-23) draws every icon in the text colour (white on the dark themes), the look of every proof picture; Colourful tints icons by kind and status. Settings keeps the choice (iconTheme in prefs.json); KHY_EDITOR_ICONS=colour|mono overrides it for a run, and a picture run (KHY_SHOTS) is always Monochrome. prefs.json can recolour icons too, see setIconOverrides below.
+- `void setIconTheme(IconTheme which)`: Switches the icon theme.
+- `IconTheme iconTheme()`: The icon theme in use.
+- `const char* iconThemeName(IconTheme which)`: "Monochrome"
+- `const char* iconThemeId(IconTheme which)`: "colour", "mono"
+- `IconTheme iconThemeFromId(std::string_view id)`: an unknown id is Monochrome
+- `uint32_t iconColour(uint32_t tint = 0)`: The colour an icon is drawn in: `tint` (0: the brand's icon colour) in Colourful, the text colour in Monochrome. Code that draws an icon itself (a draw list, a canvas) takes its colour from here so the theme reaches it.
+- `const char* colourName(Colour c)`: A theme colour's name as data uses it ("Orange", "Cyan"); false for an unknown name.
+- `bool colourFromName(std::string_view name, Colour* out)`: The theme colour of that name into `out`; false for an unknown name.
+- `struct IconOverrides`: Icon colours from data (prefs.json "iconColours", docs/EDITOR.md): `mono` is Monochrome's one colour (0: the text colour); `tints` recolours, in Colourful, every icon drawn in that theme colour (Orange: the brand's icon colour). Both keep the icon's own opacity. Empty: the theme's own.
+- `void setIconOverrides(IconOverrides overrides)`: Sets the icon colours from data (the editor applies prefs.json at start); {} goes back to the theme's own.
+- `const IconOverrides& iconOverrides()`: The icon colours from data in use now.
+- `[[nodiscard]] bool parseHexColour(std::string_view text, uint32_t* out)`: "#RRGGBB" or "#RRGGBBAA" as a packed colour (sRGB as written, like rgba()); false when it isn't one.
+- `enum class Density : uint8_t`: How much room the layout leaves (rule 9): Normal breathes, Compact puts more on screen (smaller paddings, spacing, indent and gaps between the big areas; nothing moves). density in prefs.json, KHY_EDITOR_DENSITY=normal|compact.
+- `void setDensity(Density which)`: Switches the density.
+- `void setTextZoom(float zoom)`: Text size (Settings > Text size): 1 is normal, 0.8 to 2 allowed. Scales every font and spacing at once, live, so a panel looks the same, only bigger (Kees 2026-11-23: graphs and text that can be made bigger).
+- `float textZoom()`: The text size in use (1 is normal).
+- `float clampTextZoom(float zoom)`: 0.8..2, NaN gives 1
+- `Density density()`: The density in use.
+- `const char* densityName(Density which)`: "Compact"
+- `const char* densityId(Density which)`: "normal", "compact"
+- `Density densityFromId(std::string_view id)`: an unknown id is Normal
+- `float islandGap()`: The gap between the big areas (side bar, middle, inspector, bottom panel): they are islands, not one surface cut by lines (VS Code's modern UI).
+- `void fillNext(float reserve = 0.0f)`: The next widget fills the rest of the line, less `reserve` pixels for something after it on the same line (rule 1).
+- `void gap()`: The space between two groups: twice the space inside one (rule 5).
+- `bool section(Icon icon, const char* title, bool defaultOpen, const char* tooltip, const char* summary = nullptr)`: A foldable section (rule 3): a full-width header with a quiet fill, a chevron, the icon, the name in sentence case and on the right an optional short summary ("4 nodes", "2 errors"). The open state is remembered. True when open: draw the content, then endSection() (which indents and leaves the gap after it).
+- `void endSection()`: Ends an open section: call it only when section() returned true.
+- `class Section`: A section that closes itself at the end of the scope, for a panel body with early returns: `ui::Section sec(icon, "Prefab", true, tip); if (!sec) return;`.
+- `[[nodiscard]] bool beginProps(const char* id)`: Property rows (rule 1): a label column (a third of the width, 7 to 14 font sizes) and a value column that takes the rest. prop() starts a row and makes the next widget fill its cell. False from beginProps: don't call prop() or endProps().
+- `void prop(const char* name, const char* tooltip)`: Starts a row: its name with the tooltip in the label column; the next widget fills the value cell.
+- `void endProps()`: Ends the rows beginProps started.
+- `void beginSplit(const char* id, float minColumnFonts = 24.0f, float firstShare = 0.4f)`: Two columns when the panel is wide enough for two of `minColumnFonts` font sizes each, else one column with the second part under the first (rule 2). `firstShare`: the first column's share of the width at the start; the line between them can be dragged. Always pair with endSplit().
+- `void splitNext()`: to the second column (or a gap, when stacked)
+- `void endSplit()`: Ends beginSplit's columns.
+- `bool splitIsWide()`: inside beginSplit: two columns now
+- `bool tile(Icon icon, const char* name, const char* what, bool selected, const char* tooltip)`: A tile you pick (rule 4): a tool, a view, a mode. A rounded fill at rest, lighter under the mouse, lit with an accent bar on its leading edge when it is the open one; the name and one muted line under it (cut with "..." and whole in the tooltip; the line wraps to two in a narrow panel). True when clicked.
+- `void inlineLabel(const char* text)`: Tiles in a grid that fills the width (rule 1): as many columns as fit tiles of at least minTileFonts font sizes, one at a time. tileGridNext() before each tile. Ends with endTileGrid() only when begin returned true. A toolbar field's name before it (rule 6: the label leads, it never trails the value as ImGui's default does): inlineLabel("Grid"); then the widget with a "##" label. sameLineIfFits(width) keeps the next item on this row only when that much room is left, so a long toolbar wraps instead of running off the panel (rule 7).
+- `void fieldLabel(const char* text)`: A field's name in a column of its own on the left (a third of the width, 6 to 12 font sizes, as beginProps), then the next widget, given a "##" label, fills the rest of the line (rule 6: names lead, values start on one edge).
+- `void setFieldLabelColumn(float fonts)`: The names column of fieldLabel in font sizes, so a panel whose own grid has a draggable column line (the Inspector) lines its other fields up with it. 0 (the default) goes back to a third of the width. Set it, draw, set it back to 0.
+- `void sameLineIfFits(float nextWidth)`: Keeps the next item on this line when `nextWidth` pixels are left, else starts a new line.
+- `[[nodiscard]] bool beginTileGrid(const char* id, float minTileFonts = 14.0f, int maxColumns = 4)`: Starts a grid of tiles (see tile above); at most `maxColumns` across.
+- `void tileGridNext()`: Moves to the next cell of the grid, before each tile.
+- `void endTileGrid()`: Ends the grid (only when beginTileGrid returned true).
+- `bool message(Colour status, const char* text, bool clickable = false)`: A message that wraps (rule 7): an icon for its kind, the text wrapped to the panel, a tinted background. `status`: Bad, Warn, Info or Good. True when clicked (a problem that goes to what it is about lights under the mouse when `clickable`).
+- `bool wrappedRow(const char* text)`: A table row's text that wraps inside its cell instead of being cut, as a selectable row spanning every column; true when clicked (rule 7).
+- `void hint(const char* text)`: A short explanation in muted text, wrapped to the panel.
+- `void hintf(const char* fmt, ...) KHY_PRINTF(1, 2)`: hint() with printf formatting (rule 7: a long line of numbers wraps too).
+- `void textEllipsis(const char* text, float width = 0.0f)`: One line of text cut with "..." to `width` (0: the rest of the line), the whole text in the tooltip when it was cut.
+- `void emptyState(Icon icon, const char* what, const char* why)`: An empty panel (rule 12): what is missing and why, in one sentence each; one or two ui::button calls follow.
+- `void resizeHandle(const char* id, float* height, float minHeight, float maxHeight)`: A thin bar under a graph or a preview that drags `height` between `minHeight` and `maxHeight` (rule 8: graphs can be made bigger).

@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>cart · Khymera manual</title><meta name="description" content="Carts you push in Kreative Destruction (the wheelbarrow)"><link rel="canonical" href="https://khyretos.github.io/khymera-engine/reference/lua/cart.html">
+<meta property="og:site_name" content="Khymera Engine"><meta property="og:title" content="cart · Khymera manual"><meta property="og:description" content="Carts you push in Kreative Destruction (the wheelbarrow)"><meta property="og:image" content="https://khyretos.github.io/khymera-engine/_static/og-image.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<link rel="alternate" type="text/markdown" href="cart.md" title="This page as Markdown">
+<link rel="icon" href="../../_static/favicon.ico" sizes="48x48"><link rel="icon" href="../../_static/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../../_static/apple-touch-icon.png"><meta name="theme-color" content="#0A0A0A">
+<link rel="stylesheet" href="../../_static/book.css">
+<script src="../../_static/theme.js"></script>
+</head><body class="kind-gen page-cart">
+<a class="skip" href="#content">Skip to the text</a>
+<div class="layout">
+<aside class="sidebar" id="sidebar" aria-label="The manual">
+<a class="brand" href="../../index.html"><img class="on-dark" src="../../_static/logo.png" alt=""><img class="on-light" src="../../_static/mark-light.svg" alt=""><span>Khymera Engine<small>Manual</small></span></a>
+<form class="search" action="../../search.html" role="search"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 10m-7 0a7 7 0 1 0 14 0a7 7 0 1 0 -14 0" /><path d="M21 21l-6 -6" /></svg><input name="q" type="search" autocomplete="off" placeholder="Search the manual" aria-label="Search the manual"><kbd>/</kbd><div class="results" hidden></div></form>
+<nav class="tree" data-up="../.." data-here="reference/lua/cart.html" aria-label="Chapters"><a href="../../contents.html">Contents</a></nav>
+</aside>
+<div class="main">
+<header class="topbar"><button type="button" class="menu" aria-label="Chapters" aria-controls="sidebar"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l16 0" /><path d="M4 12l16 0" /><path d="M4 18l16 0" /></svg></button><ol class="crumbs"><li><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l-2 0l9 -9l9 9l-2 0" /><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-7" /><path d="M9 21v-6a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v6" /></svg><span class="sr">Home</span></a></li><li><a href="../../parts/reference.html">Reference</a></li><li><a href="../lua-api.html">Lua API</a></li><li aria-current="page">cart</li></ol>
+<div class="tools"><a class="tool" href="cart.md" title="This page as plain Markdown (for AI tools)"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5m0 2a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2z" /><path d="M7 15v-6l2 2l2 -2v6" /><path d="M14 13l2 2l2 -2m-2 2v-6" /></svg><span>Markdown</span></a>
+<button type="button" class="tool theme" aria-label="Light or dark"><svg class="icon dark-only" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454z" /></svg><svg class="icon light-only" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 12m-4 0a4 4 0 1 0 8 0a4 4 0 1 0 -8 0" /><path d="M3 12h1m8 -9v1m8 8h1m-9 8v1m-6.4 -15.4l.7 .7m12.1 -.7l-.7 .7m0 11.4l.7 .7m-12.1 -.7l-.7 .7" /></svg></button></div></header>
+<div class="content-wrap"><main id="content"><article class="doc">
+<p class="kicker">Lua table · module </p>
+<h1 id="cart"><code>cart</code></h1>
+<p class="lead">Carts you push in Kreative Destruction (the wheelbarrow)</p>
+<h2 id="description">Description<a class="anchor" href="#description">#</a></h2>
+<p>A cart is one physics body (its tray, legs and wheel). Lying about it is a dynamic body; pushed, it is kinematic and placed each step from the player&#x27;s hands and the ground under its wheel (as engines move a pushed cart: Godot AnimatableBody3D, Unity&#x27;s kinematic Rigidbody). What comes to rest in its tray rides along with it, held where it lies (a moving platform&#x27;s load), until it is tipped: then it slides out over the wheel. Its wheel stops at an edge (a ramp&#x27;s deck over a skip), the player turns no faster than the cart while pushing, and the player&#x27;s capsule passes through the cart it pushes. A game table of the Kreative Destruction game (src/CartModule.h), not the engine; KD&#x27;s wheelbarrow.lua draws the model on it and takes the input.</p>
+<h2 id="functions">Functions<a class="anchor" href="#functions">#</a></h2>
+<div class="table-wrap"><table class="summary"><thead><tr><th>Returns</th><th>Function</th><th>What it does</th></tr></thead><tbody>
+<tr><td><code class="type">nothing</code></td><td><a href="#clear"><code>cart.clear()</code></a></td><td>Takes every cart out (a script reload makes them again).</td></tr>
+<tr><td><code class="type">boolean</code></td><td><a href="#push"><code>cart.push(id, on)</code></a></td><td>Takes the cart&#x27;s handles (true) or lets go (false).</td></tr>
+<tr><td><code class="type">nothing</code></td><td><a href="#remove"><code>cart.remove(id)</code></a></td><td>Takes a cart out of the world.</td></tr>
+<tr><td><code class="type">integer</code></td><td><a href="#spawn"><code>cart.spawn(pos, yaw?, shape?)</code></a></td><td>Makes a cart standing at pos, turned yaw degrees; returns its id.</td></tr>
+<tr><td><code class="type">table</code></td><td><a href="#state"><code>cart.state(id)</code></a></td><td>Where the cart is and how it lies.</td></tr>
+<tr><td><code class="type">nothing</code></td><td><a href="#tip"><code>cart.tip(id, k)</code></a></td><td>How far the pushed cart is tipped, 0 (grips at the waist) to 1 (grips at tipUp).</td></tr>
+<tr><td><code class="type">nothing</code></td><td><a href="#tune"><code>cart.tune(settings)</code></a></td><td>How pushed carts are held (handleUp, handleAhead, tipUp, tipReach in m; turn in deg/s).</td></tr>
+</tbody></table></div>
+<h2 id="function-descriptions">Function descriptions<a class="anchor" href="#function-descriptions">#</a></h2>
+<section class="api-fn" id="clear"><h3><code>cart.clear()</code><a class="anchor" href="#clear">#</a></h3><p class="api-meta"><span class="badge side">client</span> <span class="badge warn">experimental</span></p>
+<p class="api-tip">Takes every cart out (a script reload makes them again).</p>
+<p>Their bodies go too.</p>
+
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/games/kreative_destruction/src/CartModule.cpp#L733">games/kreative_destruction/src/CartModule.cpp:733</a></p>
+</section>
+<section class="api-fn" id="push"><h3><code>cart.push(id, on) -&gt; pushing</code><a class="anchor" href="#push">#</a></h3><p class="api-meta"><span class="badge side">client</span> <span class="badge warn">experimental</span></p>
+<p class="api-tip">Takes the cart&#x27;s handles (true) or lets go (false).</p>
+<p>Pushed, it goes where the hands are: its grips handleUp m over the player&#x27;s feet and handleAhead m ahead, turning toward where the player faces at most turn degrees a second (cart.tune), its wheel on the ground. Let go, it falls onto its legs with the speed it had.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>id</code></td><td><code>integer</code></td><td></td><td>The cart</td></tr><tr><td><code>on</code></td><td><code>boolean</code></td><td></td><td>true takes it, false lets go</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>pushing</code> <code>boolean</code>: Whether it is pushed now</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/games/kreative_destruction/src/CartModule.cpp#L615">games/kreative_destruction/src/CartModule.cpp:615</a></p>
+</section>
+<section class="api-fn" id="remove"><h3><code>cart.remove(id)</code><a class="anchor" href="#remove">#</a></h3><p class="api-meta"><span class="badge side">client</span> <span class="badge warn">experimental</span></p>
+<p class="api-tip">Takes a cart out of the world.</p>
+<p>Its body goes too.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>id</code></td><td><code>integer</code></td><td></td><td>The cart</td></tr></tbody></table></div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/games/kreative_destruction/src/CartModule.cpp#L722">games/kreative_destruction/src/CartModule.cpp:722</a></p>
+</section>
+<section class="api-fn" id="spawn"><h3><code>cart.spawn(pos, yaw?, shape?) -&gt; id</code><a class="anchor" href="#spawn">#</a></h3><p class="api-meta"><span class="badge side">client</span> <span class="badge warn">experimental</span></p>
+<p class="api-tip">Makes a cart standing at pos, turned yaw degrees; returns its id.</p>
+<p>Its sizes (m, in its own space: z toward the wheel, y up) are CartModule::Shape&#x27;s fields by name: tray (Vec: width, thickness, length), side, wall, floorY (the floor&#x27;s middle over the ground), trayAhead, wheelR, wheelAhead, legsX, legsAt, gripX, gripY, gripAt (the handles&#x27; ends), density, friction, frontLean (how far the front side&#x27;s top leans out ahead of its foot), tipFriction (its friction while tipped, the shake that empties it). Fields left out keep the wheelbarrow&#x27;s.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>pos</code></td><td><a href="../lua-types.html#vec"><code>Vec</code></a></td><td></td><td>The ground under its origin</td></tr><tr><td><code>yaw</code> <span class="badge">optional</span></td><td><code>number</code></td><td></td><td>Degrees; 0 has the wheel toward +z</td></tr><tr><td><code>shape</code> <span class="badge">optional</span></td><td><code>table</code></td><td></td><td>Its sizes (see above)</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>id</code> <code>integer</code>: The cart; nil when it could not be made</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/games/kreative_destruction/src/CartModule.cpp#L559">games/kreative_destruction/src/CartModule.cpp:559</a></p>
+</section>
+<section class="api-fn" id="state"><h3><code>cart.state(id) -&gt; state</code><a class="anchor" href="#state">#</a></h3><p class="api-meta"><span class="badge side">client</span> <span class="badge warn">experimental</span></p>
+<p class="api-tip">Where the cart is and how it lies.</p>
+<p>For drawing a model on it and for tests: pos (the floor&#x27;s middle), forward, up, right, wheel (the axle), spin (the wheel&#x27;s turn in radians), pushing, speed (m/s), body, grips = {left, right}.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>id</code></td><td><code>integer</code></td><td></td><td>The cart</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>state</code> <code>table</code>: {pos, forward, up, right, wheel, spin, pushing, speed, body, grips}; nil when there is no such cart</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/games/kreative_destruction/src/CartModule.cpp#L696">games/kreative_destruction/src/CartModule.cpp:696</a></p>
+</section>
+<section class="api-fn" id="tip"><h3><code>cart.tip(id, k)</code><a class="anchor" href="#tip">#</a></h3><p class="api-meta"><span class="badge side">client</span> <span class="badge warn">experimental</span></p>
+<p class="api-tip">How far the pushed cart is tipped, 0 (grips at the waist) to 1 (grips at tipUp).</p>
+<p>Raising the grips turns the tray over its wheel, so what lies in it slides out ahead.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>id</code></td><td><code>integer</code></td><td></td><td>The cart</td></tr><tr><td><code>k</code></td><td><code>number</code></td><td></td><td>0..1</td></tr></tbody></table></div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/games/kreative_destruction/src/CartModule.cpp#L656">games/kreative_destruction/src/CartModule.cpp:656</a></p>
+</section>
+<section class="api-fn" id="tune"><h3><code>cart.tune(settings)</code><a class="anchor" href="#tune">#</a></h3><p class="api-meta"><span class="badge side">client</span> <span class="badge warn">experimental</span></p>
+<p class="api-tip">How pushed carts are held (handleUp, handleAhead, tipUp, tipReach in m; turn in deg/s).</p>
+<p>Fields left out keep their value. Defaults 0.78, 0.52, 1.45, 0.6 and 110.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>settings</code></td><td><code>table</code></td><td></td><td>{handleUp, handleAhead, tipUp, tipReach, turn}</td></tr></tbody></table></div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/games/kreative_destruction/src/CartModule.cpp#L660">games/kreative_destruction/src/CartModule.cpp:660</a></p>
+</section>
+</article><nav class="pager" aria-label="Previous and next"><a class="prev" href="carry.html"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l14 0" /><path d="M5 12l6 6" /><path d="M5 12l6 -6" /></svg><span><small>Previous</small>carry</span></a><a class="next" href="cb.html"><span><small>Next</small>cb</span><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l14 0" /><path d="M13 18l6 -6" /><path d="M13 6l6 6" /></svg></a></nav>
+<footer class="foot"><a href="https://kreative-kompas.com/"><img class="kk-sig on-light" src="../../_static/kk-signature-light.png" alt="A product of Kreative Kompas"><img class="kk-sig on-dark" src="../../_static/kk-signature-dark.png" alt="A product of Kreative Kompas"></a><p>Khymera Engine manual · built 2026-12-26 from <code>docs/</code> by <code>tools/docs_site/book.py</code> ·
+MIT licence · <a href="../../contents.html">Contents</a> · <a href="../../llms.txt">llms.txt</a></p></footer></main>
+<aside class="toc" aria-label="On this page"><p>On this page</p><ul><li class="l2"><a href="#description">Description</a></li><li class="l2"><a href="#functions">Functions</a></li><li class="l2"><a href="#function-descriptions">Function descriptions</a></li><li class="l3"><a href="#clear">cart.clear</a></li><li class="l3"><a href="#push">cart.push</a></li><li class="l3"><a href="#remove">cart.remove</a></li><li class="l3"><a href="#spawn">cart.spawn</a></li><li class="l3"><a href="#state">cart.state</a></li><li class="l3"><a href="#tip">cart.tip</a></li><li class="l3"><a href="#tune">cart.tune</a></li></ul></aside></div></div></div>
+<script src="../../nav.js"></script><script src="../../_static/book.js"></script>
+</body></html>

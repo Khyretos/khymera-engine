@@ -1,0 +1,42 @@
+# khy/VirtualKeyboard.h
+
+An on-screen keyboard (task 231): the keys of a keyboard as buttons a finger, the mouse or a controller can press, for phones, kiosks, streaming and players without a keyboard. Pure logic, no drawing: keys go out through a Sink (the live game feeds Window::injectKey and injectText, so games and text fields hear them exactly as real keys). The drawing and the pointer are VirtualKeyboardModule's (khy/modules/VirtualKeyboardModule.h). Tested in tests/test_virtual_keyboard.cpp.
+
+- `class VirtualKeyboard`: The keyboard's keys and what pressing them does (see the top of this file).
+- `enum class Layer : uint8_t`: Which set of keys is shown.
+- `enum class Kind : uint8_t`: What a key does: types, presses a key, a modifier, or switches the layer.
+- `enum class Mod : uint8_t`: A modifier's state: off, on for the next key, or locked.
+- `struct Sink`: Where its keys go. Both may be empty (tests set them).
+- `std::function<void(Key key, bool down)> key`: 
+- `std::function<void(const std::string& utf8)> text`: 
+- `struct KeyDef`: One key of a layer.
+- `struct Box`: One key's rectangle, in the pixels of the area given to boxes().
+- `void setSink(Sink sink)`: Where the keys go.
+- `Layer layer() const`: The layer shown.
+- `void setLayer(Layer layer)`: Shows another layer: held keys go up, Shift, Ctrl and Alt stay on.
+- `static const char* layerName(Layer layer)`: "letters", "symbols" or "game".
+- `static bool layerFromName(const std::string& name, Layer* out)`: The layer with that name; false for none.
+- `const std::vector<KeyDef>& keys() const`: The keys of the shown layer, row by row, and where each row starts in keys().
+- `const std::vector<size_t>& rowStarts() const`: index in keys() of each row's first key
+- `std::vector<Box> boxes(float width, float height, float gap = 4.0f) const`: The keys laid out to fill width x height (a gap of `gap` pixels between them); every row is as tall as the others.
+- `int keyAt(float x, float y, float width, float height, float gap = 4.0f) const`: The key at a point of that area, -1 for none.
+- `std::string labelOf(int index) const`: What the key says now (Shift and caps applied).
+- `void press(uint64_t pointer, int index)`: A pointer (a finger id, 0 for the mouse) goes down on a key, or lifts. Down on a new key while one is held moves on.
+- `void release(uint64_t pointer)`: the pointer lifts: its key goes up (a held modifier is spent if a key was typed)
+- `int keyHeldBy(uint64_t pointer) const`: The key (not a modifier) this pointer holds down now, -1 for none: a finger that slides onto another key moves on. the key a finger holds down, -1 for none
+- `void pointerDown(uint64_t pointer, float x, float y, float width, float height, float gap = 4.0f)`: The same by position.
+- `void pointerUp(uint64_t pointer)`: the same as release
+- `bool tap(Key key, const std::string& text = {})`: From code: a key held for one frame (text for a character). false for an unknown key name.
+- `void type(const std::string& utf8)`: Typed text, one tap per character that has a key (the rest goes out as text only).
+- `void tick(double dt)`: Once a frame: key repeat, the release of taps, the double-tap window of Shift.
+- `void releaseAll()`: Lets go of everything held (the keyboard closes, or the window loses focus).
+- `int focus() const`: The key the cursor is on (an index into keys()).
+- `void setFocus(int index)`: Puts the cursor on a key (kept inside the shown layer).
+- `bool moveFocus(int dx, int dy)`: Moves the cursor one key that way: dx wraps round its row, dy goes to the key above or below nearest in x (false at the top or bottom row, or for dx = dy = 0).
+- `void pressFocus(bool down)`: The button under the cursor goes down or up: the key is held as long as the button is.
+- `Mod shift() const`: The state of Shift, Ctrl and Alt, Caps, and whether a key is held now.
+- `Mod ctrl() const`: off, for one key, or locked, as shift()
+- `Mod alt() const`: the same for Alt
+- `bool caps() const`: caps lock on
+- `bool held(int index) const`: key `index` is down under some pointer now
+- `uint32_t serial() const`: Changes whenever what is drawn changes (a layer, a modifier, caps): the drawing redraws labels then.

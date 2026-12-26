@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>world · Khymera manual</title><meta name="description" content="Streamed open worlds - cells near the player load, far ones unload, no loading stops."><link rel="canonical" href="https://khyretos.github.io/khymera-engine/reference/lua/world.html">
+<meta property="og:site_name" content="Khymera Engine"><meta property="og:title" content="world · Khymera manual"><meta property="og:description" content="Streamed open worlds - cells near the player load, far ones unload, no loading stops."><meta property="og:image" content="https://khyretos.github.io/khymera-engine/_static/og-image.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<link rel="alternate" type="text/markdown" href="world.md" title="This page as Markdown">
+<link rel="icon" href="../../_static/favicon.ico" sizes="48x48"><link rel="icon" href="../../_static/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../../_static/apple-touch-icon.png"><meta name="theme-color" content="#0A0A0A">
+<link rel="stylesheet" href="../../_static/book.css">
+<script src="../../_static/theme.js"></script>
+</head><body class="kind-gen page-world">
+<a class="skip" href="#content">Skip to the text</a>
+<div class="layout">
+<aside class="sidebar" id="sidebar" aria-label="The manual">
+<a class="brand" href="../../index.html"><img class="on-dark" src="../../_static/logo.png" alt=""><img class="on-light" src="../../_static/mark-light.svg" alt=""><span>Khymera Engine<small>Manual</small></span></a>
+<form class="search" action="../../search.html" role="search"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 10m-7 0a7 7 0 1 0 14 0a7 7 0 1 0 -14 0" /><path d="M21 21l-6 -6" /></svg><input name="q" type="search" autocomplete="off" placeholder="Search the manual" aria-label="Search the manual"><kbd>/</kbd><div class="results" hidden></div></form>
+<nav class="tree" data-up="../.." data-here="reference/lua/world.html" aria-label="Chapters"><a href="../../contents.html">Contents</a></nav>
+</aside>
+<div class="main">
+<header class="topbar"><button type="button" class="menu" aria-label="Chapters" aria-controls="sidebar"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l16 0" /><path d="M4 12l16 0" /><path d="M4 18l16 0" /></svg></button><ol class="crumbs"><li><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l-2 0l9 -9l9 9l-2 0" /><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-7" /><path d="M9 21v-6a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v6" /></svg><span class="sr">Home</span></a></li><li><a href="../../parts/reference.html">Reference</a></li><li><a href="../lua-api.html">Lua API</a></li><li aria-current="page">world</li></ol>
+<div class="tools"><a class="tool" href="world.md" title="This page as plain Markdown (for AI tools)"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5m0 2a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2z" /><path d="M7 15v-6l2 2l2 -2v6" /><path d="M14 13l2 2l2 -2m-2 2v-6" /></svg><span>Markdown</span></a>
+<button type="button" class="tool theme" aria-label="Light or dark"><svg class="icon dark-only" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454z" /></svg><svg class="icon light-only" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 12m-4 0a4 4 0 1 0 8 0a4 4 0 1 0 -8 0" /><path d="M3 12h1m8 -9v1m8 8h1m-9 8v1m-6.4 -15.4l.7 .7m12.1 -.7l-.7 .7m0 11.4l.7 .7m-12.1 -.7l-.7 .7" /></svg></button></div></header>
+<div class="content-wrap"><main id="content"><article class="doc">
+<p class="kicker">Lua table · module ScriptWorld</p>
+<h1 id="world"><code>world</code></h1>
+<p class="lead">Streamed open worlds - cells near the player load, far ones unload, no loading stops.</p>
+<h2 id="description">Description<a class="anchor" href="#description">#</a></h2>
+<p>World streaming (khy/WorldStream.h, docs/SCENES.md &quot;Streaming&quot;). A world too big for memory is cut into cells (a grid, or your own list). Cells within loadRadius of a focus (the player, the camera) load nearest first; a cell unloads only when every focus is beyond unloadRadius, so standing on a border doesn&#x27;t load and unload every frame. Your load and unload functions do the work (a scene, spawned objects, terrain); a load can answer &quot;pending&quot; and finish later with world.done or world.failed. The hooks CellLoaded, CellUnloaded and CellFailed follow it. 100,000 cells and 16 foci at most.</p>
+<p class="see-guide"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 4v16h-12a2 2 0 0 1 -2 -2v-12a2 2 0 0 1 2 -2h12z" /><path d="M19 16h-12a2 2 0 0 0 -2 2" /><path d="M9 8h6" /></svg> The guide for this part of the engine: <a href="../../SCENES.html">docs/SCENES.md</a></p>
+<h2 id="functions">Functions<a class="anchor" href="#functions">#</a></h2>
+<div class="table-wrap"><table class="summary"><thead><tr><th>Returns</th><th>Function</th><th>What it does</th></tr></thead><tbody>
+<tr><td><code class="type">boolean, string</code></td><td><a href="#contents"><code>world.contents(cell, items)</code></a></td><td>Says what a cell holds (assets and where they stand), for the World panel&#x27;s HLOD bake.</td></tr>
+<tr><td><code class="type">number|nil</code></td><td><a href="#distance"><code>world.distance(name)</code></a></td><td>How far the nearest focus is from a cell&#x27;s edge, in metres (nil for no such cell).</td></tr>
+<tr><td><code class="type">boolean</code></td><td><a href="#done"><code>world.done(name)</code></a></td><td>Says a cell whose load answered &quot;pending&quot; is in now; true if it was pending.</td></tr>
+<tr><td><code class="type">boolean</code></td><td><a href="#failed"><code>world.failed(name, why?)</code></a></td><td>Says a pending cell&#x27;s load failed, and why; it is retried later.</td></tr>
+<tr><td><code class="type">boolean</code></td><td><a href="#focus"><code>world.focus(id, pos)</code></a></td><td>Sets a point the world streams around (the player, a second player); true if taken.</td></tr>
+<tr><td><code class="type">boolean</code></td><td><a href="#force"><code>world.force(name, on?)</code></a></td><td>Loads a cell from anywhere and keeps it (a quest target); false lets it go.</td></tr>
+<tr><td><code class="type">boolean, string</code></td><td><a href="#hlod"><code>world.hlod(opts)</code></a></td><td>Draws a baked stand-in for some cells while they are not all loaded and a focus is near.</td></tr>
+<tr><td><code class="type">boolean</code></td><td><a href="#layer"><code>world.layer(name, on?)</code></a></td><td>Switches a data layer on or off; the cells of a layer that is off stay unloaded.</td></tr>
+<tr><td><code class="type">string[]</code></td><td><a href="#loaded"><code>world.loaded()</code></a></td><td>The names of every loaded cell.</td></tr>
+<tr><td><code class="type">string[]</code></td><td><a href="#loading"><code>world.loading()</code></a></td><td>The names of the cells loading now.</td></tr>
+<tr><td><code class="type">boolean</code></td><td><a href="#pin"><code>world.pin(name, on?)</code></a></td><td>Keeps a cell once it is loaded, however far away; false lets it go.</td></tr>
+<tr><td><code class="type">number</code></td><td><a href="#progress"><code>world.progress()</code></a></td><td>How much of what ready() waits for is in, 0 to 1 (a loading bar).</td></tr>
+<tr><td><code class="type">boolean</code></td><td><a href="#ready"><code>world.ready()</code></a></td><td>True when every cell a focus needs close by is in (for a loading screen).</td></tr>
+<tr><td><code class="type">string|nil</code></td><td><a href="#state"><code>world.state(name)</code></a></td><td>A cell&#x27;s state, &quot;unloaded&quot;, &quot;loading&quot;, &quot;loaded&quot; or &quot;failed&quot; (nil for no such cell).</td></tr>
+<tr><td><code class="type">nothing</code></td><td><a href="#stop"><code>world.stop()</code></a></td><td>Unloads every cell (through your unload) and forgets the world.</td></tr>
+<tr><td><code class="type">boolean, string|nil</code></td><td><a href="#stream"><code>world.stream(opts)</code></a></td><td>Describes the world&#x27;s cells and how they load; returns true, or false and why.</td></tr>
+<tr><td><code class="type">boolean</code></td><td><a href="#unfocus"><code>world.unfocus(id)</code></a></td><td>Removes a focus; true if there was one with that id.</td></tr>
+</tbody></table></div>
+<h2 id="function-descriptions">Function descriptions<a class="anchor" href="#function-descriptions">#</a></h2>
+<section class="api-fn" id="contents"><h3><code>world.contents(cell, items) -&gt; ok, why</code><a class="anchor" href="#contents">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Says what a cell holds (assets and where they stand), for the World panel&#x27;s HLOD bake.</p>
+<p>The editor&#x27;s World panel merges and simplifies these into one stand-in model per group of cells (Bake HLOD, khy/Hlod.h). Each item is {asset, pos = {x, y, z}, yaw, scale}; scale is a number or {x, y, z}. Calling it again replaces the cell&#x27;s list.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>cell</code></td><td><code>string</code></td><td></td><td>The cell&#x27;s name</td></tr><tr><td><code>items</code></td><td><code>table[]</code></td><td></td><td>{asset = &quot;models/x.glb&quot;, pos = {x, y, z}, yaw = degrees, scale = n or {x, y, z}} each</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>ok</code> <code>boolean</code>: It was taken</li><li><code>why</code> <code>string</code>: Why not (no such cell, an item without an asset)</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptWorld.cpp#L406">engine/src/ScriptWorld.cpp:406</a></p>
+</section>
+<section class="api-fn" id="distance"><h3><code>world.distance(name) -&gt; metres</code><a class="anchor" href="#distance">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">How far the nearest focus is from a cell&#x27;s edge, in metres (nil for no such cell).</p>
+<p>0 when a focus stands inside it.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>name</code></td><td><code>string</code></td><td></td><td>The cell</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>metres</code> <code>number</code>|<code>nil</code>: Distance, or nil</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptWorld.cpp#L388">engine/src/ScriptWorld.cpp:388</a></p>
+</section>
+<section class="api-fn" id="done"><h3><code>world.done(name) -&gt; ok</code><a class="anchor" href="#done">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Says a cell whose load answered &quot;pending&quot; is in now; true if it was pending.</p>
+<p>Call it from the callback that finished the work (scene.loadAsync&#x27;s).</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>name</code></td><td><code>string</code></td><td></td><td>The cell</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>ok</code> <code>boolean</code>: It was pending</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptWorld.cpp#L469">engine/src/ScriptWorld.cpp:469</a></p>
+</section>
+<section class="api-fn" id="failed"><h3><code>world.failed(name, why?) -&gt; ok</code><a class="anchor" href="#failed">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Says a pending cell&#x27;s load failed, and why; it is retried later.</p>
+<p>After maxRetries it is given up and the CellFailed hook runs.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>name</code></td><td><code>string</code></td><td></td><td>The cell</td></tr><tr><td><code>why</code> <span class="badge">optional</span></td><td><code>string</code></td><td></td><td>Shown in CellFailed&#x27;s e.reason</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>ok</code> <code>boolean</code>: It was pending</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptWorld.cpp#L476">engine/src/ScriptWorld.cpp:476</a></p>
+</section>
+<section class="api-fn" id="focus"><h3><code>world.focus(id, pos) -&gt; ok</code><a class="anchor" href="#focus">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Sets a point the world streams around (the player, a second player); true if taken.</p>
+<p>Call it as the focus moves (every frame is fine). A new id adds a focus; 16 at most.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>id</code></td><td><code>string</code></td><td></td><td>Your name for it: &quot;player&quot;</td></tr><tr><td><code>pos</code></td><td><a href="../lua-types.html#vec"><code>Vec</code></a></td><td></td><td>Where it is</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>ok</code> <code>boolean</code>: false when 16 foci are in use</li></ul>
+<div class="code" data-lang="lua"><div class="code-bar"><span>Example</span><button type="button" class="copy" aria-label="Copy the code"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></svg><span>Copy</span></button></div><pre><code class="language-lua"><a class="t-api" href="world.html#focus" title="Engine function: open its page">world.focus</a>(<span class="t-s">"player"</span>, <a class="t-api" href="models.html#position" title="Engine function: open its page">models.position</a>(hero))</code></pre></div>
+<p class="api-label">Used in these recipes</p><div class="recipe-strip">
+<a class="recipe" href="../../cookbook/world.html"><img loading="lazy" alt="" src="../../cookbook/media/endless_field.jpg"><span>A world bigger than you&#x27;d ever load at once</span></a>
+</div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptWorld.cpp#L346">engine/src/ScriptWorld.cpp:346</a></p>
+</section>
+<section class="api-fn" id="force"><h3><code>world.force(name, on?) -&gt; ok</code><a class="anchor" href="#force">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Loads a cell from anywhere and keeps it (a quest target); false lets it go.</p>
+<p>A forced cell counts for ready(). Returns false for no such cell.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>name</code></td><td><code>string</code></td><td></td><td>The cell</td></tr><tr><td><code>on</code> <span class="badge">optional</span></td><td><code>boolean</code></td><td></td><td>Default true</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>ok</code> <code>boolean</code>: There is such a cell</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptWorld.cpp#L401">engine/src/ScriptWorld.cpp:401</a></p>
+</section>
+<section class="api-fn" id="hlod"><h3><code>world.hlod(opts) -&gt; ok, why</code><a class="anchor" href="#hlod">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Draws a baked stand-in for some cells while they are not all loaded and a focus is near.</p>
+<p>The stand-in shows while a focus is within distance of the cells&#x27; area and at least one of the cells is not loaded; it goes when all of them are in. A second call with the same name replaces the first.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>opts</code></td><td><code>table</code></td><td></td><td>The stand-in</td></tr><tr><td><code>opts.model</code></td><td><code>string</code></td><td></td><td>The OBJ the World panel baked (scripts/hlod/&lt;name&gt;.obj)</td></tr><tr><td><code>opts.cells</code></td><td><code>string[]</code></td><td></td><td>The cells it stands in for</td></tr><tr><td><code>opts.name</code> <span class="badge">optional</span></td><td><code>string</code></td><td></td><td>Its name; the model&#x27;s path when left out</td></tr><tr><td><code>opts.distance</code> <span class="badge">optional</span></td><td><code>number</code></td><td></td><td>Metres from a focus within which it shows</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>ok</code> <code>boolean</code>: It was taken</li><li><code>why</code> <code>string</code>: Why not (no model, an unknown cell)</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptWorld.cpp#L433">engine/src/ScriptWorld.cpp:433</a></p>
+</section>
+<section class="api-fn" id="layer"><h3><code>world.layer(name, on?) -&gt; on</code><a class="anchor" href="#layer">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Switches a data layer on or off; the cells of a layer that is off stay unloaded.</p>
+<p>Cells join a layer with cells = {{layer = &quot;name&quot;}} or grid = {layer = &quot;name&quot;} in world.stream. Without on, it only answers whether the layer is on.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>name</code></td><td><code>string</code></td><td></td><td>The layer</td></tr><tr><td><code>on</code> <span class="badge">optional</span></td><td><code>boolean</code></td><td></td><td>true switches it on, false off</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>on</code> <code>boolean</code>: Whether the layer is on now</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptWorld.cpp#L462">engine/src/ScriptWorld.cpp:462</a></p>
+</section>
+<section class="api-fn" id="loaded"><h3><code>world.loaded() -&gt; names</code><a class="anchor" href="#loaded">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">The names of every loaded cell.</p>
+<p>In no set order.</p>
+
+<p class="api-label">Gives back</p><ul class="returns"><li><code>names</code> <code>string[]</code>: Cell names</li></ul>
+<p class="api-label">Used in these recipes</p><div class="recipe-strip">
+<a class="recipe" href="../../cookbook/world.html"><img loading="lazy" alt="" src="../../cookbook/media/endless_field.jpg"><span>A world bigger than you&#x27;d ever load at once</span></a>
+</div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptWorld.cpp#L372">engine/src/ScriptWorld.cpp:372</a></p>
+</section>
+<section class="api-fn" id="loading"><h3><code>world.loading() -&gt; names</code><a class="anchor" href="#loading">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">The names of the cells loading now.</p>
+<p>At most maxLoading of them.</p>
+
+<p class="api-label">Gives back</p><ul class="returns"><li><code>names</code> <code>string[]</code>: Cell names</li></ul>
+<p class="api-label">Used in these recipes</p><div class="recipe-strip">
+<a class="recipe" href="../../cookbook/world.html"><img loading="lazy" alt="" src="../../cookbook/media/endless_field.jpg"><span>A world bigger than you&#x27;d ever load at once</span></a>
+</div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptWorld.cpp#L376">engine/src/ScriptWorld.cpp:376</a></p>
+</section>
+<section class="api-fn" id="pin"><h3><code>world.pin(name, on?) -&gt; ok</code><a class="anchor" href="#pin">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Keeps a cell once it is loaded, however far away; false lets it go.</p>
+<p>A pinned cell never unloads for distance. Returns false for no such cell.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>name</code></td><td><code>string</code></td><td></td><td>The cell</td></tr><tr><td><code>on</code> <span class="badge">optional</span></td><td><code>boolean</code></td><td></td><td>Default true</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>ok</code> <code>boolean</code>: There is such a cell</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptWorld.cpp#L397">engine/src/ScriptWorld.cpp:397</a></p>
+</section>
+<section class="api-fn" id="progress"><h3><code>world.progress() -&gt; progress</code><a class="anchor" href="#progress">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">How much of what ready() waits for is in, 0 to 1 (a loading bar).</p>
+<p>The share of the required cells that are loaded.</p>
+
+<p class="api-label">Gives back</p><ul class="returns"><li><code>progress</code> <code>number</code>: 0..1</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptWorld.cpp#L384">engine/src/ScriptWorld.cpp:384</a></p>
+</section>
+<section class="api-fn" id="ready"><h3><code>world.ready() -&gt; ready</code><a class="anchor" href="#ready">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">True when every cell a focus needs close by is in (for a loading screen).</p>
+<p>The cells inside requiredRadius, persistent and forced ones; ones that failed for good don&#x27;t count.</p>
+
+<p class="api-label">Gives back</p><ul class="returns"><li><code>ready</code> <code>boolean</code>: All in</li></ul>
+<div class="code" data-lang="lua"><div class="code-bar"><span>Example</span><button type="button" class="copy" aria-label="Copy the code"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></svg><span>Copy</span></button></div><pre><code class="language-lua"><span class="t-k">if</span> <a class="t-api" href="world.html#ready" title="Engine function: open its page">world.ready</a>() <span class="t-k">then</span> <a class="t-api" href="ui.html#show" title="Engine function: open its page">ui.show</a>(loadingScreen, <span class="t-k">false</span>) <span class="t-k">end</span></code></pre></div>
+<p class="api-label">Used in these recipes</p><div class="recipe-strip">
+<a class="recipe" href="../../cookbook/world.html"><img loading="lazy" alt="" src="../../cookbook/media/endless_field.jpg"><span>A world bigger than you&#x27;d ever load at once</span></a>
+</div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptWorld.cpp#L380">engine/src/ScriptWorld.cpp:380</a></p>
+</section>
+<section class="api-fn" id="state"><h3><code>world.state(name) -&gt; state</code><a class="anchor" href="#state">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">A cell&#x27;s state, &quot;unloaded&quot;, &quot;loading&quot;, &quot;loaded&quot; or &quot;failed&quot; (nil for no such cell).</p>
+<p>&quot;failed&quot; means it was given up after its retries.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>name</code></td><td><code>string</code></td><td></td><td>The cell</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>state</code> <code>string</code>|<code>nil</code>: The state, or nil</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptWorld.cpp#L356">engine/src/ScriptWorld.cpp:356</a></p>
+</section>
+<section class="api-fn" id="stop"><h3><code>world.stop()</code><a class="anchor" href="#stop">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Unloads every cell (through your unload) and forgets the world.</p>
+<p>world.stream starts a new one.</p>
+
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptWorld.cpp#L484">engine/src/ScriptWorld.cpp:484</a></p>
+</section>
+<section class="api-fn" id="stream"><h3><code>world.stream(opts) -&gt; ok, reason</code><a class="anchor" href="#stream">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Describes the world&#x27;s cells and how they load; returns true, or false and why.</p>
+<p>Replaces the world there was (its cells go through the old unload first). A mistake is refused with a reason and the old world carries on. load(cell) gets cell.name, cell.data, cell.minX..cell.maxZ and the middle cell.x, cell.z; it returns true (in), &quot;pending&quot; (call world.done later), or false and why. unload(cell) gets the same.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>opts</code></td><td><code>table</code></td><td></td><td>The world</td></tr><tr><td><code>opts.grid</code> <span class="badge">optional</span></td><td><code>table</code></td><td></td><td>{prefix = &quot;cell&quot;, size = metres, x = {first, last}, z = {first, last}}</td></tr><tr><td><code>opts.cells</code> <span class="badge">optional</span></td><td><code>table[]</code></td><td></td><td>{name, min = {x, z}, max = {x, z}, data, persistent, loadRadius, unloadRadius, bias} each</td></tr><tr><td><code>opts.load</code> <span class="badge">optional</span></td><td><code>function</code></td><td></td><td>fn(cell) -&gt; true, &quot;pending&quot;, or false and why</td></tr><tr><td><code>opts.unload</code> <span class="badge">optional</span></td><td><code>function</code></td><td></td><td>fn(cell)</td></tr><tr><td><code>opts.loadRadius</code> <span class="badge">optional</span></td><td><code>number</code></td><td><code>100</code></td><td>Metres from a focus to a cell&#x27;s edge</td></tr><tr><td><code>opts.unloadRadius</code> <span class="badge">optional</span></td><td><code>number</code></td><td><code>130</code></td><td>Beyond this from every focus a cell goes</td></tr><tr><td><code>opts.requiredRadius</code> <span class="badge">optional</span></td><td><code>number</code></td><td><code>40</code></td><td>Cells this close are what ready() waits for</td></tr><tr><td><code>opts.maxLoaded</code> <span class="badge">optional</span></td><td><code>integer</code></td><td><code>0</code></td><td>The most cells loaded or loading at once (0: no limit); the nearest load first, the rest wait. Forced and persistent cells ignore it</td></tr><tr><td><code>opts.maxLoading</code> <span class="badge">optional</span></td><td><code>integer</code></td><td><code>2</code></td><td>Loads in flight at once</td></tr><tr><td><code>opts.maxStarts</code> <span class="badge">optional</span></td><td><code>integer</code></td><td><code>1</code></td><td>Loads begun per frame</td></tr><tr><td><code>opts.loadTimeout</code> <span class="badge">optional</span></td><td><code>number</code></td><td><code>30</code></td><td>Seconds before a pending load is given up</td></tr><tr><td><code>opts.retryDelay</code> <span class="badge">optional</span></td><td><code>number</code></td><td><code>5</code></td><td>Seconds before a failed cell is tried again</td></tr><tr><td><code>opts.maxRetries</code> <span class="badge">optional</span></td><td><code>integer</code></td><td><code>3</code></td><td>Tries before it is given up for good</td></tr><tr><td><code>opts.followCamera</code> <span class="badge">optional</span></td><td><code>boolean</code></td><td><code>false</code></td><td>Stream around the camera by itself</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>ok</code> <code>boolean</code>: It was taken</li><li><code>reason</code> <code>string</code>|<code>nil</code>: What is wrong with it</li></ul>
+<div class="code" data-lang="lua"><div class="code-bar"><span>Example</span><button type="button" class="copy" aria-label="Copy the code"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></svg><span>Copy</span></button></div><pre><code class="language-lua"><a class="t-api" href="world.html#stream" title="Engine function: open its page">world.stream</a>{grid = {prefix = <span class="t-s">"tile"</span>, size = <span class="t-n">128</span>, x = {-<span class="t-n">8</span>, <span class="t-n">8</span>}, z = {-<span class="t-n">8</span>, <span class="t-n">8</span>}}, followCamera = <span class="t-k">true</span>,
+  load = <span class="t-k">function</span>(cell) <span class="t-k">return</span> <span class="t-k">true</span> <span class="t-k">end</span>, unload = <span class="t-k">function</span>(cell) <span class="t-k">end</span>}</code></pre></div>
+<p class="api-label">Used in these recipes</p><div class="recipe-strip">
+<a class="recipe" href="../../cookbook/world.html"><img loading="lazy" alt="" src="../../cookbook/media/endless_field.jpg"><span>A world bigger than you&#x27;d ever load at once</span></a>
+</div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptWorld.cpp#L229">engine/src/ScriptWorld.cpp:229</a></p>
+</section>
+<section class="api-fn" id="unfocus"><h3><code>world.unfocus(id) -&gt; removed</code><a class="anchor" href="#unfocus">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Removes a focus; true if there was one with that id.</p>
+<p>Cells only it kept close start to unload.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>id</code></td><td><code>string</code></td><td></td><td>As given to world.focus</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>removed</code> <code>boolean</code>: There was one</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptWorld.cpp#L352">engine/src/ScriptWorld.cpp:352</a></p>
+</section>
+</article><nav class="pager" aria-label="Previous and next"><a class="prev" href="wire.html"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l14 0" /><path d="M5 12l6 6" /><path d="M5 12l6 -6" /></svg><span><small>Previous</small>wire</span></a><a class="next" href="zone.html"><span><small>Next</small>zone</span><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l14 0" /><path d="M13 18l6 -6" /><path d="M13 6l6 6" /></svg></a></nav><section class="backlinks"><h2>Pages that link here</h2><ul><li><a href="../../SCENES.html">Scenes</a></li></ul></section>
+<footer class="foot"><a href="https://kreative-kompas.com/"><img class="kk-sig on-light" src="../../_static/kk-signature-light.png" alt="A product of Kreative Kompas"><img class="kk-sig on-dark" src="../../_static/kk-signature-dark.png" alt="A product of Kreative Kompas"></a><p>Khymera Engine manual · built 2026-12-26 from <code>docs/</code> by <code>tools/docs_site/book.py</code> ·
+MIT licence · <a href="../../contents.html">Contents</a> · <a href="../../llms.txt">llms.txt</a></p></footer></main>
+<aside class="toc" aria-label="On this page"><p>On this page</p><ul><li class="l2"><a href="#description">Description</a></li><li class="l2"><a href="#functions">Functions</a></li><li class="l2"><a href="#function-descriptions">Function descriptions</a></li><li class="l3"><a href="#contents">world.contents</a></li><li class="l3"><a href="#distance">world.distance</a></li><li class="l3"><a href="#done">world.done</a></li><li class="l3"><a href="#failed">world.failed</a></li><li class="l3"><a href="#focus">world.focus</a></li><li class="l3"><a href="#force">world.force</a></li><li class="l3"><a href="#hlod">world.hlod</a></li><li class="l3"><a href="#layer">world.layer</a></li><li class="l3"><a href="#loaded">world.loaded</a></li><li class="l3"><a href="#loading">world.loading</a></li><li class="l3"><a href="#pin">world.pin</a></li><li class="l3"><a href="#progress">world.progress</a></li><li class="l3"><a href="#ready">world.ready</a></li><li class="l3"><a href="#state">world.state</a></li><li class="l3"><a href="#stop">world.stop</a></li><li class="l3"><a href="#stream">world.stream</a></li><li class="l3"><a href="#unfocus">world.unfocus</a></li></ul></aside></div></div></div>
+<script src="../../nav.js"></script><script src="../../_static/book.js"></script>
+</body></html>

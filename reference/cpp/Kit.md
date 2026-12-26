@@ -1,0 +1,43 @@
+# khy/Kit.h
+
+Kit tags (task 171, docs/KITS.md; plan research/souls-dungeon-tools.md section 3 "Kit tagger"): every piece of an asset pack tagged once, so every generator can ask for "a wall", "a door with bars" or "a torch for a wall" instead of knowing file names.
+
+- `enum class Role : uint8_t`: What a piece is, to a generator. "prop" is also what a piece is when no rule knew its name (Piece::fallback says so): the hit rate counts those as misses.
+- `const char* roleName(Role role)`: The role's name.
+- `bool roleFromName(const std::string& name, Role& out)`: Finds a role from its name; false when unknown.
+- `struct Bounds`: The size of a piece's box, in metres.
+- `glm::vec3 size() const`: The size of the box.
+- `struct Socket`: Where a piece joins its neighbour: a wall's two ends and top, a floor's four edges. Model space (metres when the piece is measured, else in cells: Piece::bounds.known says).
+- `struct Grip`: Where a hand holds a weapon and what of it strikes, as fractions of its length from the handle's end (0) to the far end (1) along its long axis.
+- `struct Piece`: One piece of a kit: its name, file, role, tags and size.
+- `bool has(const std::string& tag) const`: True when the piece has the tag.
+- `struct Kit`: A kit: a pack's pieces and the grid step they fit on.
+- `const Piece* find(const std::string& name) const`: A piece by name, or null.
+- `Piece* find(const std::string& name)`: A piece by name, to change, or null.
+- `std::vector<std::string> words(const std::string& name)`: The name's words: "SM_Env_Wall_Window_Bars_01" -> SM Env Wall Window Bars 01; CamelCase splits ("DoorDouble" -> Door Double, "TorchStick" -> Torch Stick), "Coner" reads as "Corner".
+- `Piece guess(const std::string& name)`: A piece's role, tags, family and variant from its name alone (bounds unknown).
+- `void measure(Piece& piece, const Bounds& bounds, float module)`: Its footprint, pivot and sockets from its bounds and the kit's module (0: in cells of 1).
+- `void guessModule(Kit& kit)`: The module and storey height: the plainest measured wall's width and height, rounded to half a metre (pieces overlap a few cm at their joints). 0 when no wall is measured.
+- `Kit guessKit(const std::string& pack, const std::vector<std::string>& names, const std::map<std::string, Bounds>& bounds = {}, const Kit* previous = nullptr)`: A whole pack: every name guessed, the bounds given measured (by name, may be empty), the module found, and the pieces a person fixed in `previous` kept as they were.
+- `bool guessGrip(const Piece& piece, Grip& out)`: A weapon's grip from its name (the kind's usual hilt, guard and strike), and from its shape: the points of its mesh (model space). The shape version finds the long axis, the handle's end (khy::modelHandleEnd's rule: a cross guard near the handle, a head at the far end) and the guard as the widest slice in the handle's half, and puts the hilt between the end and it.
+- `Grip gripFromShape(const std::vector<glm::vec3>& points, const Grip& byName)`: the shape version, starting from the name's grip
+- `std::string toJson(const Kit& kit)`: format "khy.kit" v1; keys and numbers written the same way every time (diff-friendly).
+- `[[nodiscard]] bool fromJson(const std::string& text, Kit& out, std::string* error = nullptr)`: false with the reason
+- `[[nodiscard]] bool load(const std::filesystem::path& file, Kit& out, std::string* error = nullptr)`: fromJson() on a file
+- `[[nodiscard]] bool save(const Kit& kit, const std::filesystem::path& file, std::string* error = nullptr)`: toJson() to a file
+- `struct Want`: What a generator wants: a role with all of `all` tags and none of `none`; `fits`: only pieces measured to whole cells (a variant of another size would stick out or leave a gap).
+- `std::vector<const Piece*> matches(const Kit& kit, const Want& want)`: Every piece that matches, plainest first: fewest name words, then the lowest number, then by name.
+- `const Piece* pick(const Kit& kit, const Want& want)`: The plainest match (nullptr none): the same answer every time, for the same kit.
+- `const Piece* pickVaried(const Kit& kit, const Want& want, float roll)`: A match by weight from `roll` (0..1): variety from a generator's own seed tree.
+- `struct Report`: How well the kit was sorted: pieces named, measured and set by hand.
+- `float hitRate() const`: The share of pieces a rule recognised.
+- `std::string text() const`: a few lines for a person
+- `Report report(const Kit& kit)`: Counts how well a kit was sorted.
+- `float accuracy(const Kit& kit, const std::map<std::string, Role>& truth, std::vector<std::string>* misses = nullptr)`: The guess against a person's answers (name -> role): the share it got right, and the misses ("SM_X: guessed prop, is wall"). Pieces not in `truth` don't count.
+- `std::vector<std::string> missing(const Kit& kit, const std::string& scenario)`: What a scenario needs that the kit lacks: "dungeon" (floor, wall, door, corner, stair, torch, chest), "city" (road, crossing, pavement, building, street lamp, tree, bench, bin), "weapons" (a sword, a shield, a bow, a hammer). Each line names the want. Unknown scenario: one line saying so.
+- `std::vector<std::string> scenarios()`: the scenario names missing() knows
+- `const Kit* find(const std::string& pack)`: The process's kits, loaded once from the first folder that has <pack>.kit.json: KHY_KITS_DIR, then <runtime>/assets/kits, then assets/kits from the working folder. A pack is found by its name or an alias. nullptr when no file has it.
+- `std::vector<const Kit*> all()`: Every kit file in the folders (by pack).
+- `void setFolders(std::vector<std::filesystem::path> folders)`: Tests and tools: look only in these folders from now on (clears what was loaded).
+- `std::vector<std::filesystem::path> folders()`: the folders looked in now (setFolders', or the defaults)
+- `std::string lastProblem()`: Why the last file failed to load ("" none failed).

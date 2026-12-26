@@ -1,0 +1,44 @@
+# khy/ui/Page.h
+
+A page on screen: a menu, a HUD, a dialog (task 223, docs/BACKENDS.md "UI"). A page is an .rml file plus the values it shows and the handlers its buttons call. A game uses these types and never the UI library's, so the library behind (RmlUi today) can change. Nothing here names it.
+
+- `class Value`: What a page shows: a switch, a number, text, a list, or named fields.
+- `enum class Kind : uint8_t`: What a page value holds: nothing, a bool, a number, a text, a list or an object.
+- `static Value list()`: Makes an empty list value.
+- `static Value object()`: Makes an empty object value.
+- `Kind kind() const`: What kind of value this is.
+- `bool asBool() const`: The value as true or false.
+- `double asNumber() const`: The value as a number.
+- `int asInt() const`: The value as a whole number.
+- `const std::string& asText() const`: The value as text.
+- `Value& push(Value item)`: A list: push() adds an item, at() reads one, size() counts them.
+- `size_t size() const`: How many items a list holds.
+- `const Value& at(size_t i) const`: A list's item (read only).
+- `Value& at(size_t i)`: A list's item.
+- `const Value* find(const std::string& field) const`: A field of an object value, or null.
+- `const std::map<std::string, Value>& fields() const`: All fields of an object value.
+- `struct PageValue`: One value a page declared, for tools (the editor's UI tab lists them to bind, so a binding is picked, never typed).
+- `std::vector<PageValue> pageValues()`: Every value every live page declared, by model then name.
+- `void pagesUiShutDown()`: Called by the UI module when RmlUi goes down: every page still alive forgets its document, so destroying it afterwards touches nothing. Games never call this.
+- `class Page`: A page on screen: declare its values and handlers, load a .rml file, then show it.
+- `void declare(const std::string& name, Value start)`: Before load(): the values the page reads and the handlers it calls.
+- `void on(const std::string& event, Handler handler)`: Calls the handler when the page sends that event (data-event-click="name" in the .rml).
+- `void onChange(const std::string& name, std::function<void(const Value&)> fn)`: A value an input in the .rml writes (<input data-value="address"/>, a checkbox): get(name) reads what the player typed, and onChange calls `fn` each time it changes. Works after declare(), before or after load().
+- `[[nodiscard]] bool load(const std::string& path)`: Reads the .rml (a path under the game's folder, or an absolute path). False, with a warning in the log, when it can't.
+- `[[nodiscard]] bool loadText(const std::string& markup, const std::string& name, std::source_location where = std::source_location::current())`: The same with markup made in code; `name` is what the log calls it and where its relative paths (images, style sheets) start. `where` (left as it is) is the C++ file that holds the markup: the editor's UI view shows it as the page's source (G600).
+- `[[nodiscard]] bool loaded() const`: True when the page's markup loaded.
+- `Document document() const`: The loaded page's elements (khy/ui/Element.h), for what values and handlers don't cover. Empty before load().
+- `void show()`: Shows the page.
+- `void toFront()`: Draws the page over the other pages from now on.
+- `void hide()`: Hides the page.
+- `bool visible() const`: True when the page is shown.
+- `void set(const std::string& name, Value value)`: After load(): changes a declared value. A value that is the same as before does nothing.
+- `const Value& get(const std::string& name) const`: A value set on the page (or declared), or none.
+- `bool has(const std::string& id) const`: Elements by their id="" in the .rml.
+- `void setText(const std::string& id, const std::string& text)`: Sets an element's text by its id.
+- `void setClass(const std::string& id, const std::string& name, bool on)`: Sets or clears a class on an element by its id.
+- `void setProperty(const std::string& id, const std::string& property, const std::string& value)`: Sets a style property on an element by its id.
+- `void setAttribute(const std::string& id, const std::string& attribute, const std::string& value)`: Sets an attribute on an element by its id.
+- `Box box(const std::string& id) const`: Where an element is on screen, by its id.
+- `void listen(const std::string& selector, const std::string& event, ElementHandler fn)`: Hears an event of the elements a selector names: "#id" or ".class". Events: click, dblclick, mouseover, mouseout, focus, blur, dragstart, dragover, dragdrop, dragend (the .rml marks what can be dragged with drag="drag"). It reaches `fn` for the matching element or the one inside it. Before or after load().
+- `bool over(const std::string& id, float x, float y) const`: Is the point (window points, like a mouse event's x, y) inside the element? False if there is no such element or it is hidden.

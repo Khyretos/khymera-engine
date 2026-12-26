@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>timeline · Khymera manual</title><meta name="description" content="Cutscenes and sequences - keyframe tracks, events, markers, clips on a clock."><link rel="canonical" href="https://khyretos.github.io/khymera-engine/reference/lua/timeline.html">
+<meta property="og:site_name" content="Khymera Engine"><meta property="og:title" content="timeline · Khymera manual"><meta property="og:description" content="Cutscenes and sequences - keyframe tracks, events, markers, clips on a clock."><meta property="og:image" content="https://khyretos.github.io/khymera-engine/_static/og-image.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<link rel="alternate" type="text/markdown" href="timeline.md" title="This page as Markdown">
+<link rel="icon" href="../../_static/favicon.ico" sizes="48x48"><link rel="icon" href="../../_static/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../../_static/apple-touch-icon.png"><meta name="theme-color" content="#0A0A0A">
+<link rel="stylesheet" href="../../_static/book.css">
+<script src="../../_static/theme.js"></script>
+</head><body class="kind-gen page-timeline">
+<a class="skip" href="#content">Skip to the text</a>
+<div class="layout">
+<aside class="sidebar" id="sidebar" aria-label="The manual">
+<a class="brand" href="../../index.html"><img class="on-dark" src="../../_static/logo.png" alt=""><img class="on-light" src="../../_static/mark-light.svg" alt=""><span>Khymera Engine<small>Manual</small></span></a>
+<form class="search" action="../../search.html" role="search"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 10m-7 0a7 7 0 1 0 14 0a7 7 0 1 0 -14 0" /><path d="M21 21l-6 -6" /></svg><input name="q" type="search" autocomplete="off" placeholder="Search the manual" aria-label="Search the manual"><kbd>/</kbd><div class="results" hidden></div></form>
+<nav class="tree" data-up="../.." data-here="reference/lua/timeline.html" aria-label="Chapters"><a href="../../contents.html">Contents</a></nav>
+</aside>
+<div class="main">
+<header class="topbar"><button type="button" class="menu" aria-label="Chapters" aria-controls="sidebar"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l16 0" /><path d="M4 12l16 0" /><path d="M4 18l16 0" /></svg></button><ol class="crumbs"><li><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l-2 0l9 -9l9 9l-2 0" /><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-7" /><path d="M9 21v-6a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v6" /></svg><span class="sr">Home</span></a></li><li><a href="../../parts/reference.html">Reference</a></li><li><a href="../lua-api.html">Lua API</a></li><li aria-current="page">timeline</li></ol>
+<div class="tools"><a class="tool" href="timeline.md" title="This page as plain Markdown (for AI tools)"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5m0 2a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2z" /><path d="M7 15v-6l2 2l2 -2v6" /><path d="M14 13l2 2l2 -2m-2 2v-6" /></svg><span>Markdown</span></a>
+<button type="button" class="tool theme" aria-label="Light or dark"><svg class="icon dark-only" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454z" /></svg><svg class="icon light-only" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 12m-4 0a4 4 0 1 0 8 0a4 4 0 1 0 -8 0" /><path d="M3 12h1m8 -9v1m8 8h1m-9 8v1m-6.4 -15.4l.7 .7m12.1 -.7l-.7 .7m0 11.4l.7 .7m-12.1 -.7l-.7 .7" /></svg></button></div></header>
+<div class="content-wrap"><main id="content"><article class="doc">
+<p class="kicker">Lua table · module ScriptTimeline</p>
+<h1 id="timeline"><code>timeline</code></h1>
+<p class="lead">Cutscenes and sequences - keyframe tracks, events, markers, clips on a clock.</p>
+<h2 id="description">Description<a class="anchor" href="#description">#</a></h2>
+<p>Timelines (khy/Timeline.h, docs/TIMELINE.md): a clock you can play, pause, scrub and reverse, with tracks of keyframes for any property, events and markers at times, spans that are on for a while, animation clips and nested timelines. Values go to the functions you bind; the hooks TimelineEvent, TimelineMarker, TimelineActive, TimelineClip, TimelineDone and TimelineLoop follow it. A script&#x27;s timelines go when it is unloaded; 256 at most.</p>
+<p class="see-guide"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 4v16h-12a2 2 0 0 1 -2 -2v-12a2 2 0 0 1 2 -2h12z" /><path d="M19 16h-12a2 2 0 0 0 -2 2" /><path d="M9 8h6" /></svg> The guide for this part of the engine: <a href="../../TIMELINE.html">docs/TIMELINE.md</a></p>
+<h2 id="functions">Functions<a class="anchor" href="#functions">#</a></h2>
+<div class="table-wrap"><table class="summary"><thead><tr><th>Returns</th><th>Function</th><th>What it does</th></tr></thead><tbody>
+<tr><td><code class="type">nothing</code></td><td><a href="#bind"><code>timeline.bind(tl, target, property?, fn)</code></a></td><td>Gives a target&#x27;s values (or one property&#x27;s) to a function as the timeline plays.</td></tr>
+<tr><td><code class="type">integer</code></td><td><a href="#count"><code>timeline.count()</code></a></td><td>How many timelines exist now, every script&#x27;s.</td></tr>
+<tr><td><code class="type">integer</code></td><td><a href="#create"><code>timeline.create(spec)</code></a></td><td>Builds a timeline from tracks, events, markers, spans, clips and subs; returns its id.</td></tr>
+<tr><td><code class="type">nothing</code></td><td><a href="#destroy"><code>timeline.destroy(tl)</code></a></td><td>Removes a timeline and its bound functions.</td></tr>
+<tr><td><code class="type">number</code></td><td><a href="#duration"><code>timeline.duration(tl)</code></a></td><td>How long the timeline is, in seconds.</td></tr>
+<tr><td><code class="type">boolean</code></td><td><a href="#exists"><code>timeline.exists(tl)</code></a></td><td>True when the id is a timeline that still exists.</td></tr>
+<tr><td><code class="type">boolean</code></td><td><a href="#finished"><code>timeline.finished(tl)</code></a></td><td>True once a &quot;once&quot; timeline has reached its end.</td></tr>
+<tr><td><code class="type">string</code></td><td><a href="#json"><code>timeline.json(tl)</code></a></td><td>The timeline as JSON text (to save, or to show in the editor).</td></tr>
+<tr><td><code class="type">integer|nil, string|nil</code></td><td><a href="#load"><code>timeline.load(file)</code></a></td><td>Builds a timeline from a JSON file in the game&#x27;s folder; returns its id, or nil and why.</td></tr>
+<tr><td><code class="type">integer</code></td><td><a href="#loops"><code>timeline.loops(tl)</code></a></td><td>How many times the timeline has looped (or ping-ponged).</td></tr>
+<tr><td><code class="type">nothing</code></td><td><a href="#pause"><code>timeline.pause(tl)</code></a></td><td>Pauses a timeline where it is.</td></tr>
+<tr><td><code class="type">nothing</code></td><td><a href="#play"><code>timeline.play(tl, opts?)</code></a></td><td>Plays a timeline (from a time, at a speed, wrapping); a finished one starts over.</td></tr>
+<tr><td><code class="type">boolean</code></td><td><a href="#playing"><code>timeline.playing(tl)</code></a></td><td>True while the timeline plays.</td></tr>
+<tr><td><code class="type">nothing</code></td><td><a href="#resume"><code>timeline.resume(tl)</code></a></td><td>Plays a paused timeline on from where it is.</td></tr>
+<tr><td><code class="type">nothing</code></td><td><a href="#seek"><code>timeline.seek(tl, seconds, fireEvents?)</code></a></td><td>Jumps to a time; every value is re-sent (events only when asked, and forwards).</td></tr>
+<tr><td><code class="type">boolean</code></td><td><a href="#seektomarker"><code>timeline.seekToMarker(tl, marker, fireEvents?)</code></a></td><td>Jumps to a named marker; false if there is none.</td></tr>
+<tr><td><code class="type">number</code></td><td><a href="#speed"><code>timeline.speed(tl, speed?)</code></a></td><td>Reads or sets a timeline&#x27;s speed; negative plays backwards.</td></tr>
+<tr><td><code class="type">nothing</code></td><td><a href="#stop"><code>timeline.stop(tl)</code></a></td><td>Stops a timeline; spans and clips that were on end.</td></tr>
+<tr><td><code class="type">number</code></td><td><a href="#time"><code>timeline.time(tl)</code></a></td><td>Where the timeline is, in seconds.</td></tr>
+<tr><td><code class="type">nothing</code></td><td><a href="#unbind"><code>timeline.unbind(tl, target, property?)</code></a></td><td>Removes the function bound to a target (or one of its properties).</td></tr>
+<tr><td><code class="type">integer</code></td><td><a href="#walkout"><code>timeline.walkOut(spec)</code></a></td><td>Builds a lobby walk-out (get up, stretch, cheer, out of the door) as a timeline.</td></tr>
+</tbody></table></div>
+<h2 id="function-descriptions">Function descriptions<a class="anchor" href="#function-descriptions">#</a></h2>
+<section class="api-fn" id="bind"><h3><code>timeline.bind(tl, target, property?, fn)</code><a class="anchor" href="#bind">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Gives a target&#x27;s values (or one property&#x27;s) to a function as the timeline plays.</p>
+<p>fn(property, value): a number, a Vec, a quaternion {x, y, z, w} or a colour {r, g, b, a}. Binding again replaces it.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>tl</code></td><td><code>integer</code></td><td></td><td>The timeline</td></tr><tr><td><code>target</code></td><td><code>string</code></td><td></td><td>A track&#x27;s target</td></tr><tr><td><code>property</code> <span class="badge">optional</span></td><td><code>string</code></td><td></td><td>Only this property</td></tr><tr><td><code>fn</code></td><td><code>function</code></td><td></td><td>fn(property, value)</td></tr></tbody></table></div>
+<p class="api-label">Errors</p><ul class="errors"><li>no timeline (destroyed, or its script was reloaded)</li></ul>
+<div class="code" data-lang="lua"><div class="code-bar"><span>Example</span><button type="button" class="copy" aria-label="Copy the code"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></svg><span>Copy</span></button></div><pre><code class="language-lua"><a class="t-api" href="timeline.html#bind" title="Engine function: open its page">timeline.bind</a>(door, <span class="t-s">"hero"</span>, <span class="t-s">"position"</span>, <span class="t-k">function</span>(_, pos) <a class="t-api" href="models.html#move" title="Engine function: open its page">models.move</a>(hero, pos) <span class="t-k">end</span>)</code></pre></div>
+<p class="api-label">Used in these recipes</p><div class="recipe-strip">
+<a class="recipe" href="../../cookbook/world.html"><img loading="lazy" alt="" src="../../cookbook/media/stroll.jpg"><span>A little scene on a timeline</span></a>
+</div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptTimeline.cpp#L528">engine/src/ScriptTimeline.cpp:528</a></p>
+</section>
+<section class="api-fn" id="count"><h3><code>timeline.count() -&gt; n</code><a class="anchor" href="#count">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">How many timelines exist now, every script&#x27;s.</p>
+<p>256 at most.</p>
+
+<p class="api-label">Gives back</p><ul class="returns"><li><code>n</code> <code>integer</code>: Timelines</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptTimeline.cpp#L560">engine/src/ScriptTimeline.cpp:560</a></p>
+</section>
+<section class="api-fn" id="create"><h3><code>timeline.create(spec) -&gt; tl</code><a class="anchor" href="#create">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Builds a timeline from tracks, events, markers, spans, clips and subs; returns its id.</p>
+<p>See docs/TIMELINE.md for every field. A mistake names its path (&quot;tracks[0].keys[0]: needs t&quot;). 256 timelines at most.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>spec</code></td><td><code>table</code></td><td></td><td>The timeline</td></tr><tr><td><code>spec.duration</code> <span class="badge">optional</span></td><td><code>number</code></td><td></td><td>Seconds (default: the last key)</td></tr><tr><td><code>spec.wrap</code> <span class="badge">optional</span></td><td><code>string</code></td><td><code>&quot;once&quot;</code></td><td>&quot;once&quot;, &quot;loop&quot; or &quot;pingpong&quot;</td></tr><tr><td><code>spec.speed</code> <span class="badge">optional</span></td><td><code>number</code></td><td><code>1</code></td><td>Negative plays backwards</td></tr><tr><td><code>spec.tracks</code> <span class="badge">optional</span></td><td><code>table[]</code></td><td></td><td>{target, property, kind = &quot;scalar&quot;|&quot;vec3&quot;|&quot;quat&quot;|&quot;color&quot;, keys = {{t, v, ease}}}</td></tr><tr><td><code>spec.events</code> <span class="badge">optional</span></td><td><code>table[]</code></td><td></td><td>{t, name, data}</td></tr><tr><td><code>spec.markers</code> <span class="badge">optional</span></td><td><code>table[]</code></td><td></td><td>{t, name}</td></tr><tr><td><code>spec.spans</code> <span class="badge">optional</span></td><td><code>table[]</code></td><td></td><td>{target, start, end}</td></tr><tr><td><code>spec.clips</code> <span class="badge">optional</span></td><td><code>table[]</code></td><td></td><td>{target, clip, start, end, loop, speed, blend}</td></tr><tr><td><code>spec.subs</code> <span class="badge">optional</span></td><td><code>table[]</code></td><td></td><td>Nested timelines, started at a time</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>tl</code> <code>integer</code>: The timeline</li></ul>
+<p class="api-label">Errors</p><ul class="errors"><li>timelines already (timeline.destroy the ones you are done with)</li></ul>
+<div class="code" data-lang="lua"><div class="code-bar"><span>Example</span><button type="button" class="copy" aria-label="Copy the code"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></svg><span>Copy</span></button></div><pre><code class="language-lua"><span class="t-k">local</span> door = <a class="t-api" href="timeline.html#create" title="Engine function: open its page">timeline.create</a>{duration = <span class="t-n">6</span>, tracks = {{target = <span class="t-s">"door"</span>, property = <span class="t-s">"height"</span>, keys = {{t = <span class="t-n">0</span>, v = <span class="t-n">0</span>, ease = <span class="t-s">"smooth"</span>}, {t = <span class="t-n">2</span>, v = <span class="t-n">3</span>}}}}}</code></pre></div>
+<p class="api-label">Used in these recipes</p><div class="recipe-strip">
+<a class="recipe" href="../../cookbook/world.html"><img loading="lazy" alt="" src="../../cookbook/media/stroll.jpg"><span>A little scene on a timeline</span></a>
+</div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptTimeline.cpp#L356">engine/src/ScriptTimeline.cpp:356</a></p>
+</section>
+<section class="api-fn" id="destroy"><h3><code>timeline.destroy(tl)</code><a class="anchor" href="#destroy">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Removes a timeline and its bound functions.</p>
+<p>Not from inside its own callbacks.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>tl</code></td><td><code>integer</code></td><td></td><td>The timeline</td></tr></tbody></table></div>
+<p class="api-label">Errors</p><ul class="errors"><li>no timeline (destroyed, or its script was reloaded)</li><li>this timeline is ticking</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptTimeline.cpp#L549">engine/src/ScriptTimeline.cpp:549</a></p>
+</section>
+<section class="api-fn" id="duration"><h3><code>timeline.duration(tl) -&gt; seconds</code><a class="anchor" href="#duration">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">How long the timeline is, in seconds.</p>
+<p>One pass, without loops.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>tl</code></td><td><code>integer</code></td><td></td><td>The timeline</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>seconds</code> <code>number</code>: Its length</li></ul>
+<p class="api-label">Errors</p><ul class="errors"><li>no timeline (destroyed, or its script was reloaded)</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptTimeline.cpp#L499">engine/src/ScriptTimeline.cpp:499</a></p>
+</section>
+<section class="api-fn" id="exists"><h3><code>timeline.exists(tl) -&gt; exists</code><a class="anchor" href="#exists">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">True when the id is a timeline that still exists.</p>
+<p>False after timeline.destroy or when its script reloaded.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>tl</code></td><td><code>integer</code></td><td></td><td>The timeline</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>exists</code> <code>boolean</code>: It exists</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptTimeline.cpp#L556">engine/src/ScriptTimeline.cpp:556</a></p>
+</section>
+<section class="api-fn" id="finished"><h3><code>timeline.finished(tl) -&gt; finished</code><a class="anchor" href="#finished">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">True once a &quot;once&quot; timeline has reached its end.</p>
+<p>The TimelineDone hook ran.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>tl</code></td><td><code>integer</code></td><td></td><td>The timeline</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>finished</code> <code>boolean</code>: It is over</li></ul>
+<p class="api-label">Errors</p><ul class="errors"><li>no timeline (destroyed, or its script was reloaded)</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptTimeline.cpp#L507">engine/src/ScriptTimeline.cpp:507</a></p>
+</section>
+<section class="api-fn" id="json"><h3><code>timeline.json(tl) -&gt; text</code><a class="anchor" href="#json">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">The timeline as JSON text (to save, or to show in the editor).</p>
+<p>timeline.load reads it back.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>tl</code></td><td><code>integer</code></td><td></td><td>The timeline</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>text</code> <code>string</code>: JSON</li></ul>
+<p class="api-label">Errors</p><ul class="errors"><li>no timeline (destroyed, or its script was reloaded)</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptTimeline.cpp#L565">engine/src/ScriptTimeline.cpp:565</a></p>
+</section>
+<section class="api-fn" id="load"><h3><code>timeline.load(file) -&gt; tl, reason</code><a class="anchor" href="#load">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Builds a timeline from a JSON file in the game&#x27;s folder; returns its id, or nil and why.</p>
+<p>The same fields as timeline.create.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>file</code></td><td><code>string</code></td><td></td><td>&quot;cutscenes/intro.json&quot;</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>tl</code> <code>integer</code>|<code>nil</code>: The timeline</li><li><code>reason</code> <code>string</code>|<code>nil</code>: Can&#x27;t open it, not JSON, or what is wrong</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptTimeline.cpp#L431">engine/src/ScriptTimeline.cpp:431</a></p>
+</section>
+<section class="api-fn" id="loops"><h3><code>timeline.loops(tl) -&gt; n</code><a class="anchor" href="#loops">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">How many times the timeline has looped (or ping-ponged).</p>
+<p>0 on its first pass.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>tl</code></td><td><code>integer</code></td><td></td><td>The timeline</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>n</code> <code>integer</code>: Loops</li></ul>
+<p class="api-label">Errors</p><ul class="errors"><li>no timeline (destroyed, or its script was reloaded)</li></ul>
+<p class="api-label">Used in these recipes</p><div class="recipe-strip">
+<a class="recipe" href="../../cookbook/world.html"><img loading="lazy" alt="" src="../../cookbook/media/stroll.jpg"><span>A little scene on a timeline</span></a>
+</div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptTimeline.cpp#L511">engine/src/ScriptTimeline.cpp:511</a></p>
+</section>
+<section class="api-fn" id="pause"><h3><code>timeline.pause(tl)</code><a class="anchor" href="#pause">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Pauses a timeline where it is.</p>
+<p>timeline.resume goes on.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>tl</code></td><td><code>integer</code></td><td></td><td>The timeline</td></tr></tbody></table></div>
+<p class="api-label">Errors</p><ul class="errors"><li>no timeline (destroyed, or its script was reloaded)</li></ul>
+<p class="api-label">Used in these recipes</p><div class="recipe-strip">
+<a class="recipe" href="../../cookbook/world.html"><img loading="lazy" alt="" src="../../cookbook/media/stroll.jpg"><span>A little scene on a timeline</span></a>
+</div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptTimeline.cpp#L466">engine/src/ScriptTimeline.cpp:466</a></p>
+</section>
+<section class="api-fn" id="play"><h3><code>timeline.play(tl, opts?)</code><a class="anchor" href="#play">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Plays a timeline (from a time, at a speed, wrapping); a finished one starts over.</p>
+<p>The options change the timeline&#x27;s speed and wrap from now on.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>tl</code></td><td><code>integer</code></td><td></td><td>The timeline</td></tr><tr><td><code>opts</code> <span class="badge">optional</span></td><td><code>table</code></td><td></td><td>How</td></tr><tr><td><code>opts.from</code> <span class="badge">optional</span></td><td><code>number</code></td><td></td><td>Seconds to start at</td></tr><tr><td><code>opts.speed</code> <span class="badge">optional</span></td><td><code>number</code></td><td></td><td>1 normal, negative backwards</td></tr><tr><td><code>opts.wrap</code> <span class="badge">optional</span></td><td><code>string</code></td><td></td><td>&quot;once&quot;, &quot;loop&quot; or &quot;pingpong&quot;</td></tr></tbody></table></div>
+<p class="api-label">Errors</p><ul class="errors"><li>no timeline (destroyed, or its script was reloaded)</li><li>wrap is &quot;once&quot;, &quot;loop&quot; or &quot;pingpong&quot;</li></ul>
+<div class="code" data-lang="lua"><div class="code-bar"><span>Example</span><button type="button" class="copy" aria-label="Copy the code"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></svg><span>Copy</span></button></div><pre><code class="language-lua"><a class="t-api" href="timeline.html#play" title="Engine function: open its page">timeline.play</a>(door, {speed = <span class="t-n">2</span>})</code></pre></div>
+<p class="api-label">Used in these recipes</p><div class="recipe-strip">
+<a class="recipe" href="../../cookbook/world.html"><img loading="lazy" alt="" src="../../cookbook/media/stroll.jpg"><span>A little scene on a timeline</span></a>
+</div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptTimeline.cpp#L454">engine/src/ScriptTimeline.cpp:454</a></p>
+</section>
+<section class="api-fn" id="playing"><h3><code>timeline.playing(tl) -&gt; playing</code><a class="anchor" href="#playing">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">True while the timeline plays.</p>
+<p>False when paused, stopped or finished.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>tl</code></td><td><code>integer</code></td><td></td><td>The timeline</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>playing</code> <code>boolean</code>: It plays</li></ul>
+<p class="api-label">Errors</p><ul class="errors"><li>no timeline (destroyed, or its script was reloaded)</li></ul>
+<p class="api-label">Used in these recipes</p><div class="recipe-strip">
+<a class="recipe" href="../../cookbook/world.html"><img loading="lazy" alt="" src="../../cookbook/media/stroll.jpg"><span>A little scene on a timeline</span></a>
+</div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptTimeline.cpp#L503">engine/src/ScriptTimeline.cpp:503</a></p>
+</section>
+<section class="api-fn" id="resume"><h3><code>timeline.resume(tl)</code><a class="anchor" href="#resume">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Plays a paused timeline on from where it is.</p>
+<p>Like play without starting over.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>tl</code></td><td><code>integer</code></td><td></td><td>The timeline</td></tr></tbody></table></div>
+<p class="api-label">Errors</p><ul class="errors"><li>no timeline (destroyed, or its script was reloaded)</li></ul>
+<p class="api-label">Used in these recipes</p><div class="recipe-strip">
+<a class="recipe" href="../../cookbook/world.html"><img loading="lazy" alt="" src="../../cookbook/media/stroll.jpg"><span>A little scene on a timeline</span></a>
+</div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptTimeline.cpp#L470">engine/src/ScriptTimeline.cpp:470</a></p>
+</section>
+<section class="api-fn" id="seek"><h3><code>timeline.seek(tl, seconds, fireEvents?)</code><a class="anchor" href="#seek">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Jumps to a time; every value is re-sent (events only when asked, and forwards).</p>
+<p>For scrubbing in an editor or skipping a cutscene.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>tl</code></td><td><code>integer</code></td><td></td><td>The timeline</td></tr><tr><td><code>seconds</code></td><td><code>number</code></td><td></td><td>The time</td></tr><tr><td><code>fireEvents</code> <span class="badge">optional</span></td><td><code>boolean</code></td><td></td><td>Default false</td></tr></tbody></table></div>
+<p class="api-label">Errors</p><ul class="errors"><li>no timeline (destroyed, or its script was reloaded)</li><li>the time must be a number</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptTimeline.cpp#L481">engine/src/ScriptTimeline.cpp:481</a></p>
+</section>
+<section class="api-fn" id="seektomarker"><h3><code>timeline.seekToMarker(tl, marker, fireEvents?) -&gt; found</code><a class="anchor" href="#seektomarker">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Jumps to a named marker; false if there is none.</p>
+<p>As timeline.seek.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>tl</code></td><td><code>integer</code></td><td></td><td>The timeline</td></tr><tr><td><code>marker</code></td><td><code>string</code></td><td></td><td>The marker&#x27;s name</td></tr><tr><td><code>fireEvents</code> <span class="badge">optional</span></td><td><code>boolean</code></td><td></td><td>Default false</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>found</code> <code>boolean</code>: There is such a marker</li></ul>
+<p class="api-label">Errors</p><ul class="errors"><li>no timeline (destroyed, or its script was reloaded)</li></ul>
+<div class="code" data-lang="lua"><div class="code-bar"><span>Example</span><button type="button" class="copy" aria-label="Copy the code"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></svg><span>Copy</span></button></div><pre><code class="language-lua"><a class="t-api" href="timeline.html#seektomarker" title="Engine function: open its page">timeline.seekToMarker</a>(intro, <span class="t-s">"act2"</span>)</code></pre></div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptTimeline.cpp#L489">engine/src/ScriptTimeline.cpp:489</a></p>
+</section>
+<section class="api-fn" id="speed"><h3><code>timeline.speed(tl, speed?) -&gt; speed</code><a class="anchor" href="#speed">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Reads or sets a timeline&#x27;s speed; negative plays backwards.</p>
+<p>1 is normal speed.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>tl</code></td><td><code>integer</code></td><td></td><td>The timeline</td></tr><tr><td><code>speed</code> <span class="badge">optional</span></td><td><code>number</code></td><td></td><td>Omit to read</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>speed</code> <code>number</code>: Only when reading</li></ul>
+<p class="api-label">Errors</p><ul class="errors"><li>no timeline (destroyed, or its script was reloaded)</li><li>a number</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptTimeline.cpp#L516">engine/src/ScriptTimeline.cpp:516</a></p>
+</section>
+<section class="api-fn" id="stop"><h3><code>timeline.stop(tl)</code><a class="anchor" href="#stop">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Stops a timeline; spans and clips that were on end.</p>
+<p>The TimelineActive and TimelineClip hooks hear of it.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>tl</code></td><td><code>integer</code></td><td></td><td>The timeline</td></tr></tbody></table></div>
+<p class="api-label">Errors</p><ul class="errors"><li>no timeline (destroyed, or its script was reloaded)</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptTimeline.cpp#L474">engine/src/ScriptTimeline.cpp:474</a></p>
+</section>
+<section class="api-fn" id="time"><h3><code>timeline.time(tl) -&gt; seconds</code><a class="anchor" href="#time">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Where the timeline is, in seconds.</p>
+<p>Within one loop.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>tl</code></td><td><code>integer</code></td><td></td><td>The timeline</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>seconds</code> <code>number</code>: The time</li></ul>
+<p class="api-label">Errors</p><ul class="errors"><li>no timeline (destroyed, or its script was reloaded)</li></ul>
+<p class="api-label">Used in these recipes</p><div class="recipe-strip">
+<a class="recipe" href="../../cookbook/world.html"><img loading="lazy" alt="" src="../../cookbook/media/stroll.jpg"><span>A little scene on a timeline</span></a>
+</div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptTimeline.cpp#L495">engine/src/ScriptTimeline.cpp:495</a></p>
+</section>
+<section class="api-fn" id="unbind"><h3><code>timeline.unbind(tl, target, property?)</code><a class="anchor" href="#unbind">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Removes the function bound to a target (or one of its properties).</p>
+<p>Values for it are dropped from then on.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>tl</code></td><td><code>integer</code></td><td></td><td>The timeline</td></tr><tr><td><code>target</code></td><td><code>string</code></td><td></td><td>The target</td></tr><tr><td><code>property</code> <span class="badge">optional</span></td><td><code>string</code></td><td></td><td>The property</td></tr></tbody></table></div>
+<p class="api-label">Errors</p><ul class="errors"><li>no timeline (destroyed, or its script was reloaded)</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptTimeline.cpp#L540">engine/src/ScriptTimeline.cpp:540</a></p>
+</section>
+<section class="api-fn" id="walkout"><h3><code>timeline.walkOut(spec) -&gt; tl</code><a class="anchor" href="#walkout">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Builds a lobby walk-out (get up, stretch, cheer, out of the door) as a timeline.</p>
+<p>khy/WalkOut.h. Each actor gets clips (getUp, stretch, cheer, then walk looping) and tracks &quot;&lt;name&gt;&quot; &quot;position&quot; (vec3) and &quot;yaw&quot; (degrees, 0 = +z) from its spot along via to the door and beyond metres out of it, each next actor stagger seconds later. Events: &quot;line&quot; (data = the line) after the first stretch, &quot;light&quot; as the first one reaches the door, &quot;out&quot; at the end. Bind the tracks and play it like any timeline; it opens in the Timeline panel.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>spec</code></td><td><code>table</code></td><td></td><td>{actors = {{name=, from=Vec, yaw=}}, door = Vec, out = Vec, via = {Vec, ...}, clips = {getUp=, stretch=, cheer=, walk=}, seconds = {getUp=, stretch=, cheer=}, speed = 1.4, stagger = 0.5, beyond = 3, heights = false, line = &quot;Yeah, let&#x27;s go!&quot;}; heights = true: via and door keep their own heights (down stairs or a ladder), otherwise each actor stays at its own height</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>tl</code> <code>integer</code>: The timeline</li></ul>
+<div class="code" data-lang="lua"><div class="code-bar"><span>Example</span><button type="button" class="copy" aria-label="Copy the code"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></svg><span>Copy</span></button></div><pre><code class="language-lua"><span class="t-k">local</span> tl = <a class="t-api" href="timeline.html#walkout" title="Engine function: open its page">timeline.walkOut</a>{actors = {{name = <span class="t-s">"p1"</span>, from = <a class="t-api" href="Vec.html#vec">Vec</a>(<span class="t-n">0</span>, <span class="t-n">0</span>, <span class="t-n">1</span>)}}, door = <a class="t-api" href="Vec.html#vec">Vec</a>(<span class="t-n">4</span>, <span class="t-n">0</span>, <span class="t-n">2</span>), out = <a class="t-api" href="Vec.html#vec">Vec</a>(<span class="t-n">1</span>, <span class="t-n">0</span>, <span class="t-n">0</span>), clips = {stretch = <span class="t-s">"Idle_Stretch"</span>, walk = <span class="t-s">"Walk_Loop"</span>}, line = <span class="t-s">"Yeah, let's go!"</span>}</code></pre></div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptTimeline.cpp#L368">engine/src/ScriptTimeline.cpp:368</a></p>
+</section>
+</article><nav class="pager" aria-label="Previous and next"><a class="prev" href="thing.html"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l14 0" /><path d="M5 12l6 6" /><path d="M5 12l6 -6" /></svg><span><small>Previous</small>thing</span></a><a class="next" href="timer.html"><span><small>Next</small>timer</span><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l14 0" /><path d="M13 18l6 -6" /><path d="M13 6l6 6" /></svg></a></nav><section class="backlinks"><h2>Pages that link here</h2><ul><li><a href="../../TIMELINE.html">Timelines and cutscenes</a></li></ul></section>
+<footer class="foot"><a href="https://kreative-kompas.com/"><img class="kk-sig on-light" src="../../_static/kk-signature-light.png" alt="A product of Kreative Kompas"><img class="kk-sig on-dark" src="../../_static/kk-signature-dark.png" alt="A product of Kreative Kompas"></a><p>Khymera Engine manual · built 2026-12-26 from <code>docs/</code> by <code>tools/docs_site/book.py</code> ·
+MIT licence · <a href="../../contents.html">Contents</a> · <a href="../../llms.txt">llms.txt</a></p></footer></main>
+<aside class="toc" aria-label="On this page"><p>On this page</p><ul><li class="l2"><a href="#description">Description</a></li><li class="l2"><a href="#functions">Functions</a></li><li class="l2"><a href="#function-descriptions">Function descriptions</a></li><li class="l3"><a href="#bind">timeline.bind</a></li><li class="l3"><a href="#count">timeline.count</a></li><li class="l3"><a href="#create">timeline.create</a></li><li class="l3"><a href="#destroy">timeline.destroy</a></li><li class="l3"><a href="#duration">timeline.duration</a></li><li class="l3"><a href="#exists">timeline.exists</a></li><li class="l3"><a href="#finished">timeline.finished</a></li><li class="l3"><a href="#json">timeline.json</a></li><li class="l3"><a href="#load">timeline.load</a></li><li class="l3"><a href="#loops">timeline.loops</a></li><li class="l3"><a href="#pause">timeline.pause</a></li><li class="l3"><a href="#play">timeline.play</a></li><li class="l3"><a href="#playing">timeline.playing</a></li><li class="l3"><a href="#resume">timeline.resume</a></li><li class="l3"><a href="#seek">timeline.seek</a></li><li class="l3"><a href="#seektomarker">timeline.seekToMarker</a></li><li class="l3"><a href="#speed">timeline.speed</a></li><li class="l3"><a href="#stop">timeline.stop</a></li><li class="l3"><a href="#time">timeline.time</a></li><li class="l3"><a href="#unbind">timeline.unbind</a></li><li class="l3"><a href="#walkout">timeline.walkOut</a></li></ul></aside></div></div></div>
+<script src="../../nav.js"></script><script src="../../_static/book.js"></script>
+</body></html>

@@ -1,0 +1,57 @@
+# khy/WorldStream.h
+
+World and level streaming (ENG-F64, ENG-F78, docs/SCENES.md "Streaming"): Unreal's World Partition and level streaming, Unity's additive scenes, as one small system. A big world is cut into cells; the cells near the player load, the ones far away unload, and the game never stops to load a level.
+
+- `struct StreamCell`: One cell of the world: its name and the ground it covers.
+- `enum class CellState : uint8_t`: Where a cell is: unloaded, loading, loaded or failed.
+- `const char* cellStateName(CellState s)`: The state's name.
+- `enum class CellLoad : uint8_t`: How a cell load is going: pending, ready or failed.
+- `class StreamBackend`: What loads a cell for the streamer; write one to load cells your own way.
+- `[[nodiscard]] virtual bool begin(const StreamCell& cell, std::string* error) = 0`: Starts loading the cell (in the background or at once). False (with a reason) when it cannot start.
+- `virtual CellLoad poll(const StreamCell& cell, std::string* error) = 0`: Ready when it is loaded and can be added to the world; Failed (with a reason) if it will never be.
+- `virtual void activate(const StreamCell& cell)`: The cell is ready: put it in the world (on the main thread).
+- `virtual void unload(const StreamCell& cell) = 0`: Take it out of the world and free it (also what cancels a load that is no longer wanted).
+- `struct StreamConfig`: When to load and unload: distances, how many at once, and time-outs.
+- `struct StreamEvent`: Something that happened to a cell: loaded, unloaded, failed or retrying.
+- `enum class Kind : uint8_t`: What happened.
+- `struct StreamStats`: Counts of loads, unloads, failures, retries and time-outs.
+- `class WorldStreamer`: Loads and unloads the cells around the focus points as they move.
+- `void setBackend(StreamBackend* b)`: Sets what loads the cells.
+- `StreamConfig& config()`: The settings, to change.
+- `const StreamConfig& config() const`: The settings.
+- `bool addCell(const StreamCell& cell, std::string* error = nullptr)`: ---- the world False (with a reason) for a name used already or a cell without an area.
+- `size_t addGrid(const std::string& prefix, float cellSize, int x0, int z0, int x1, int z1, std::string* error = nullptr)`: A grid of square cells named "<prefix>_<x>_<z>" (x and z are cell indices, both ends included); data is the same name.
+- `std::vector<const StreamCell*> cells() const`: Every cell, in the order they were added (for tools that draw the world).
+- `bool setCellLayer(const std::string& name, const std::string& layer)`: Puts a cell in a data layer ("" takes it out). False for an unknown cell.
+- `void setLayerEnabled(const std::string& layer, bool on)`: Switches a data layer on or off: a layer that is off keeps all its cells unloaded (whatever the distance, pin or force) until it is on again.
+- `bool layerEnabled(const std::string& layer) const`: Whether a data layer is on (layers are on unless switched off).
+- `std::vector<std::string> layers() const`: The data layers cells are in, and the ones switched off, by name.
+- `bool pinned(const std::string& name) const`: Whether a cell is pinned.
+- `bool forced(const std::string& name) const`: Whether a cell is forced.
+- `bool heldBack(const std::string& name) const`: Whether the cell wants to load but waits for the maxLoaded budget.
+- `double loadSeconds(const std::string& name) const`: Seconds its last load took (begin() to loaded); 0 when it has not loaded yet.
+- `bool hasCell(const std::string& name) const`: Whether a cell with this name has been added.
+- `const StreamCell* cell(const std::string& name) const`: The cell with this name; nullptr when there is none.
+- `size_t cellCount() const`: How many cells have been added.
+- `void clear()`: Unloads everything and forgets the cells.
+- `bool setFocus(const std::string& id, const glm::vec3& position, const glm::vec3& forward = glm::vec3(0.0f))`: ---- who is looking Up to 16 foci by id (a player, the camera). Moving one is just setting it again. `forward` (optional, only its ground direction counts): where the focus looks; see StreamConfig::lookAhead.
+- `bool removeFocus(const std::string& id)`: Forgets a focus; false when no focus has that id.
+- `size_t focusCount() const`: How many foci there are.
+- `std::vector<std::pair<std::string, glm::vec3>> foci() const`: The foci by id with where each is.
+- `bool pin(const std::string& name, bool on)`: ---- control A pinned cell is kept loaded once it is (never unloaded for distance); a forced cell is loaded whatever the distance.
+- `bool force(const std::string& name, bool on)`: false for pin() and force() when no cell has that name.
+- `void update(float dt)`: Advances the clock by dt seconds, settles loads that finished or failed, then starts and unloads cells by distance. Does nothing without a backend.
+- `CellState state(const std::string& name) const`: ---- what is going on
+- `std::vector<std::string> loaded() const`: The names of the cells that are loaded now.
+- `std::vector<std::string> loading() const`: The names of the cells whose load is under way.
+- `float progress() const`: 0..1: of the cells that must be loaded (inside requiredRadius of a focus, persistent, forced), how many are.
+- `[[nodiscard]] bool ready() const`: Every cell that must be loaded is (a persistent or forced cell that has failed for good does not count).
+- `float distance(const std::string& name) const`: The distance from the nearest focus to the cell's edge (huge with no focus).
+- `std::vector<StreamEvent> takeEvents()`: The loaded/unloaded/failed events since the last call, oldest first; the list is emptied. At most 100000 are kept.
+- `const StreamStats& stats() const`: Counts of loads, unloads, cancels and failures so far.
+- `class OriginShifter`: A floating origin: the world is shifted instead of the player travelling far from zero. update() takes the focus in the world's own (large) coordinates and says how far to shift everything this frame (zero most frames); the shifts are whole multiples of `step`, so nothing is rounded.
+- `glm::dvec3 update(const glm::dvec3& focusWorld)`: The shift to apply to every object's local position (subtract it); zero when the focus is still near.
+- `const glm::dvec3& origin() const`: Where the local origin is in the world.
+- `glm::dvec3 toWorld(const glm::vec3& local) const`: A local position as a world position (origin + local).
+- `glm::vec3 toLocal(const glm::dvec3& world) const`: A world position as a local position (world - origin).
+- `int shifts() const`: How many times the origin has moved.

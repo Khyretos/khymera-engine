@@ -1,0 +1,44 @@
+# khy/DepGraph.h
+
+Dependency graphs for games (task 211, docs/DEPENDENCY_GRAPHS.md): what a player must do, get and reach before the end, as a graph the engine can check. "Can this game be finished, and is it fun to finish?" in one call.
+
+- `enum class NodeKind : uint8_t`: What a node is: a start, a goal, a task, a puzzle, an item, a key, a lock, an area and so on.
+- `enum class EdgeKind : uint8_t`: How two nodes relate: needs, uses, unlocks or leads to.
+- `const char* toString(NodeKind kind)`: The node kind's name.
+- `const char* toString(EdgeKind kind)`: The edge kind's name.
+- `[[nodiscard]] bool parseNodeKind(const std::string& name, NodeKind& out)`: False for an unknown name. "item"/"items", "leads-to"/"leadsTo"/"leads_to" are all fine.
+- `[[nodiscard]] bool parseEdgeKind(const std::string& name, EdgeKind& out)`: The same for edge kinds; false for an unknown name.
+- `struct Node`: One node: its id, kind and label, whether one of its needs is enough, and whether it is optional.
+- `const std::string& name() const`: The node's name.
+- `struct Edge`: One edge: from a node to a node, its kind, and whether it only goes one way.
+- `class Graph`: A dependency graph: what a player must do or have before something else.
+- `int addNode(Node node)`: Adds a node; returns its index, or -1 when the id is empty or taken.
+- `bool addEdge(const std::string& from, const std::string& to, EdgeKind kind, std::string* error = nullptr)`: Adds an edge between existing ids; false (with `error`) when one is missing or it loops on itself.
+- `bool addEdge(Edge edge, std::string* error = nullptr)`: the same, by node index (Edge::from/to)
+- `int find(const std::string& id) const`: -1 when missing
+- `const std::vector<Node>& nodes() const`: every node, in the order added
+- `const std::vector<Edge>& edges() const`: every edge, in the order added
+- `Node& node(int index)`: by index (no bounds check)
+- `const Node& node(int index) const`: the same, read only
+- `size_t size() const`: how many nodes
+- `int start() const`: The start: the "start" node (the first one when there are several), -1 none.
+- `int goal() const`: The goal: `goalId` when set, else the goal node nothing comes after (the first), -1 none.
+- `const std::vector<int>& in(int node) const`: Edges in and out of each node (rebuilt on demand after adds).
+- `const std::vector<int>& out(int node) const`: edge indices leaving `node`
+- `[[nodiscard]] bool fromJson(const nlohmann::json& data, Graph& out, std::string* error = nullptr)`: Reads the format above. False with `error` naming the node or edge at fault.
+- `[[nodiscard]] bool loadFile(const std::filesystem::path& file, Graph& out, std::string* error = nullptr)`: fromJson() on a file (format from its extension, datafile::loadFile); `error` names the file.
+- `nlohmann::json toJson(const Graph& graph)`: The graph in the format above (name, goal and players only when set).
+- `std::string toDot(const Graph& graph, const Report* report = nullptr)`: Graphviz text (no Graphviz linked): left to right, a shape per kind, clusters per act, the critical path drawn bold, problem nodes red, nodes that can't be reached grey and dashed. `report` may be null (no colours, no acts).
+- `enum class Severity : uint8_t`: How bad a problem is: an error, a warning or a note.
+- `const char* toString(Severity severity)`: The severity's name.
+- `struct Problem`: A problem found: how bad, a code, plain words, what to change and the nodes it is about.
+- `struct Act`: One act of the game: where it opens and closes, its nodes and how wide it is.
+- `struct Report`: The result of checking a graph: whether it is fine, the problems, and what is reachable and helpful.
+- `int errors() const`: How many errors.
+- `int warnings() const`: How many warnings.
+- `std::string text(const Graph& graph) const`: Every problem and the numbers, one per line, for a terminal.
+- `nlohmann::json toJson(const Graph& graph) const`: the same as JSON: problems, order, critical path, acts (nodes by id)
+- `Report check(const Graph& graph)`: Runs every check and every measure.
+- `std::vector<uint8_t> reachable(const Graph& graph, const std::vector<uint8_t>& banned = {}, int players = 0)`: The pieces, for tools and tests. Fixpoint reachability (ignores using up). `banned` nodes (may be empty) are never reached, nor are nodes that need more than `players` players (0 = graph.players).
+- `std::vector<int> dominators(const Graph& graph, const std::vector<uint8_t>& reached, int start)`: Dominators over the reached part, from `start`: idom per node (-1 none; start's is itself).
+- `void bindLua(ScriptVM& vm)`: The dep.* Lua functions (docs/api/lua/dep.yaml); ScriptGen binds them next to rulebook.*.

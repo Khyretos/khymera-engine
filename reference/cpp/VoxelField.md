@@ -1,0 +1,46 @@
+# khy/VoxelField.h
+
+Credit: see khy/Isosurface.h. VoxelField: a volume of ground made of samples on a grid, for the parts of a world a heightfield can't hold: caves, overhangs, arches, cliffs and every zone the game marks as diggable (docs/VOXELS.md, docs/PROCEDURAL_WORLDS.md phase P1, task 164).
+
+- `struct Sample`: One sample: the distance to the surface and the material.
+- `bool solid() const`: True when the sample is inside the ground.
+- `struct Material`: What a material looks, sounds and feels like. The meshers read `sharp` (dual contouring keeps its edges); the rest is for the game.
+- `struct Block`: A box of one material added to the ground (a ruin wall, a block, a pillar).
+- `struct Recipe`: Everything that decides the world, as data (voxel.create{...} in Lua).
+- `std::function<float(float x, float z)> ground`: The ground: ground(x, z) gives its height (the heightfield terrain's, so the two meet); without it the ground is noise hills round groundY.
+- `struct Zone`: Where edits may change the field. Empty and deformAll false: nowhere (the world stays as generated).
+- `struct Edit`: One change to the field, in world units (replays at any cell size).
+- `enum Op : uint8_t`: What the edit does: Dig removes ground, Build adds `material`, Paint recolours solid ground, Smooth evens the surface.
+- `enum Shape : uint8_t`: The edit's form: a ball of `radius` or a cube of side 2 * radius.
+- `class Field`: A volume of ground made of samples on a grid.
+- `const Recipe& recipe() const`: The recipe it was made from.
+- `float cell() const`: The size of a cell in metres.
+- `glm::vec3 origin() const`: The corner of the grid.
+- `glm::ivec3 chunks() const`: chunks per axis
+- `glm::ivec3 points() const`: points per axis
+- `size_t chunkCount() const`: How many chunks the grid has.
+- `int chunkIndex(const glm::ivec3& c) const`: The index of chunk coordinate `c` (x fastest).
+- `glm::ivec3 chunkCoord(int index) const`: The chunk coordinate of an index (the inverse of chunkIndex()).
+- `glm::vec3 pointPosition(const glm::ivec3& p) const`: Where grid point `p` is in the world (origin + p * cell).
+- `double generate(TaskPool* pool = nullptr)`: Fills every chunk from the recipe, in parallel over `pool` (null: here). Returns the milliseconds it took.
+- `void generateChunk(int index)`: Just one chunk (BackgroundJobs-friendly: chunks never share samples).
+- `Sample at(const glm::ivec3& p) const`: The sample at a point; outside the grid the nearest edge sample (so the surface stops open at the sides instead of closing in a wall).
+- `void set(const glm::ivec3& p, Sample s)`: Writes the sample at a point (ignored outside the grid); a uniform chunk gets its own samples.
+- `void gather(const glm::ivec3& lo, int n, std::vector<Sample>& out) const`: Copies the points from `lo` (inclusive) `n` per side into `out` (x fastest), with at() rules outside the grid. What a mesher reads.
+- `float distance(const glm::vec3& world) const`: Distance to the surface in metres at any point (trilinear), and its gradient (points from solid to air; not normalised).
+- `glm::vec3 gradient(const glm::vec3& world) const`: Central differences of distance() half a cell either side.
+- `uint8_t materialAt(const glm::vec3& world) const`: the nearest point's (0 = air)
+- `struct Hit`: First solid along a ray (direction normalised) within maxDistance.
+- `bool raycast(const glm::vec3& from, const glm::vec3& dir, float maxDistance, Hit& hit) const`: Fills `hit` and returns true when a solid is hit.
+- `bool edit(const Edit& e, std::vector<int>* dirty = nullptr)`: Applies an edit where the recipe allows it. Appends the chunks whose mesh changes (an edit near a chunk's side touches its neighbour too) to `dirty` and logs the edit. False (nothing changed): outside every deformable zone, or it changed no sample.
+- `bool allowed(const glm::vec3& world) const`: inside a deformable zone
+- `const std::vector<Edit>& edits() const`: Every edit applied so far, oldest first (to save or replay them).
+- `void clearEditLog()`: Forgets the edit log; the field keeps the changes.
+- `size_t memoryBytes() const`: Bytes the samples take (uniform chunks: none), and how many chunks hold samples.
+- `size_t mixedChunks() const`: How many chunks hold their own samples (not uniform).
+- `bool chunkHasSurface(int index) const`: True when the chunk holds the surface (the meshers can skip the rest).
+- `uint64_t hash() const`: A hash of every sample: the same recipe and edits give the same hash.
+- `const Material& material(uint8_t id) const`: Materials by id (0 = air: an empty name).
+- `static float recipeDistance(const Recipe& r, const glm::vec3& world, uint8_t& material)`: Distance in metres from the recipe alone (what generate() writes, before edits); exposed for tests and for a preview without a field.
+- `float noise3(const glm::vec3& p, uint64_t seed)`: Value noise in 3D and 2D for the recipe (exposed for tests): -1..1, smooth, the same on every machine for the same seed.
+- `float noise2(const glm::vec2& p, uint64_t seed)`: The 2D version of noise3().

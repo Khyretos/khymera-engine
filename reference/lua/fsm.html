@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>fsm · Khymera manual</title><meta name="description" content="State machines - flat, nested, pushdown, parallel and history states, from Lua or data."><link rel="canonical" href="https://khyretos.github.io/khymera-engine/reference/lua/fsm.html">
+<meta property="og:site_name" content="Khymera Engine"><meta property="og:title" content="fsm · Khymera manual"><meta property="og:description" content="State machines - flat, nested, pushdown, parallel and history states, from Lua or data."><meta property="og:image" content="https://khyretos.github.io/khymera-engine/_static/og-image.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<link rel="alternate" type="text/markdown" href="fsm.md" title="This page as Markdown">
+<link rel="icon" href="../../_static/favicon.ico" sizes="48x48"><link rel="icon" href="../../_static/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../../_static/apple-touch-icon.png"><meta name="theme-color" content="#0A0A0A">
+<link rel="stylesheet" href="../../_static/book.css">
+<script src="../../_static/theme.js"></script>
+</head><body class="kind-gen page-fsm">
+<a class="skip" href="#content">Skip to the text</a>
+<div class="layout">
+<aside class="sidebar" id="sidebar" aria-label="The manual">
+<a class="brand" href="../../index.html"><img class="on-dark" src="../../_static/logo.png" alt=""><img class="on-light" src="../../_static/mark-light.svg" alt=""><span>Khymera Engine<small>Manual</small></span></a>
+<form class="search" action="../../search.html" role="search"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 10m-7 0a7 7 0 1 0 14 0a7 7 0 1 0 -14 0" /><path d="M21 21l-6 -6" /></svg><input name="q" type="search" autocomplete="off" placeholder="Search the manual" aria-label="Search the manual"><kbd>/</kbd><div class="results" hidden></div></form>
+<nav class="tree" data-up="../.." data-here="reference/lua/fsm.html" aria-label="Chapters"><a href="../../contents.html">Contents</a></nav>
+</aside>
+<div class="main">
+<header class="topbar"><button type="button" class="menu" aria-label="Chapters" aria-controls="sidebar"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l16 0" /><path d="M4 12l16 0" /><path d="M4 18l16 0" /></svg></button><ol class="crumbs"><li><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l-2 0l9 -9l9 9l-2 0" /><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-7" /><path d="M9 21v-6a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v6" /></svg><span class="sr">Home</span></a></li><li><a href="../../parts/reference.html">Reference</a></li><li><a href="../lua-api.html">Lua API</a></li><li aria-current="page">fsm</li></ol>
+<div class="tools"><a class="tool" href="fsm.md" title="This page as plain Markdown (for AI tools)"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5m0 2a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2z" /><path d="M7 15v-6l2 2l2 -2v6" /><path d="M14 13l2 2l2 -2m-2 2v-6" /></svg><span>Markdown</span></a>
+<button type="button" class="tool theme" aria-label="Light or dark"><svg class="icon dark-only" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454z" /></svg><svg class="icon light-only" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 12m-4 0a4 4 0 1 0 8 0a4 4 0 1 0 -8 0" /><path d="M3 12h1m8 -9v1m8 8h1m-9 8v1m-6.4 -15.4l.7 .7m12.1 -.7l-.7 .7m0 11.4l.7 .7m-12.1 -.7l-.7 .7" /></svg></button></div></header>
+<div class="content-wrap"><main id="content"><article class="doc">
+<p class="kicker">Lua table · module ScriptStateMachine</p>
+<h1 id="fsm"><code>fsm</code></h1>
+<p class="lead">State machines - flat, nested, pushdown, parallel and history states, from Lua or data.</p>
+<h2 id="description">Description<a class="anchor" href="#description">#</a></h2>
+<p>State machines (khy/StateMachine.h, docs/STATE_MACHINES.md). A machine says what something is doing now (Patrol, Chase, Stunned), what it does meanwhile, and what makes it switch. States can hold states (a transition on Combat works from every child), push and pop (a pause menu), run in parallel (Legs and Arms) and remember where they were (history). A machine shape is a table or JSON text: {states = {{name, on = {event = target}, always, after, go, enter, exit, update, states, parallel, history, anim}}, transitions}. The StateChanged hook follows every change. 4,096 machines at most.</p>
+<p class="see-guide"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 4v16h-12a2 2 0 0 1 -2 -2v-12a2 2 0 0 1 2 -2h12z" /><path d="M19 16h-12a2 2 0 0 0 -2 2" /><path d="M9 8h6" /></svg> The guide for this part of the engine: <a href="../../STATE_MACHINES.html">docs/STATE_MACHINES.md</a></p>
+<h2 id="functions">Functions<a class="anchor" href="#functions">#</a></h2>
+<div class="table-wrap"><table class="summary"><thead><tr><th>Returns</th><th>Function</th><th>What it does</th></tr></thead><tbody>
+<tr><td><code class="type">nothing</code></td><td><a href="#condition"><code>fsm.condition(name, fn)</code></a></td><td>Names a check any machine&#x27;s &quot;when&quot; can use (function(m) returning true or false).</td></tr>
+<tr><td><code class="type">integer</code></td><td><a href="#count"><code>fsm.count()</code></a></td><td>How many machines exist now, every script&#x27;s.</td></tr>
+<tr><td><code class="type">integer</code></td><td><a href="#create"><code>fsm.create(machine, opts?)</code></a></td><td>Makes and starts a machine, from a defined name or a shape; returns its id.</td></tr>
+<tr><td><code class="type">nothing</code></td><td><a href="#define"><code>fsm.define(name, machine)</code></a></td><td>Stores a machine shape under a name, for fsm.create (a table or JSON text).</td></tr>
+<tr><td><code class="type">string</code></td><td><a href="#describe"><code>fsm.describe(m)</code></a></td><td>The machine as readable text (states, where it is, timers) for debugging.</td></tr>
+<tr><td><code class="type">nothing</code></td><td><a href="#destroy"><code>fsm.destroy(m)</code></a></td><td>Removes a machine (its exit functions don&#x27;t run).</td></tr>
+<tr><td><code class="type">boolean</code></td><td><a href="#exists"><code>fsm.exists(m)</code></a></td><td>True when the id is a machine that still exists.</td></tr>
+<tr><td><code class="type">any</code></td><td><a href="#get"><code>fsm.get(m, key)</code></a></td><td>A value from the machine&#x27;s blackboard, or nil.</td></tr>
+<tr><td><code class="type">nothing</code></td><td><a href="#go"><code>fsm.go(m, state)</code></a></td><td>Puts a machine in a state now, from wherever it is.</td></tr>
+<tr><td><code class="type">boolean</code></td><td><a href="#is"><code>fsm.is(m, state)</code></a></td><td>True when the machine is in a state (a parent counts while any child is).</td></tr>
+<tr><td><code class="type">boolean, string|nil</code></td><td><a href="#load"><code>fsm.load(m, text)</code></a></td><td>Puts back what fsm.save gave; true, or false and why.</td></tr>
+<tr><td><code class="type">boolean</code></td><td><a href="#pop"><code>fsm.pop(m)</code></a></td><td>Goes back to where the machine was before the last fsm.push; false if none.</td></tr>
+<tr><td><code class="type">nothing</code></td><td><a href="#push"><code>fsm.push(m, state)</code></a></td><td>Goes to a state and remembers where it was, for fsm.pop (a pause menu, a stagger).</td></tr>
+<tr><td><code class="type">string</code></td><td><a href="#save"><code>fsm.save(m)</code></a></td><td>The machine&#x27;s state and blackboard as JSON text, for a save game.</td></tr>
+<tr><td><code class="type">boolean</code></td><td><a href="#send"><code>fsm.send(m, event)</code></a></td><td>Tells a machine something happened (&quot;open&quot;, &quot;hit&quot;); true when it knows the event.</td></tr>
+<tr><td><code class="type">nothing</code></td><td><a href="#set"><code>fsm.set(m, key, value)</code></a></td><td>Stores a value on the machine&#x27;s blackboard (nil removes it).</td></tr>
+<tr><td><code class="type">string</code></td><td><a href="#spec"><code>fsm.spec(machine)</code></a></td><td>A machine&#x27;s shape as JSON text (what the editor saves), from its name or a machine.</td></tr>
+<tr><td><code class="type">string</code></td><td><a href="#state"><code>fsm.state(m)</code></a></td><td>Where the machine is, &quot;Combat.Attack&quot; (&quot;Legs.Run | Arms.Aim&quot; with parallel states).</td></tr>
+<tr><td><code class="type">number</code></td><td><a href="#time"><code>fsm.time(m, state?)</code></a></td><td>Seconds the machine has been in a state (default the deepest active one).</td></tr>
+<tr><td><code class="type">nothing</code></td><td><a href="#update"><code>fsm.update(m, dt)</code></a></td><td>Steps a machine made with auto = false (update functions, timed and checked transitions).</td></tr>
+</tbody></table></div>
+<h2 id="function-descriptions">Function descriptions<a class="anchor" href="#function-descriptions">#</a></h2>
+<section class="api-fn" id="condition"><h3><code>fsm.condition(name, fn)</code><a class="anchor" href="#condition">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Names a check any machine&#x27;s &quot;when&quot; can use (function(m) returning true or false).</p>
+<p>For conditions written in data files, where a function can&#x27;t be.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>name</code></td><td><code>string</code></td><td></td><td>The condition&#x27;s name: &quot;lowHealth&quot;</td></tr><tr><td><code>fn</code></td><td><code>function</code></td><td></td><td>fn(m) -&gt; boolean</td></tr></tbody></table></div>
+<div class="code" data-lang="lua"><div class="code-bar"><span>Example</span><button type="button" class="copy" aria-label="Copy the code"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></svg><span>Copy</span></button></div><pre><code class="language-lua"><a class="t-api" href="fsm.html#condition" title="Engine function: open its page">fsm.condition</a>(<span class="t-s">"lowHealth"</span>, <span class="t-k">function</span>(m) <span class="t-k">return</span> (<a class="t-api" href="fsm.html#get" title="Engine function: open its page">fsm.get</a>(m, <span class="t-s">"hp"</span>) <span class="t-k">or</span> <span class="t-n">0</span>) &lt; <span class="t-n">30</span> <span class="t-k">end</span>)</code></pre></div>
+<p class="api-label">Used in these recipes</p><div class="recipe-strip">
+<a class="recipe" href="../../cookbook/moving.html"><span>The patrol guard grown into a state machine</span></a>
+</div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptStateMachine.cpp#L605">engine/src/ScriptStateMachine.cpp:605</a></p>
+</section>
+<section class="api-fn" id="count"><h3><code>fsm.count() -&gt; n</code><a class="anchor" href="#count">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">How many machines exist now, every script&#x27;s.</p>
+<p>4,096 at most.</p>
+
+<p class="api-label">Gives back</p><ul class="returns"><li><code>n</code> <code>integer</code>: Machines</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptStateMachine.cpp#L823">engine/src/ScriptStateMachine.cpp:823</a></p>
+</section>
+<section class="api-fn" id="create"><h3><code>fsm.create(machine, opts?) -&gt; m</code><a class="anchor" href="#create">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Makes and starts a machine, from a defined name or a shape; returns its id.</p>
+<p>A name no script defined is looked up as a saved machine: animation/&lt;name&gt;.fsm.json in the project or game folder (the editor&#x27;s State Machine panel saves these). When that file is saved again while the game runs, its machines go on with the new one, in the same state when it still has it. thing: whose it is (StateChanged carries it). model: a model instance that plays each state&#x27;s <code>anim</code>. auto = false: you step it with fsm.update; otherwise it steps every frame.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>machine</code></td><td><code>string</code>|<code>table</code></td><td></td><td>A name from fsm.define, a shape, or JSON text</td></tr><tr><td><code>opts</code> <span class="badge">optional</span></td><td><code>table</code>|<code>integer</code></td><td></td><td>The options, or just the thing</td></tr><tr><td><code>opts.thing</code> <span class="badge">optional</span></td><td><code>integer</code></td><td></td><td>Whose machine it is</td></tr><tr><td><code>opts.model</code> <span class="badge">optional</span></td><td><a href="../lua-types.html#instanceid"><code>InstanceId</code></a></td><td></td><td>Plays each state&#x27;s anim</td></tr><tr><td><code>opts.auto</code> <span class="badge">optional</span></td><td><code>boolean</code></td><td><code>true</code></td><td>Steps by itself every frame</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>m</code> <code>integer</code>: The machine</li></ul>
+<p class="api-label">Errors</p><ul class="errors"><li>no machine called (fsm.define it first, or save animation/&lt;name&gt;.fsm.json)</li><li>machines already (fsm.destroy the ones you don&#x27;t need)</li></ul>
+<div class="code" data-lang="lua"><div class="code-bar"><span>Example</span><button type="button" class="copy" aria-label="Copy the code"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></svg><span>Copy</span></button></div><pre><code class="language-lua"><span class="t-k">local</span> door = <a class="t-api" href="fsm.html#create" title="Engine function: open its page">fsm.create</a>(<span class="t-s">"door"</span>)</code></pre></div>
+<p class="api-label">Used in these recipes</p><div class="recipe-strip">
+<a class="recipe" href="../../cookbook/moving.html"><span>The patrol guard grown into a state machine</span></a>
+</div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptStateMachine.cpp#L614">engine/src/ScriptStateMachine.cpp:614</a></p>
+</section>
+<section class="api-fn" id="define"><h3><code>fsm.define(name, machine)</code><a class="anchor" href="#define">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Stores a machine shape under a name, for fsm.create (a table or JSON text).</p>
+<p>Defining a name again replaces it for machines made afterwards.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>name</code></td><td><code>string</code></td><td></td><td>The shape&#x27;s name: &quot;door&quot;</td></tr><tr><td><code>machine</code></td><td><code>table</code>|<code>string</code></td><td></td><td>{states = {...}, transitions = {...}}, or JSON text</td></tr></tbody></table></div>
+<p class="api-label">Errors</p><ul class="errors"><li>the machine is a table or a JSON text</li></ul>
+<div class="code" data-lang="lua"><div class="code-bar"><span>Example</span><button type="button" class="copy" aria-label="Copy the code"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></svg><span>Copy</span></button></div><pre><code class="language-lua"><a class="t-api" href="fsm.html#define" title="Engine function: open its page">fsm.define</a>(<span class="t-s">"door"</span>, {states = {
+  {name = <span class="t-s">"Shut"</span>, on = {open = <span class="t-s">"Open"</span>}},
+  {name = <span class="t-s">"Open"</span>, after = <span class="t-n">3</span>, go = <span class="t-s">"Shut"</span>}}})</code></pre></div>
+<p class="api-label">Used in these recipes</p><div class="recipe-strip">
+<a class="recipe" href="../../cookbook/moving.html"><span>The patrol guard grown into a state machine</span></a>
+</div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptStateMachine.cpp#L593">engine/src/ScriptStateMachine.cpp:593</a></p>
+</section>
+<section class="api-fn" id="describe"><h3><code>fsm.describe(m) -&gt; text</code><a class="anchor" href="#describe">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">The machine as readable text (states, where it is, timers) for debugging.</p>
+<p>Print it, or show it in a debug panel.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>m</code></td><td><code>integer</code></td><td></td><td>The machine</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>text</code> <code>string</code>: Lines of text</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptStateMachine.cpp#L804">engine/src/ScriptStateMachine.cpp:804</a></p>
+</section>
+<section class="api-fn" id="destroy"><h3><code>fsm.destroy(m)</code><a class="anchor" href="#destroy">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Removes a machine (its exit functions don&#x27;t run).</p>
+<p>Not from inside the machine&#x27;s own functions.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>m</code></td><td><code>integer</code></td><td></td><td>The machine</td></tr></tbody></table></div>
+<p class="api-label">Errors</p><ul class="errors"><li>not from inside the machine&#x27;s own functions</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptStateMachine.cpp#L811">engine/src/ScriptStateMachine.cpp:811</a></p>
+</section>
+<section class="api-fn" id="exists"><h3><code>fsm.exists(m) -&gt; exists</code><a class="anchor" href="#exists">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">True when the id is a machine that still exists.</p>
+<p>False after fsm.destroy or when its script reloaded.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>m</code></td><td><code>integer</code></td><td></td><td>The machine</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>exists</code> <code>boolean</code>: It exists</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptStateMachine.cpp#L818">engine/src/ScriptStateMachine.cpp:818</a></p>
+</section>
+<section class="api-fn" id="get"><h3><code>fsm.get(m, key) -&gt; value</code><a class="anchor" href="#get">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">A value from the machine&#x27;s blackboard, or nil.</p>
+<p>As fsm.set stored it.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>m</code></td><td><code>integer</code></td><td></td><td>The machine</td></tr><tr><td><code>key</code></td><td><code>string</code></td><td></td><td>The value&#x27;s name</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>value</code> <code>any</code>: The value, or nil</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptStateMachine.cpp#L760">engine/src/ScriptStateMachine.cpp:760</a></p>
+</section>
+<section class="api-fn" id="go"><h3><code>fsm.go(m, state)</code><a class="anchor" href="#go">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Puts a machine in a state now, from wherever it is.</p>
+<p>Exit and enter functions run as for any change.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>m</code></td><td><code>integer</code></td><td></td><td>The machine</td></tr><tr><td><code>state</code></td><td><code>string</code></td><td></td><td>A state&#x27;s name or path: &quot;Combat.Attack&quot;</td></tr></tbody></table></div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptStateMachine.cpp#L690">engine/src/ScriptStateMachine.cpp:690</a></p>
+</section>
+<section class="api-fn" id="is"><h3><code>fsm.is(m, state) -&gt; yes</code><a class="anchor" href="#is">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">True when the machine is in a state (a parent counts while any child is).</p>
+<p>fsm.is(m, &quot;Combat&quot;) is true in Combat.Attack.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>m</code></td><td><code>integer</code></td><td></td><td>The machine</td></tr><tr><td><code>state</code></td><td><code>string</code></td><td></td><td>A state&#x27;s name or path</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>yes</code> <code>boolean</code>: It is in it</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptStateMachine.cpp#L718">engine/src/ScriptStateMachine.cpp:718</a></p>
+</section>
+<section class="api-fn" id="load"><h3><code>fsm.load(m, text) -&gt; ok, reason</code><a class="anchor" href="#load">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Puts back what fsm.save gave; true, or false and why.</p>
+<p>Not from inside the machine&#x27;s own functions.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>m</code></td><td><code>integer</code></td><td></td><td>A machine of the same shape</td></tr><tr><td><code>text</code></td><td><code>string</code></td><td></td><td>From fsm.save</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>ok</code> <code>boolean</code>: It was loaded</li><li><code>reason</code> <code>string</code>|<code>nil</code>: What is wrong with it</li></ul>
+<p class="api-label">Errors</p><ul class="errors"><li>not from inside the machine&#x27;s own functions</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptStateMachine.cpp#L776">engine/src/ScriptStateMachine.cpp:776</a></p>
+</section>
+<section class="api-fn" id="pop"><h3><code>fsm.pop(m) -&gt; done</code><a class="anchor" href="#pop">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Goes back to where the machine was before the last fsm.push; false if none.</p>
+<p>The state it returns to resumes where it was.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>m</code></td><td><code>integer</code></td><td></td><td>The machine</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>done</code> <code>boolean</code>: It went back</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptStateMachine.cpp#L708">engine/src/ScriptStateMachine.cpp:708</a></p>
+</section>
+<section class="api-fn" id="push"><h3><code>fsm.push(m, state)</code><a class="anchor" href="#push">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Goes to a state and remembers where it was, for fsm.pop (a pause menu, a stagger).</p>
+<p>Pushes nest; each pop goes back one.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>m</code></td><td><code>integer</code></td><td></td><td>The machine</td></tr><tr><td><code>state</code></td><td><code>string</code></td><td></td><td>A state&#x27;s name or path</td></tr></tbody></table></div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptStateMachine.cpp#L699">engine/src/ScriptStateMachine.cpp:699</a></p>
+</section>
+<section class="api-fn" id="save"><h3><code>fsm.save(m) -&gt; text</code><a class="anchor" href="#save">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">The machine&#x27;s state and blackboard as JSON text, for a save game.</p>
+<p>fsm.load puts it back.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>m</code></td><td><code>integer</code></td><td></td><td>The machine</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>text</code> <code>string</code>: JSON</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptStateMachine.cpp#L769">engine/src/ScriptStateMachine.cpp:769</a></p>
+</section>
+<section class="api-fn" id="send"><h3><code>fsm.send(m, event) -&gt; known</code><a class="anchor" href="#send">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Tells a machine something happened (&quot;open&quot;, &quot;hit&quot;); true when it knows the event.</p>
+<p>It changes state if a transition from where it is listens for the event.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>m</code></td><td><code>integer</code></td><td></td><td>The machine</td></tr><tr><td><code>event</code></td><td><code>string</code></td><td></td><td>The event</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>known</code> <code>boolean</code>: Some transition listens for it</li></ul>
+<div class="code" data-lang="lua"><div class="code-bar"><span>Example</span><button type="button" class="copy" aria-label="Copy the code"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></svg><span>Copy</span></button></div><pre><code class="language-lua"><a class="t-api" href="fsm.html#send" title="Engine function: open its page">fsm.send</a>(door, <span class="t-s">"open"</span>)</code></pre></div>
+<p class="api-label">Used in these recipes</p><div class="recipe-strip">
+<a class="recipe" href="../../cookbook/moving.html"><span>The patrol guard grown into a state machine</span></a>
+</div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptStateMachine.cpp#L671">engine/src/ScriptStateMachine.cpp:671</a></p>
+</section>
+<section class="api-fn" id="set"><h3><code>fsm.set(m, key, value)</code><a class="anchor" href="#set">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Stores a value on the machine&#x27;s blackboard (nil removes it).</p>
+<p>Conditions and state functions read it with fsm.get. Saved with fsm.save.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>m</code></td><td><code>integer</code></td><td></td><td>The machine</td></tr><tr><td><code>key</code></td><td><code>string</code></td><td></td><td>The value&#x27;s name</td></tr><tr><td><code>value</code></td><td><code>number</code>|<code>boolean</code>|<code>string</code>|<a href="../lua-types.html#vec"><code>Vec</code></a>|<code>nil</code></td><td></td><td>The value, or nil</td></tr></tbody></table></div>
+<p class="api-label">Errors</p><ul class="errors"><li>a value is a number, boolean, string or Vec(x, y, z)</li></ul>
+<div class="code" data-lang="lua"><div class="code-bar"><span>Example</span><button type="button" class="copy" aria-label="Copy the code"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></svg><span>Copy</span></button></div><pre><code class="language-lua"><a class="t-api" href="fsm.html#set" title="Engine function: open its page">fsm.set</a>(guard, <span class="t-s">"hp"</span>, <span class="t-n">80</span>)</code></pre></div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptStateMachine.cpp#L747">engine/src/ScriptStateMachine.cpp:747</a></p>
+</section>
+<section class="api-fn" id="spec"><h3><code>fsm.spec(machine) -&gt; text</code><a class="anchor" href="#spec">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">A machine&#x27;s shape as JSON text (what the editor saves), from its name or a machine.</p>
+<p>Functions show as their &quot;lua#N&quot; names.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>machine</code></td><td><code>string</code>|<code>integer</code></td><td></td><td>A defined name or a machine</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>text</code> <code>string</code>: JSON</li></ul>
+<p class="api-label">Errors</p><ul class="errors"><li>no such machine</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptStateMachine.cpp#L791">engine/src/ScriptStateMachine.cpp:791</a></p>
+</section>
+<section class="api-fn" id="state"><h3><code>fsm.state(m) -&gt; path</code><a class="anchor" href="#state">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Where the machine is, &quot;Combat.Attack&quot; (&quot;Legs.Run | Arms.Aim&quot; with parallel states).</p>
+<p>The full path of every active leaf state.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>m</code></td><td><code>integer</code></td><td></td><td>The machine</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>path</code> <code>string</code>: The active path</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptStateMachine.cpp#L726">engine/src/ScriptStateMachine.cpp:726</a></p>
+</section>
+<section class="api-fn" id="time"><h3><code>fsm.time(m, state?) -&gt; seconds</code><a class="anchor" href="#time">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Seconds the machine has been in a state (default the deepest active one).</p>
+<p>Resets each time the state is entered.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>m</code></td><td><code>integer</code></td><td></td><td>The machine</td></tr><tr><td><code>state</code> <span class="badge">optional</span></td><td><code>string</code></td><td></td><td>A state&#x27;s name or path</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>seconds</code> <code>number</code>: Time in it</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptStateMachine.cpp#L736">engine/src/ScriptStateMachine.cpp:736</a></p>
+</section>
+<section class="api-fn" id="update"><h3><code>fsm.update(m, dt)</code><a class="anchor" href="#update">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Steps a machine made with auto = false (update functions, timed and checked transitions).</p>
+<p>Machines that step by themselves don&#x27;t need it.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>m</code></td><td><code>integer</code></td><td></td><td>The machine</td></tr><tr><td><code>dt</code></td><td><code>number</code></td><td></td><td>Seconds, 0 or more</td></tr></tbody></table></div>
+<p class="api-label">Errors</p><ul class="errors"><li>the time step is seconds, 0 or more</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptStateMachine.cpp#L682">engine/src/ScriptStateMachine.cpp:682</a></p>
+</section>
+</article><nav class="pager" aria-label="Previous and next"><a class="prev" href="felling.html"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l14 0" /><path d="M5 12l6 6" /><path d="M5 12l6 -6" /></svg><span><small>Previous</small>felling</span></a><a class="next" href="fx.html"><span><small>Next</small>fx</span><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l14 0" /><path d="M13 18l6 -6" /><path d="M13 6l6 6" /></svg></a></nav><section class="backlinks"><h2>Pages that link here</h2><ul><li><a href="../../STATE_MACHINES.html">State machines</a></li></ul></section>
+<footer class="foot"><a href="https://kreative-kompas.com/"><img class="kk-sig on-light" src="../../_static/kk-signature-light.png" alt="A product of Kreative Kompas"><img class="kk-sig on-dark" src="../../_static/kk-signature-dark.png" alt="A product of Kreative Kompas"></a><p>Khymera Engine manual · built 2026-12-26 from <code>docs/</code> by <code>tools/docs_site/book.py</code> ·
+MIT licence · <a href="../../contents.html">Contents</a> · <a href="../../llms.txt">llms.txt</a></p></footer></main>
+<aside class="toc" aria-label="On this page"><p>On this page</p><ul><li class="l2"><a href="#description">Description</a></li><li class="l2"><a href="#functions">Functions</a></li><li class="l2"><a href="#function-descriptions">Function descriptions</a></li><li class="l3"><a href="#condition">fsm.condition</a></li><li class="l3"><a href="#count">fsm.count</a></li><li class="l3"><a href="#create">fsm.create</a></li><li class="l3"><a href="#define">fsm.define</a></li><li class="l3"><a href="#describe">fsm.describe</a></li><li class="l3"><a href="#destroy">fsm.destroy</a></li><li class="l3"><a href="#exists">fsm.exists</a></li><li class="l3"><a href="#get">fsm.get</a></li><li class="l3"><a href="#go">fsm.go</a></li><li class="l3"><a href="#is">fsm.is</a></li><li class="l3"><a href="#load">fsm.load</a></li><li class="l3"><a href="#pop">fsm.pop</a></li><li class="l3"><a href="#push">fsm.push</a></li><li class="l3"><a href="#save">fsm.save</a></li><li class="l3"><a href="#send">fsm.send</a></li><li class="l3"><a href="#set">fsm.set</a></li><li class="l3"><a href="#spec">fsm.spec</a></li><li class="l3"><a href="#state">fsm.state</a></li><li class="l3"><a href="#time">fsm.time</a></li><li class="l3"><a href="#update">fsm.update</a></li></ul></aside></div></div></div>
+<script src="../../nav.js"></script><script src="../../_static/book.js"></script>
+</body></html>

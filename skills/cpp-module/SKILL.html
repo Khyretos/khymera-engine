@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>C++ in Khymera: modules, Lua bindings, tests · Khymera manual</title><meta name="description" content="Try Lua first (lua-scripting skill). C++ is for new kinds of systems and for work too heavy for Lua. Engine changes (in engine/) also follow docs/AI_GUIDE.md."><link rel="canonical" href="https://khyretos.github.io/khymera-engine/skills/cpp-module/SKILL.html">
+<meta property="og:site_name" content="Khymera Engine"><meta property="og:title" content="C++ in Khymera: modules, Lua bindings, tests · Khymera manual"><meta property="og:description" content="Try Lua first (lua-scripting skill). C++ is for new kinds of systems and for work too heavy for Lua. Engine changes (in engine/) also follow docs/AI_GUIDE.md."><meta property="og:image" content="https://khyretos.github.io/khymera-engine/_static/og-image.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<link rel="alternate" type="text/markdown" href="SKILL.md" title="This page as Markdown">
+<link rel="icon" href="../../_static/favicon.ico" sizes="48x48"><link rel="icon" href="../../_static/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../../_static/apple-touch-icon.png"><meta name="theme-color" content="#0A0A0A">
+<link rel="stylesheet" href="../../_static/book.css">
+<script src="../../_static/theme.js"></script>
+</head><body class="kind-doc page-skill">
+<a class="skip" href="#content">Skip to the text</a>
+<div class="layout">
+<aside class="sidebar" id="sidebar" aria-label="The manual">
+<a class="brand" href="../../index.html"><img class="on-dark" src="../../_static/logo.png" alt=""><img class="on-light" src="../../_static/mark-light.svg" alt=""><span>Khymera Engine<small>Manual</small></span></a>
+<form class="search" action="../../search.html" role="search"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 10m-7 0a7 7 0 1 0 14 0a7 7 0 1 0 -14 0" /><path d="M21 21l-6 -6" /></svg><input name="q" type="search" autocomplete="off" placeholder="Search the manual" aria-label="Search the manual"><kbd>/</kbd><div class="results" hidden></div></form>
+<nav class="tree" data-up="../.." data-here="skills/cpp-module/SKILL.html" aria-label="Chapters"><a href="../../contents.html">Contents</a></nav>
+</aside>
+<div class="main">
+<header class="topbar"><button type="button" class="menu" aria-label="Chapters" aria-controls="sidebar"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l16 0" /><path d="M4 12l16 0" /><path d="M4 18l16 0" /></svg></button><ol class="crumbs"><li><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l-2 0l9 -9l9 9l-2 0" /><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-7" /><path d="M9 21v-6a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v6" /></svg><span class="sr">Home</span></a></li><li><a href="../../parts/c-and-modules.html">C++ and modules</a></li><li aria-current="page">The C++ skill: modules, bindings, tests</li></ol>
+<div class="tools"><a class="tool" href="https://github.com/Khyretos/khymera-engine/blob/main/docs/skills/cpp-module/SKILL.md" title="This page's source in the repository: docs/skills/cpp-module/SKILL.md"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 4h2.5a3 3 0 0 1 3 3v10a3 3 0 0 1 -3 3h-10a3 3 0 0 1 -3 -3v-5" /><path d="M6 5l-2 2l2 2" /><path d="M10 9l2 -2l-2 -2" /></svg><span>Source</span></a><a class="tool" href="SKILL.md" title="This page as plain Markdown (for AI tools)"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5m0 2a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2z" /><path d="M7 15v-6l2 2l2 -2v6" /><path d="M14 13l2 2l2 -2m-2 2v-6" /></svg><span>Markdown</span></a>
+<button type="button" class="tool theme" aria-label="Light or dark"><svg class="icon dark-only" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454z" /></svg><svg class="icon light-only" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 12m-4 0a4 4 0 1 0 8 0a4 4 0 1 0 -8 0" /><path d="M3 12h1m8 -9v1m8 8h1m-9 8v1m-6.4 -15.4l.7 .7m12.1 -.7l-.7 .7m0 11.4l.7 .7m-12.1 -.7l-.7 .7" /></svg></button></div></header>
+<div class="content-wrap"><main id="content"><article class="doc">
+<h1 id="c-in-khymera-modules-lua-bindings-tests">C++ in Khymera: modules, Lua bindings, tests</h1>
+<p>Try Lua first (lua-scripting skill). C++ is for new kinds of systems and for work too heavy for Lua. Engine changes (in <code>engine/</code>) also follow <code>docs/AI_GUIDE.md</code>.</p>
+<h2 id="a-module">A module<a class="anchor" href="#a-module" aria-label="Link to this section">#</a></h2>
+<p>A game is a list of modules in its <code>main.cpp</code>. A module is a class:</p>
+<div class="code" data-lang="cpp"><div class="code-bar"><span>C++</span><button type="button" class="copy" aria-label="Copy the code"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></svg><span>Copy</span></button></div><pre><code class="language-cpp"><span class="t-c">// games/my_game/Boat.h</span>
+<span class="t-p">#pragma once</span>
+<span class="t-p">#include &lt;khy/Module.h&gt;</span>
+<span class="t-p">#include &lt;glm/glm.hpp&gt;</span>
+
+<span class="t-k">namespace</span> my_game {
+<span class="t-k">class</span> <span class="t-ty">Boat</span> : <span class="t-k">public</span> <span class="t-ty">khy::Module</span> {
+<span class="t-k">public</span>:
+    <span class="t-k">const</span> <span class="t-k">char</span>* <span class="t-f">name</span>() <span class="t-k">const</span> <span class="t-k">override</span> { <span class="t-k">return</span> <span class="t-s">"Boat"</span>; }
+    <span class="t-ty">std::vector</span>&lt;<span class="t-ty">khy::ModuleDependency</span>&gt; <span class="t-f">dependencies</span>() <span class="t-k">const</span> <span class="t-k">override</span>;
+    <span class="t-k">void</span> <span class="t-f">init</span>(<span class="t-ty">khy::Application</span>&amp; app) <span class="t-k">override</span>;              <span class="t-c">// once, after its dependencies</span>
+    <span class="t-k">void</span> <span class="t-f">update</span>(<span class="t-k">const</span> <span class="t-ty">khy::UpdateContext</span>&amp; ctx) <span class="t-k">override</span>;    <span class="t-c">// every frame; ctx.dt in seconds</span>
+<span class="t-k">private</span>:
+    <span class="t-ty">khy::Application</span>* m_app = <span class="t-k">nullptr</span>;
+    <span class="t-k">float</span> m_speed = <span class="t-n">0.0f</span>;
+    <span class="t-ty">glm::vec3</span> m_target{<span class="t-n">0.0f</span>};
+    <span class="t-k">bool</span> m_ready = <span class="t-k">false</span>;
+};
+}</code></pre></div>
+<div class="code" data-lang="cpp"><div class="code-bar"><span>C++</span><button type="button" class="copy" aria-label="Copy the code"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></svg><span>Copy</span></button></div><pre><code class="language-cpp"><span class="t-c">// games/my_game/Boat.cpp</span>
+<span class="t-p">#include "Boat.h"</span>
+<span class="t-p">#include &lt;khy/Application.h&gt;</span>
+<span class="t-p">#include &lt;khy/modules/RigidBodyModule.h&gt;</span>
+<span class="t-p">#include &lt;khy/modules/ScriptModule.h&gt;</span>
+<span class="t-p">#include &lt;lauxlib.h&gt;   // luaL_error, luaL_check*</span>
+<span class="t-p">#include &lt;lua.h&gt;       // lua_push*</span>
+<span class="t-p">#include &lt;typeindex&gt;</span>
+
+<span class="t-k">namespace</span> my_game {
+<span class="t-ty">std::vector</span>&lt;<span class="t-ty">khy::ModuleDependency</span>&gt; <span class="t-f">Boat::dependencies</span>() <span class="t-k">const</span> {
+    <span class="t-c">// true = required (the game won't start without it, and says why); false = optional</span>
+    <span class="t-k">return</span> { { <span class="t-ty">std::type_index</span>(<span class="t-k">typeid</span>(<span class="t-ty">khy::RigidBodyModule</span>)), <span class="t-k">true</span>, <span class="t-s">"the boat is a physics body"</span> },
+             { <span class="t-ty">std::type_index</span>(<span class="t-k">typeid</span>(<span class="t-ty">khy::ScriptModule</span>)), <span class="t-k">false</span>, <span class="t-s">"the boat.* Lua functions"</span> } };
+}
+
+<span class="t-k">void</span> <span class="t-f">Boat::init</span>(<span class="t-ty">khy::Application</span>&amp; app) {
+    m_app = &amp;app;
+    <span class="t-k">auto</span>* rigid = app.getModule&lt;<span class="t-ty">khy::RigidBodyModule</span>&gt;();   <span class="t-c">// null only if optional and missing</span>
+    (<span class="t-k">void</span>)rigid;
+}
+
+<span class="t-k">void</span> <span class="t-f">Boat::update</span>(<span class="t-k">const</span> <span class="t-ty">khy::UpdateContext</span>&amp; ctx) {
+    (<span class="t-k">void</span>)ctx;
+}
+}</code></pre></div>
+<p>Then: add <code>Boat.cpp</code> to the sources in <code>games/my_game/CMakeLists.txt</code>, <code>#include "Boat.h"</code> and <code>app.addModule&lt;my_game::Boat&gt;();</code> in <code>main.cpp</code>, and <code>cmake --build build --target my_game</code>.</p>
+<p>Other methods to override when needed: <code>fixedUpdate</code> (60 Hz), <code>render</code>, <code>renderShadow</code>, <code>renderUi</code> (developer ImGui panel), <code>onInput(const khy::InputEvent&amp;)</code>, <code>shutdown</code>. All are in <code>engine/include/khy/Module.h</code>. A module that throws is disabled and logged; the game carries on.</p>
+<p>The working example of all of this: <code>games/cookbook/CookbookPlayer.*</code> (explained in <code>docs/cookbook/cpp.md</code>); the smallest: <code>games/template/PlayerModule.*</code>.</p>
+<p>To change a module while the game runs, build it as a hot module (<code>khy_add_hot_module</code>, <code>KHY_HOT_MODULE(Type)</code>, <code>khy/HotModule.h</code>): the game swaps in each rebuild and keeps the state <code>hotSave()</code> gives. See <code>docs/HOT_RELOAD.md</code>.</p>
+<h2 id="lua-functions-from-c">Lua functions from C++<a class="anchor" href="#lua-functions-from-c" aria-label="Link to this section">#</a></h2>
+<p>Register them at the end of <code>Boat::init</code> (scripts can call them from hooks: they appear after the scripts first load):</p>
+<div class="code" data-lang="cpp"><div class="code-bar"><span>C++</span><button type="button" class="copy" aria-label="Copy the code"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></svg><span>Copy</span></button></div><pre><code class="language-cpp"><span class="t-k">if</span> (<span class="t-k">auto</span>* scripts = app.getModule&lt;<span class="t-ty">khy::ScriptModule</span>&gt;()) {
+    <span class="t-ty">khy::ScriptVM</span>&amp; vm = scripts-&gt;<span class="t-f">vm</span>();
+    vm.<span class="t-f">registerFunction</span>(<span class="t-s">"boat"</span>, <span class="t-s">"speed"</span>, [<span class="t-k">this</span>](lua_State* <span class="t-ty">L</span>) {        <span class="t-c">// boat.speed() -&gt; number</span>
+        <span class="t-f">lua_pushnumber</span>(<span class="t-ty">L</span>, m_speed);
+        <span class="t-k">return</span> <span class="t-n">1</span>;                                                     <span class="t-c">// how many results</span>
+    });
+    vm.<span class="t-f">registerFunction</span>(<span class="t-s">"boat"</span>, <span class="t-s">"moveTo"</span>, [<span class="t-k">this</span>](lua_State* <span class="t-ty">L</span>) {       <span class="t-c">// boat.moveTo(Vec)</span>
+        m_target = <span class="t-ty">khy::ScriptVM::toVec3</span>(<span class="t-ty">L</span>, <span class="t-n">1</span>);
+        <span class="t-k">if</span> (!m_ready) <span class="t-k">return</span> <span class="t-f">luaL_error</span>(<span class="t-ty">L</span>, <span class="t-s">"boat.moveTo: the boat isn't in the water yet"</span>);
+        <span class="t-k">return</span> <span class="t-n">0</span>;
+    });
+}</code></pre></div>
+<ul><li>Arguments: <code>luaL_checkstring/checknumber(L, i)</code>, <code>luaL_optnumber(L, i, def)</code>, <code>ScriptVM::toVec3(L, i)</code>, <code>ScriptVM::fieldVec3(L, table, "pos", def)</code>.</li><li>Results: <code>lua_pushnumber</code>, <code>lua_pushboolean</code>, <code>ScriptVM::pushVec3</code>.</li><li><code>luaL_error</code> reports a mistake with the script&#x27;s file and line and stops that call, not the game.</li><li>Registering with a <code>khy::ApiFunction</code> (label, doc, typed parameters; <code>khy/LuaApi.h</code>) also makes it a node-graph block and a row in the generated Lua API reference.</li><li>Document new functions in <code>docs/SCRIPTING.md</code> (engine) or the game&#x27;s README (game).</li></ul>
+<h2 id="tests">Tests<a class="anchor" href="#tests" aria-label="Link to this section">#</a></h2>
+<p>Pure logic goes in a header or <code>.cpp</code> with no GPU or window, and gets a GoogleTest in <code>tests/</code> (add the file to <code>tests/CMakeLists.txt</code>):</p>
+<div class="code" data-lang="cpp"><div class="code-bar"><span>C++</span><button type="button" class="copy" aria-label="Copy the code"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></svg><span>Copy</span></button></div><pre><code class="language-cpp"><span class="t-p">#include &lt;gtest/gtest.h&gt;</span>
+<span class="t-f">TEST</span>(<span class="t-ty">Boat</span>, <span class="t-ty">StopsAtTheDock</span>) {
+    my_game::BoatPath <span class="t-f">path</span>({<span class="t-n">0</span>, <span class="t-n">0</span>, <span class="t-n">0</span>}, {<span class="t-n">10</span>, <span class="t-n">0</span>, <span class="t-n">0</span>});   <span class="t-c">// your own class: pure logic, no window</span>
+    <span class="t-k">for</span> (<span class="t-k">int</span> i = <span class="t-n">0</span>; i &lt; <span class="t-n">600</span>; ++i) path.<span class="t-f">step</span>(<span class="t-n">1.0f</span> / <span class="t-n">60.0f</span>);
+    <span class="t-f">EXPECT_NEAR</span>(path.<span class="t-f">position</span>().x, <span class="t-n">10.0f</span>, <span class="t-n">0.01f</span>);
+}</code></pre></div>
+<div class="code" data-lang="sh"><div class="code-bar"><span>Shell</span><button type="button" class="copy" aria-label="Copy the code"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></svg><span>Copy</span></button></div><pre><code class="language-sh"><span class="t-f">cmake</span> <span class="t-a">--build</span> build <span class="t-a">--target</span> khy_tests &amp;&amp; <span class="t-f">./build/bin/tests/khy_tests</span> <span class="t-a">--gtest_filter</span>=<span class="t-s">'Boat*'</span>
+<span class="t-f">tools/check_game</span> my_game      <span class="t-c"># and the game itself still runs clean</span></code></pre></div>
+<h2 id="rules">Rules<a class="anchor" href="#rules" aria-label="Link to this section">#</a></h2>
+<ul><li><strong>Zero warnings.</strong> CI builds with warnings as errors. Fix the cause (initialise the variable, use the right type); never silence it with a pragma, a flag or a cast that hides a real problem.</li><li>C++20, <code>namespace khy</code> for engine code, your own namespace for a game.</li><li>A new third-party library needs a row in <code>docs/DEPENDENCIES.md</code> (CI checks) and a permissive licence. Prefer a proven library to writing your own.</li><li>Config and data files load as JSON or YAML interchangeably, through the engine&#x27;s shared loader.</li><li>Don&#x27;t claim it works until it built and ran (check-and-debug skill).</li></ul>
+</article><nav class="pager" aria-label="Previous and next"><a class="prev" href="../../manual/new-apis.html"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l14 0" /><path d="M5 12l6 6" /><path d="M5 12l6 -6" /></svg><span><small>Previous</small>The engine API for games</span></a><a class="next" href="../../OVERRIDE_AND_PLUG_IN.html"><span><small>Next</small>Override, replace and plug in</span><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l14 0" /><path d="M13 18l6 -6" /><path d="M13 6l6 6" /></svg></a></nav><section class="backlinks"><h2>Pages that link here</h2><ul><li><a href="../../manual/howto/declare-a-function.html">Declare a function and hook an event</a></li><li><a href="../../AI_ASSISTANTS.html">Make games with an AI assistant</a></li><li><a href="../../OVERRIDE_AND_PLUG_IN.html">Override, replace and plug in</a></li><li><a href="../../demos/sandbox.html">Sandbox (play to make)</a></li><li><a href="../../demos/template.html">Starter game template</a></li><li><a href="../../manual/SUMMARY.html">The book&#x27;s contents (SUMMARY.md)</a></li></ul></section>
+<footer class="foot"><a href="https://kreative-kompas.com/"><img class="kk-sig on-light" src="../../_static/kk-signature-light.png" alt="A product of Kreative Kompas"><img class="kk-sig on-dark" src="../../_static/kk-signature-dark.png" alt="A product of Kreative Kompas"></a><p>Khymera Engine manual · built 2026-12-26 from <code>docs/</code> by <code>tools/docs_site/book.py</code> ·
+MIT licence · <a href="../../contents.html">Contents</a> · <a href="../../llms.txt">llms.txt</a></p></footer></main>
+<aside class="toc" aria-label="On this page"><p>On this page</p><ul><li class="l2"><a href="#a-module">A module</a></li><li class="l2"><a href="#lua-functions-from-c">Lua functions from C++</a></li><li class="l2"><a href="#tests">Tests</a></li><li class="l2"><a href="#rules">Rules</a></li></ul></aside></div></div></div>
+<script src="../../nav.js"></script><script src="../../_static/book.js"></script>
+</body></html>

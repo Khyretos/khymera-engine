@@ -1,0 +1,80 @@
+# khy/Timeline.h
+
+Timelines (ENG-F27, docs/TIMELINE.md): Unreal's Sequencer and Unity's Timeline as data. A timeline is tracks of keyframes that drive named properties of named targets (a door's position, a light's colour, a character's yaw), events at times, markers to jump to, spans that switch a target on and off, animation clips that start and stop on an actor, and whole timelines nested inside it. It plays once, loops or ping-pongs, forwards, backwards and at any speed, and it can be scrubbed to any time.
+
+- `enum class Ease : uint8_t`: The curve of a segment between two keys: linear, step, smooth, ease in, ease out or ease in-out.
+- `const char* easeName(Ease e)`: The ease's name.
+- `bool easeFromName(const std::string& name, Ease& out)`: Finds an ease from its name; false when unknown.
+- `float applyEase(Ease e, float t)`: The curve of a segment: 0..1 in, 0..1 out. Step holds 0 until the next key.
+- `enum class ValueKind : uint8_t`: What a track holds: a number, a vector, a turn, a colour, ...
+- `const char* valueKindName(ValueKind k)`: The kind's name.
+- `bool valueKindFromName(const std::string& name, ValueKind& out)`: Finds a kind from its name; false when unknown.
+- `int valueComponents(ValueKind k)`: How many numbers one value of this kind has.
+- `enum class WrapMode : uint8_t`: What a timeline does at its end: play once, loop or ping-pong.
+- `const char* wrapModeName(WrapMode w)`: The wrap mode's name.
+- `bool wrapModeFromName(const std::string& name, WrapMode& out)`: Finds a wrap mode from its name; false when unknown.
+- `struct TimelineKey`: One keyframe: a time, a value and the curve to the next key.
+- `struct TimelineTrack`: A track: the property of one target, and its keys over time.
+- `struct TimelineEvent`: A named event at a time, with data, that the game hears when the timeline passes it.
+- `struct TimelineMarker`: A named point in time to jump to.
+- `struct TimelineSpan`: A target that is on from `start` to `end` (end < 0: to the end of the timeline).
+- `struct TimelineClip`: An animation clip played by an actor from `start` to `end`.
+- `struct TimelineSub`: A timeline played inside another one, with its own start and speed.
+- `struct ClipEvent`: A clip start, stop or seek the timeline asks for.
+- `enum class Kind : uint8_t`: Start a clip, stop it, or seek to a time in it.
+- `class TimelineSink`: What a timeline tells its game. Every function does nothing unless overridden.
+- `virtual void value(const std::string& target, const std::string& property, ValueKind kind, const glm::vec4& v)`: A property's new value (only when it changed, or all of them after a seek).
+- `virtual void event(const TimelineEvent& e)`: Playback crossed an event (once per crossing; scrubbing and reversing fire none).
+- `virtual void marker(const TimelineMarker& m)`: Playback crossed a marker (as event).
+- `virtual void active(const std::string& target, bool on)`: A target switched on or off by a span.
+- `virtual void clip(const ClipEvent& e)`: A clip started, stopped or was sought (ClipEvent).
+- `virtual void finished()`: A timeline that plays once reached its end (or its start, reversed).
+- `virtual void looped(int count)`: A looping timeline went round again; count = the loops since play().
+- `class Timeline`: A timeline: tracks of keys, events, markers and clips, played over time.
+- `size_t addTrack(const std::string& target, const std::string& property, ValueKind kind = ValueKind::Scalar, bool additive = false)`: ---- authoring Returns the track's index. The keys of one track are kept in time order.
+- `void addKey(size_t track, float time, const glm::vec4& value, Ease ease = Ease::Linear)`: A key at an existing time replaces it.
+- `void addScalarKey(size_t track, float time, float v, Ease ease = Ease::Linear)`: addKey for a Scalar track.
+- `void addVec3Key(size_t track, float time, const glm::vec3& v, Ease ease = Ease::Linear)`: addKey for a Vec3 track.
+- `void addQuatKey(size_t track, float time, const glm::quat& q, Ease ease = Ease::Linear)`: addKey for a rotation track (x, y, z, w).
+- `void addEvent(float time, const std::string& name, const std::string& data = {})`: 
+- `void addMarker(float time, const std::string& name)`: A named place to jump to (seekToMarker), kept in time order.
+- `void addSpan(const std::string& target, float start, float end = -1.0f)`: Switches `target` on from `start` to `end` (-1: to the end; sink.active).
+- `void addClip(const TimelineClip& clip)`: An animation clip an actor plays.
+- `bool addSub(float start, std::shared_ptr<Timeline> timeline, float speed = 1.0f, const std::string& name = {})`: Nested timelines play inside this one from `start`, at `speed`.
+- `bool removeKey(size_t track, size_t key)`: ---- editing (the editor's timeline panel) Takes a key, track, event, marker, span or clip away; false when there is no such one.
+- `bool removeTrack(size_t track)`: Takes the track and its keys away; later tracks move up one.
+- `bool removeEvent(size_t i)`: Takes event i away.
+- `bool removeMarker(size_t i)`: Takes marker i away.
+- `bool removeSpan(size_t i)`: Takes span i away.
+- `bool removeClip(size_t i)`: Takes clip i away.
+- `size_t moveKey(size_t track, size_t key, float time)`: Moves a key (to `time`, 0 or later) and returns where it sits now (the keys stay in time order; a key at that time already is replaced). Returns the old index when the move is refused.
+- `size_t moveEvent(size_t i, float time)`: Moves an event or marker to a new time (kept in time order); returns its new index.
+- `size_t moveMarker(size_t i, float time)`: The same for a marker.
+- `TimelineEvent* eventAt(size_t i)`: One event, marker, span or clip to change in place, or null (an event or marker's time: use moveEvent / moveMarker).
+- `TimelineMarker* markerAt(size_t i)`: Marker i, or null.
+- `TimelineSpan* spanAt(size_t i)`: Span i, or null.
+- `TimelineClip* clipAt(size_t i)`: Clip i, or null.
+- `void copyDataFrom(const Timeline& other)`: Copies everything an author makes (tracks, events, markers, spans, clips, nested timelines, length, wrap, speed) from another timeline and leaves the playhead where it is: how undo puts a timeline back.
+- `const std::vector<TimelineTrack>& tracks() const`: The tracks.
+- `TimelineTrack* track(size_t i)`: One track by number, or null.
+- `const std::vector<TimelineEvent>& events() const`: The events.
+- `const std::vector<TimelineMarker>& markers() const`: The markers.
+- `const std::vector<TimelineSpan>& spans() const`: The spans.
+- `const std::vector<TimelineClip>& clips() const`: The clips.
+- `const std::vector<TimelineSub>& subs() const`: The timelines inside this one.
+- `float duration() const`: Seconds long: the length set, or where the last key, event, span, clip or nested timeline ends.
+- `void setDuration(float seconds)`: Sets the length (0: from the content, as duration() says).
+- `void evaluate(float t, TimelineSink& sink) const`: Calls sink.value for every property at `t` (and active / clip for the spans and clips there).
+- `void play(float from = -1.0f)`: ---- playback Starts at `from` seconds (default: where it is; a timeline that has played to its end starts over).
+- `void pause()`: Stops moving the playhead; it stays where it is.
+- `void resume()`: Goes on from where it paused.
+- `void stop(TimelineSink* sink = nullptr)`: Back to 0, nothing playing. With a sink, what is on at 0 is applied now (spans that were on go off, clips stop); without, at the next update or seek.
+- `void seek(float t, TimelineSink& sink, bool fireEvents = false)`: Moves the playhead. Everything is applied afresh (clips get Seek events). Events fire only when `fireEvents` is set and the move is forwards.
+- `bool seekToMarker(const std::string& name, TimelineSink& sink, bool fireEvents = false)`: Jumps to a marker: false when there is none of that name.
+- `void update(float dt, TimelineSink& sink)`: Moves the playhead `dt` seconds (at its speed) and tells the sink what changed.
+- `bool playing() const`: True while it plays.
+- `bool finished() const`: True once it has reached its end.
+- `float time() const`: Where it is, in seconds.
+- `int loops() const`: How many times it has looped.
+- `nlohmann::json toJson() const`: ---- data
+- `[[nodiscard]] static bool fromJson(const nlohmann::json& j, Timeline& out, std::string* error = nullptr)`: False with a path to the mistake ("tracks[1].keys[0]: needs t").

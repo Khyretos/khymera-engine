@@ -1,0 +1,357 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>editor · Khymera manual</title><meta name="description" content="Drive the live editor from a script - place, relight, tweak the mood, undo, save."><link rel="canonical" href="https://khyretos.github.io/khymera-engine/reference/lua/editor.html">
+<meta property="og:site_name" content="Khymera Engine"><meta property="og:title" content="editor · Khymera manual"><meta property="og:description" content="Drive the live editor from a script - place, relight, tweak the mood, undo, save."><meta property="og:image" content="https://khyretos.github.io/khymera-engine/_static/og-image.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<link rel="alternate" type="text/markdown" href="editor.md" title="This page as Markdown">
+<link rel="icon" href="../../_static/favicon.ico" sizes="48x48"><link rel="icon" href="../../_static/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../../_static/apple-touch-icon.png"><meta name="theme-color" content="#0A0A0A">
+<link rel="stylesheet" href="../../_static/book.css">
+<script src="../../_static/theme.js"></script>
+</head><body class="kind-gen page-editor">
+<a class="skip" href="#content">Skip to the text</a>
+<div class="layout">
+<aside class="sidebar" id="sidebar" aria-label="The manual">
+<a class="brand" href="../../index.html"><img class="on-dark" src="../../_static/logo.png" alt=""><img class="on-light" src="../../_static/mark-light.svg" alt=""><span>Khymera Engine<small>Manual</small></span></a>
+<form class="search" action="../../search.html" role="search"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 10m-7 0a7 7 0 1 0 14 0a7 7 0 1 0 -14 0" /><path d="M21 21l-6 -6" /></svg><input name="q" type="search" autocomplete="off" placeholder="Search the manual" aria-label="Search the manual"><kbd>/</kbd><div class="results" hidden></div></form>
+<nav class="tree" data-up="../.." data-here="reference/lua/editor.html" aria-label="Chapters"><a href="../../contents.html">Contents</a></nav>
+</aside>
+<div class="main">
+<header class="topbar"><button type="button" class="menu" aria-label="Chapters" aria-controls="sidebar"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l16 0" /><path d="M4 12l16 0" /><path d="M4 18l16 0" /></svg></button><ol class="crumbs"><li><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l-2 0l9 -9l9 9l-2 0" /><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-7" /><path d="M9 21v-6a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v6" /></svg><span class="sr">Home</span></a></li><li><a href="../../parts/reference.html">Reference</a></li><li><a href="../lua-api.html">Lua API</a></li><li aria-current="page">editor</li></ol>
+<div class="tools"><a class="tool" href="editor.md" title="This page as plain Markdown (for AI tools)"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5m0 2a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2z" /><path d="M7 15v-6l2 2l2 -2v6" /><path d="M14 13l2 2l2 -2m-2 2v-6" /></svg><span>Markdown</span></a>
+<button type="button" class="tool theme" aria-label="Light or dark"><svg class="icon dark-only" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454z" /></svg><svg class="icon light-only" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 12m-4 0a4 4 0 1 0 8 0a4 4 0 1 0 -8 0" /><path d="M3 12h1m8 -9v1m8 8h1m-9 8v1m-6.4 -15.4l.7 .7m12.1 -.7l-.7 .7m0 11.4l.7 .7m-12.1 -.7l-.7 .7" /></svg></button></div></header>
+<div class="content-wrap"><main id="content"><article class="doc">
+<p class="kicker">Lua table · module EditorModule</p>
+<h1 id="editor"><code>editor</code></h1>
+<p class="lead">Drive the live editor from a script - place, relight, tweak the mood, undo, save.</p>
+<h2 id="description">Description<a class="anchor" href="#description">#</a></h2>
+<p>The live editor (docs/EDITOR.md) from Lua, the same edits the inspector makes, with undo. Developer builds with the editor module only.</p>
+<p class="see-guide"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 4v16h-12a2 2 0 0 1 -2 -2v-12a2 2 0 0 1 2 -2h12z" /><path d="M19 16h-12a2 2 0 0 0 -2 2" /><path d="M9 8h6" /></svg> The guide for this part of the engine: <a href="../../EDITOR.html">docs/EDITOR.md</a></p>
+<h2 id="functions">Functions<a class="anchor" href="#functions">#</a></h2>
+<div class="table-wrap"><table class="summary"><thead><tr><th>Returns</th><th>Function</th><th>What it does</th></tr></thead><tbody>
+<tr><td><code class="type">InstanceId, string</code></td><td><a href="#add"><code>editor.add(asset, pos, yaw?)</code></a></td><td>Places a model from the asset browser (a pack asset or a game path); kept by Save.</td></tr>
+<tr><td><code class="type">Vec, number, number, Vec</code></td><td><a href="#camera"><code>editor.camera(view?)</code></a></td><td>Sets or reads the editor&#x27;s own camera (turning it on); degrees.</td></tr>
+<tr><td><code class="type">boolean</code></td><td><a href="#delete"><code>editor.delete(inst)</code></a></td><td>Deletes a model as Del does - removes one placed in the editor, hides one code makes.</td></tr>
+<tr><td><code class="type">boolean</code></td><td><a href="#dirty"><code>editor.dirty()</code></a></td><td>True when there are edits not saved yet.</td></tr>
+<tr><td><code class="type">boolean</code></td><td><a href="#drop"><code>editor.drop(inst)</code></a></td><td>Moves a model straight down onto the surface under it, as End does.</td></tr>
+<tr><td><code class="type">InstanceId, string</code></td><td><a href="#duplicate"><code>editor.duplicate(inst)</code></a></td><td>Copies a model beside itself, as Ctrl+D does; kept by Save.</td></tr>
+<tr><td><code class="type">nothing</code></td><td><a href="#faces"><code>editor.faces(on)</code></a></td><td>Marks the selected model&#x27;s faces in the scene view - fronts green, backs red.</td></tr>
+<tr><td><code class="type">nothing</code></td><td><a href="#group"><code>editor.group(inst, name)</code></a></td><td>Puts a model in a scene tree group, as the editor&#x27;s Put in group does (one undo step).</td></tr>
+<tr><td><code class="type">table</code></td><td><a href="#groupinfo"><code>editor.groupInfo(path, opts?)</code></a></td><td>The id, icon and script of a scene group; with an icon it sets the icon.</td></tr>
+<tr><td><code class="type">string</code></td><td><a href="#light"><code>editor.light(light, edit)</code></a></td><td>Edits a script&#x27;s light (pos, color, intensity, range, cone); returns its saved key.</td></tr>
+<tr><td><code class="type">boolean</code></td><td><a href="#lock"><code>editor.lock(instance, on?)</code></a></td><td>The Scene tree&#x27;s padlock: a locked model stays put and is not picked.</td></tr>
+<tr><td><code class="type">nothing</code></td><td><a href="#look"><code>editor.look(edit)</code></a></td><td>Edits the mood&#x27;s look - exposure, sun direction and height, sun, fill, fog.</td></tr>
+<tr><td><code class="type">boolean, string</code></td><td><a href="#makeprefab"><code>editor.makePrefab(inst)</code></a></td><td>Makes a prefab of a placed model and the lights around it (inspector: Make prefab).</td></tr>
+<tr><td><code class="type">string</code></td><td><a href="#model"><code>editor.model(which?, byPack?)</code></a></td><td>The model Place and the pad&#x27;s Y put down; sets it or steps through the browser.</td></tr>
+<tr><td><code class="type">boolean, string</code></td><td><a href="#move"><code>editor.move(inst, by, turnDegrees?)</code></a></td><td>Moves a model by so many metres and turns it, one undo step (the pad&#x27;s D-pad).</td></tr>
+<tr><td><code class="type">integer, string</code></td><td><a href="#moveintoscene"><code>editor.moveIntoScene(file?)</code></a></td><td>Makes a script&#x27;s models, static boxes and lights the scene&#x27;s own, editable copies.</td></tr>
+<tr><td><code class="type">boolean</code></td><td><a href="#open"><code>editor.open(on?)</code></a></td><td>Whether the editor is open; pass true or false to open or close it.</td></tr>
+<tr><td><code class="type">boolean, string</code></td><td><a href="#paint"><code>editor.paint(paint, everyCopy?)</code></a></td><td>Paints the selected model&#x27;s paint slots, for this copy or every copy; kept by Save.</td></tr>
+<tr><td><code class="type">boolean, string</code></td><td><a href="#panel"><code>editor.panel(panel)</code></a></td><td>Adds a panel of your game&#x27;s own to the editor.</td></tr>
+<tr><td><code class="type">boolean</code></td><td><a href="#part"><code>editor.part(name)</code></a></td><td>Picks one part of the selected prefab copy, as clicking it in the inspector does.</td></tr>
+<tr><td><code class="type">string</code></td><td><a href="#place"><code>editor.place(instance, edit)</code></a></td><td>Moves, turns, scales, tints or hides a model a script placed; returns its saved key.</td></tr>
+<tr><td><code class="type">InstanceId, string</code></td><td><a href="#placehere"><code>editor.placeHere(asset?)</code></a></td><td>Puts a model where the middle of the view looks, as Place and the pad&#x27;s Y do.</td></tr>
+<tr><td><code class="type">boolean</code></td><td><a href="#redo"><code>editor.redo()</code></a></td><td>Redoes the last undone edit; true if there was one.</td></tr>
+<tr><td><code class="type">boolean</code></td><td><a href="#removepanel"><code>editor.removePanel(id)</code></a></td><td>Takes a panel made with editor.panel out of the editor.</td></tr>
+<tr><td><code class="type">nothing</code></td><td><a href="#rename"><code>editor.rename(instance, name)</code></a></td><td>Renames a model in the scene tree (as F2 does); one undo step.</td></tr>
+<tr><td><code class="type">nothing</code></td><td><a href="#renamegroup"><code>editor.renameGroup(from, to)</code></a></td><td>Renames a group and everything in it; one undo step.</td></tr>
+<tr><td><code class="type">boolean</code></td><td><a href="#run"><code>editor.run(command)</code></a></td><td>Runs a command of the command palette by its id, as its menu entry or shortcut does.</td></tr>
+<tr><td><code class="type">boolean, string</code></td><td><a href="#save"><code>editor.save()</code></a></td><td>Saves the edits; returns ok and what happened.</td></tr>
+<tr><td><code class="type">nothing</code></td><td><a href="#select"><code>editor.select(inst)</code></a></td><td>Picks a model as a click does; the inspector and the gizmo follow.</td></tr>
+<tr><td><code class="type">InstanceId</code></td><td><a href="#selected"><code>editor.selected()</code></a></td><td>The picked model, or nil.</td></tr>
+<tr><td><code class="type">boolean</code></td><td><a href="#shape"><code>editor.shape(name)</code></a></td><td>Picks one interaction shape of the selected model, as clicking it in the inspector does.</td></tr>
+<tr><td><code class="type">number, number</code></td><td><a href="#snap"><code>editor.snap(metres?, degrees?)</code></a></td><td>Sets or reads the grid step and the turn step; 0 metres turns snapping off.</td></tr>
+<tr><td><code class="type">boolean, string</code></td><td><a href="#tag"><code>editor.tag(inst, tag, on, thisCopy?)</code></a></td><td>Gives a model a tag or takes it off, for every copy of its asset or only this copy.</td></tr>
+<tr><td><code class="type">boolean, string</code></td><td><a href="#texture"><code>editor.texture(file, everyCopy?)</code></a></td><td>Paints the selected model with another texture, for this copy or every copy; kept by Save.</td></tr>
+<tr><td><code class="type">boolean</code></td><td><a href="#undo"><code>editor.undo()</code></a></td><td>Undoes the last edit; true if there was one.</td></tr>
+<tr><td><code class="type">boolean</code></td><td><a href="#visible"><code>editor.visible(instance, on?)</code></a></td><td>The Scene tree&#x27;s eye: shows or hides a model; Save keeps it for placed models.</td></tr>
+<tr><td><code class="type">Vec|nil, Vec</code></td><td><a href="#where"><code>editor.where(inst)</code></a></td><td>Where any model stands now (the console and tests).</td></tr>
+</tbody></table></div>
+<h2 id="function-descriptions">Function descriptions<a class="anchor" href="#function-descriptions">#</a></h2>
+<section class="api-fn" id="add"><h3><code>editor.add(asset, pos, yaw?) -&gt; inst, why</code><a class="anchor" href="#add">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Places a model from the asset browser (a pack asset or a game path); kept by Save.</p>
+<p>Puts the model down with its bottom at pos, as dragging it from the asset browser does (one undo step). Save keeps it in editor_placed.json (&quot;added&quot;) and it is placed again every run.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>asset</code></td><td><code>string</code></td><td></td><td>What models.load takes: &quot;POLYGON_Town/SM_Prop_Crate_01&quot; or a path in the game&#x27;s folder</td></tr><tr><td><code>pos</code></td><td><a href="../lua-types.html#vec"><code>Vec</code></a></td><td></td><td>Where its bottom goes</td></tr><tr><td><code>yaw</code> <span class="badge">optional</span></td><td><code>number</code></td><td><code>0</code></td><td>Turn about up, degrees</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>inst</code> <a href="../lua-types.html#instanceid"><code>InstanceId</code></a>: The new instance (nil when it can&#x27;t be placed)</li><li><code>why</code> <code>string</code>: Why not (only with nil)</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/modules/EditorModule.cpp#L531">engine/src/modules/EditorModule.cpp:531</a></p>
+</section>
+<section class="api-fn" id="camera"><h3><code>editor.camera(view?) -&gt; pos, yaw, pitch, look</code><a class="anchor" href="#camera">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Sets or reads the editor&#x27;s own camera (turning it on); degrees.</p>
+<p>The free camera the scene view draws from. Fields left out stay as they are; pitch stops short of straight up or down. {pos = Vec, look = Vec} stands it at pos looking at the point look, to frame a spot for a picture (BUILD 19 Dec).</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>view</code> <span class="badge">optional</span></td><td><code>table</code></td><td></td><td>{pos = Vec, yaw = degrees (0 looks along -z), pitch = degrees}, or {pos = Vec, look = Vec}</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>pos</code> <a href="../lua-types.html#vec"><code>Vec</code></a>: Where it is</li><li><code>yaw</code> <code>number</code>: Degrees</li><li><code>pitch</code> <code>number</code>: Degrees</li><li><code>look</code> <a href="../lua-types.html#vec"><code>Vec</code></a>: The point it looks at</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/modules/EditorModule.cpp#L678">engine/src/modules/EditorModule.cpp:678</a></p>
+</section>
+<section class="api-fn" id="delete"><h3><code>editor.delete(inst) -&gt; ok</code><a class="anchor" href="#delete">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Deletes a model as Del does - removes one placed in the editor, hides one code makes.</p>
+<p>A model placed in the editor is removed (Save forgets it); one a script makes is hidden (kept by Save); one the game&#x27;s C++ makes is hidden until the game stops. One undo step.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>inst</code></td><td><a href="../lua-types.html#instanceid"><code>InstanceId</code></a></td><td></td><td>The model</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>ok</code> <code>boolean</code>: Something changed</li></ul>
+<p class="api-label">Errors</p><ul class="errors"><li>not a model</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/modules/EditorModule.cpp#L759">engine/src/modules/EditorModule.cpp:759</a></p>
+</section>
+<section class="api-fn" id="dirty"><h3><code>editor.dirty() -&gt; dirty</code><a class="anchor" href="#dirty">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">True when there are edits not saved yet.</p>
+<p>Whether edits were made since the last save.</p>
+
+<p class="api-label">Gives back</p><ul class="returns"><li><code>dirty</code> <code>boolean</code>: Unsaved edits</li></ul>
+<p class="api-label">Used in these recipes</p><div class="recipe-strip">
+<a class="recipe" href="../../cookbook/systems.html"><img loading="lazy" alt="" src="../../cookbook/media/editing.jpg"><span>Drive the live editor from a script, the same edits the inspector makes, with undo</span></a>
+</div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/modules/EditorModule.cpp#L783">engine/src/modules/EditorModule.cpp:783</a></p>
+</section>
+<section class="api-fn" id="drop"><h3><code>editor.drop(inst) -&gt; ok</code><a class="anchor" href="#drop">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Moves a model straight down onto the surface under it, as End does.</p>
+<p>Lands it on the first physics shape, model or the ground (y = 0) under its bottom. One undo step.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>inst</code></td><td><a href="../lua-types.html#instanceid"><code>InstanceId</code></a></td><td></td><td>The model</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>ok</code> <code>boolean</code>: It moved (or already rested there)</li></ul>
+<p class="api-label">Errors</p><ul class="errors"><li>not a model</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/modules/EditorModule.cpp#L776">engine/src/modules/EditorModule.cpp:776</a></p>
+</section>
+<section class="api-fn" id="duplicate"><h3><code>editor.duplicate(inst) -&gt; copy, why</code><a class="anchor" href="#duplicate">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Copies a model beside itself, as Ctrl+D does; kept by Save.</p>
+<p>A copy one width to the right (snapped), in the same group. Models made in code (no file) can&#x27;t be copied.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>inst</code></td><td><a href="../lua-types.html#instanceid"><code>InstanceId</code></a></td><td></td><td>The model</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>copy</code> <a href="../lua-types.html#instanceid"><code>InstanceId</code></a>: The copy (nil when it can&#x27;t be copied)</li><li><code>why</code> <code>string</code>: Why not (only with nil)</li></ul>
+<p class="api-label">Errors</p><ul class="errors"><li>not a model</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/modules/EditorModule.cpp#L749">engine/src/modules/EditorModule.cpp:749</a></p>
+</section>
+<section class="api-fn" id="faces"><h3><code>editor.faces(on)</code><a class="anchor" href="#faces">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Marks the selected model&#x27;s faces in the scene view - fronts green, backs red.</p>
+<p>As Surfaces &gt; Show faces in the inspector. Its biggest triangles get a green line along the way they face and a red one behind.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>on</code></td><td><code>boolean</code></td><td></td><td>Show (true) or hide</td></tr></tbody></table></div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/modules/EditorModule.cpp#L588">engine/src/modules/EditorModule.cpp:588</a></p>
+</section>
+<section class="api-fn" id="group"><h3><code>editor.group(inst, name)</code><a class="anchor" href="#group">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Puts a model in a scene tree group, as the editor&#x27;s Put in group does (one undo step).</p>
+<p>Files the model under that group in the scene tree; Save keeps it for models a script placed (editor_placed.json &quot;groups&quot;). &quot;&quot; takes it out.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>inst</code></td><td><a href="../lua-types.html#instanceid"><code>InstanceId</code></a></td><td></td><td>Any model instance</td></tr><tr><td><code>name</code></td><td><code>string</code></td><td></td><td>The group; slashes nest</td></tr></tbody></table></div>
+<p class="api-label">Errors</p><ul class="errors"><li>no models in this game</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/modules/EditorModule.cpp#L491">engine/src/modules/EditorModule.cpp:491</a></p>
+</section>
+<section class="api-fn" id="groupinfo"><h3><code>editor.groupInfo(path, opts?) -&gt; info</code><a class="anchor" href="#groupinfo">#</a></h3><p class="api-meta"><span class="badge side">client</span> <span class="badge warn">experimental</span></p>
+<p class="api-tip">The id, icon and script of a scene group; with an icon it sets the icon.</p>
+<p>The id is made on first use. Gives {id, icon, script}.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>path</code></td><td><code>string</code></td><td></td><td>The group path, e.g. &quot;Park/Trees&quot;</td></tr><tr><td><code>opts</code> <span class="badge">optional</span></td><td><code>table</code></td><td></td><td>{icon = &quot;tree&quot;} sets the icon</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>info</code> <code>table</code>: {id, icon, script}</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/modules/EditorModule.cpp#L509">engine/src/modules/EditorModule.cpp:509</a></p>
+</section>
+<section class="api-fn" id="light"><h3><code>editor.light(light, edit) -&gt; key</code><a class="anchor" href="#light">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Edits a script&#x27;s light (pos, color, intensity, range, cone); returns its saved key.</p>
+<p>Changes a script-placed light the way the inspector does; the edit is saved under the light&#x27;s key and wins over the script&#x27;s numbers next time.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>light</code></td><td><a href="../lua-types.html#handle"><code>Handle</code></a></td><td></td><td>From light.point</td></tr><tr><td><code>edit</code></td><td><code>table</code></td><td></td><td>What to change</td></tr><tr><td><code>edit.pos</code> <span class="badge">optional</span></td><td><a href="../lua-types.html#vec"><code>Vec</code></a></td><td></td><td>Where</td></tr><tr><td><code>edit.color</code> <span class="badge">optional</span></td><td><a href="../lua-types.html#color"><code>Color</code></a></td><td></td><td>Colour</td></tr><tr><td><code>edit.intensity</code> <span class="badge">optional</span></td><td><code>number</code></td><td></td><td>Brightness</td></tr><tr><td><code>edit.range</code> <span class="badge">optional</span></td><td><code>number</code></td><td></td><td>Metres</td></tr><tr><td><code>edit.dir</code> <span class="badge">optional</span></td><td><a href="../lua-types.html#vec"><code>Vec</code></a></td><td></td><td>A spot&#x27;s axis, the way it points (G837)</td></tr><tr><td><code>edit.inner</code> <span class="badge">optional</span></td><td><code>number</code></td><td></td><td>A spot: degrees from its axis inside which the light is full</td></tr><tr><td><code>edit.outer</code> <span class="badge">optional</span></td><td><code>number</code></td><td></td><td>A spot: degrees from its axis where the light has faded out; 0 makes it a point light</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>key</code> <code>string</code>: The key the edit is saved under</li></ul>
+<p class="api-label">Errors</p><ul class="errors"><li>not a light a script placed</li></ul>
+<p class="api-label">Used in these recipes</p><div class="recipe-strip">
+<a class="recipe" href="../../cookbook/systems.html"><img loading="lazy" alt="" src="../../cookbook/media/editing.jpg"><span>Drive the live editor from a script, the same edits the inspector makes, with undo</span></a>
+</div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/modules/EditorModule.cpp#L470">engine/src/modules/EditorModule.cpp:470</a></p>
+</section>
+<section class="api-fn" id="lock"><h3><code>editor.lock(instance, on?) -&gt; locked</code><a class="anchor" href="#lock">#</a></h3><p class="api-meta"><span class="badge side">client</span> <span class="badge warn">experimental</span></p>
+<p class="api-tip">The Scene tree&#x27;s padlock: a locked model stays put and is not picked.</p>
+<p>One undo step. Gives the state.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>instance</code></td><td><code>integer</code></td><td></td><td>A model instance</td></tr><tr><td><code>on</code> <span class="badge">optional</span></td><td><code>boolean</code></td><td></td><td>true locks, false unlocks; left out only reads</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>locked</code> <code>boolean</code>: Locked now</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/modules/EditorModule.cpp#L431">engine/src/modules/EditorModule.cpp:431</a></p>
+</section>
+<section class="api-fn" id="look"><h3><code>editor.look(edit)</code><a class="anchor" href="#look">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Edits the mood&#x27;s look - exposure, sun direction and height, sun, fill, fog.</p>
+<p>Changes the current mood&#x27;s values as the inspector does (with undo).</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>edit</code></td><td><code>table</code></td><td></td><td>What to change</td></tr><tr><td><code>edit.exposure</code> <span class="badge">optional</span></td><td><code>number</code></td><td></td><td>Exposure</td></tr><tr><td><code>edit.sunFrom</code> <span class="badge">optional</span></td><td><code>number</code></td><td></td><td>Sun azimuth, degrees</td></tr><tr><td><code>edit.sunHeight</code> <span class="badge">optional</span></td><td><code>number</code></td><td></td><td>Sun elevation, degrees</td></tr><tr><td><code>edit.sun</code> <span class="badge">optional</span></td><td><code>number</code></td><td></td><td>Sun intensity</td></tr><tr><td><code>edit.fill</code> <span class="badge">optional</span></td><td><code>number</code></td><td></td><td>Fill light intensity</td></tr><tr><td><code>edit.fog</code> <span class="badge">optional</span></td><td><code>number</code></td><td></td><td>Fog density</td></tr></tbody></table></div>
+<p class="api-label">Errors</p><ul class="errors"><li>no mood is set</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/modules/EditorModule.cpp#L450">engine/src/modules/EditorModule.cpp:450</a></p>
+</section>
+<section class="api-fn" id="makeprefab"><h3><code>editor.makePrefab(inst) -&gt; ok, msg</code><a class="anchor" href="#makeprefab">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Makes a prefab of a placed model and the lights around it (inspector: Make prefab).</p>
+<p>Saves &lt;game&gt;/prefabs/&lt;name&gt;.prefab.json, named after the model&#x27;s file, with every light inside its bounds (plus half a metre) as a light part. The model becomes a copy of the new prefab. docs/EDITOR.md &quot;Prefabs&quot;.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>inst</code></td><td><a href="../lua-types.html#instanceid"><code>InstanceId</code></a></td><td></td><td>The model</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>ok</code> <code>boolean</code>: Made and saved</li><li><code>msg</code> <code>string</code>: The prefab&#x27;s name, or why not</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/modules/EditorModule.cpp#L641">engine/src/modules/EditorModule.cpp:641</a></p>
+</section>
+<section class="api-fn" id="model"><h3><code>editor.model(which?, byPack?) -&gt; asset</code><a class="anchor" href="#model">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">The model Place and the pad&#x27;s Y put down; sets it or steps through the browser.</p>
+<p>A name (as models.load takes it) sets it; a number steps to the next (1) or the previous (-1) model in the browser&#x27;s order, or the next pack with byPack. The browser&#x27;s filter is kept.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>which</code> <span class="badge">optional</span></td><td><code>string</code>|<code>number</code></td><td></td><td>An asset name, or 1 / -1 to step</td></tr><tr><td><code>byPack</code> <span class="badge">optional</span></td><td><code>boolean</code></td><td><code>false</code></td><td>Step a pack at a time</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>asset</code> <code>string</code>: The model picked now (&quot;&quot; when the game has none)</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/modules/EditorModule.cpp#L726">engine/src/modules/EditorModule.cpp:726</a></p>
+</section>
+<section class="api-fn" id="move"><h3><code>editor.move(inst, by, turnDegrees?) -&gt; ok, why</code><a class="anchor" href="#move">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Moves a model by so many metres and turns it, one undo step (the pad&#x27;s D-pad).</p>
+<p>The model is picked (as editor.select) and moved by the offset, then turned by the degrees about its up axis. Kept by Save. Models the game&#x27;s C++ made can&#x27;t be moved here.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>inst</code></td><td><a href="../lua-types.html#instanceid"><code>InstanceId</code></a></td><td></td><td>The model</td></tr><tr><td><code>by</code></td><td><a href="../lua-types.html#vec"><code>Vec</code></a></td><td></td><td>How far, in metres</td></tr><tr><td><code>turnDegrees</code> <span class="badge">optional</span></td><td><code>number</code></td><td><code>0</code></td><td>How far to turn it</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>ok</code> <code>boolean</code>: Moved</li><li><code>why</code> <code>string</code>: Why not (only with false)</li></ul>
+<p class="api-label">Errors</p><ul class="errors"><li>not a model</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/modules/EditorModule.cpp#L661">engine/src/modules/EditorModule.cpp:661</a></p>
+</section>
+<section class="api-fn" id="moveintoscene"><h3><code>editor.moveIntoScene(file?) -&gt; moved, note</code><a class="anchor" href="#moveintoscene">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Makes a script&#x27;s models, static boxes and lights the scene&#x27;s own, editable copies.</p>
+<p>File &gt; Move Script Content into Scene (G899). The editor places a copy of each model, static box and light the script made (boxes as the scene_box prefab, sized and tinted, with their friction; lights as scene_light prefabs), and keeps the script&#x27;s own unseen, without a collider and switched off, found again every run by where the script put them. Copies keep texture, paint and models.color colours. What the script moves, shows, animates or changes stays with it. With no file, the picked things (the Scene tree&#x27;s Move into Scene). One undo step; Save keeps it.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>file</code> <span class="badge">optional</span></td><td><code>string</code></td><td></td><td>The script file, as &quot;town1.lua&quot;; nil for the picked things</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>moved</code> <code>integer</code>: How many copies were made</li><li><code>note</code> <code>string</code>: What moved, and what stayed with its maker and why</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/modules/EditorModule.cpp#L766">engine/src/modules/EditorModule.cpp:766</a></p>
+</section>
+<section class="api-fn" id="open"><h3><code>editor.open(on?) -&gt; open</code><a class="anchor" href="#open">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Whether the editor is open; pass true or false to open or close it.</p>
+<p>Opens or closes the editor and returns whether it is open.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>on</code> <span class="badge">optional</span></td><td><code>boolean</code></td><td></td><td>Open (true) or close</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>open</code> <code>boolean</code>: Open now</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/modules/EditorModule.cpp#L399">engine/src/modules/EditorModule.cpp:399</a></p>
+</section>
+<section class="api-fn" id="paint"><h3><code>editor.paint(paint, everyCopy?) -&gt; ok, why</code><a class="anchor" href="#paint">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Paints the selected model&#x27;s paint slots, for this copy or every copy; kept by Save.</p>
+<p>As Surfaces &gt; Paint in the inspector (one undo step), the same paint as models.paint but kept in editor_placed.json; {} takes it off. A model the game&#x27;s C++ made can only take one for every copy.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>paint</code></td><td><code>table</code></td><td></td><td>{main, secondary, tertiary (Vec, sRGB 0..1), decal (a picture file)}</td></tr><tr><td><code>everyCopy</code> <span class="badge">optional</span></td><td><code>boolean</code></td><td><code>false</code></td><td>Every copy of its asset</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>ok</code> <code>boolean</code>: Done</li><li><code>why</code> <code>string</code>: Why not (only with false)</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/modules/EditorModule.cpp#L569">engine/src/modules/EditorModule.cpp:569</a></p>
+</section>
+<section class="api-fn" id="panel"><h3><code>editor.panel(panel) -&gt; ok, why</code><a class="anchor" href="#panel">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Adds a panel of your game&#x27;s own to the editor.</p>
+<p>The panel shows the game&#x27;s tune settings whose names start with <code>settings</code>, the <code>notes</code> as lines of text and a button for each name in <code>buttons</code>. A button runs hook &quot;EditorPanel&quot; with the panel&#x27;s id and the button&#x27;s name. Calling it again with the same id replaces the panel (docs/EDITOR.md &quot;Game panels&quot;).</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>panel</code></td><td><code>table</code></td><td></td><td>{id, title, tip, settings, notes (a string or a list), buttons (a string or a list)}; only id is needed</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>ok</code> <code>boolean</code>: The panel was added</li><li><code>why</code> <code>string</code>: Why not (only with false)</li></ul>
+<p class="api-label">Errors</p><ul class="errors"><li>the argument is not a table</li></ul>
+<div class="code" data-lang="lua"><div class="code-bar"><span>Example</span><button type="button" class="copy" aria-label="Copy the code"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></svg><span>Copy</span></button></div><pre><code class="language-lua"><a class="t-api" href="editor.html#panel" title="Engine function: open its page">editor.panel</a>{id = <span class="t-s">"weaponArts"</span>, title = <span class="t-s">"Weapon arts"</span>, settings = <span class="t-s">"arts"</span>, buttons = {<span class="t-s">"Reset"</span>}}</code></pre></div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/EditorPanels.cpp#L128">engine/src/EditorPanels.cpp:128</a></p>
+</section>
+<section class="api-fn" id="part"><h3><code>editor.part(name) -&gt; ok</code><a class="anchor" href="#part">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Picks one part of the selected prefab copy, as clicking it in the inspector does.</p>
+<p>The part gets the gizmo and its fields show in the inspector. Select the copy first (editor.select or a click). An empty name picks no part.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>name</code></td><td><code>string</code></td><td></td><td>The part&#x27;s name (&quot;glow&quot;, &quot;grip&quot;)</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>ok</code> <code>boolean</code>: The selected model is a prefab copy with that part</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/modules/EditorModule.cpp#L544">engine/src/modules/EditorModule.cpp:544</a></p>
+</section>
+<section class="api-fn" id="place"><h3><code>editor.place(instance, edit) -&gt; key</code><a class="anchor" href="#place">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Moves, turns, scales, tints or hides a model a script placed; returns its saved key.</p>
+<p>Edits a script-placed model&#x27;s placement; what is left out stays.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>instance</code></td><td><a href="../lua-types.html#instanceid"><code>InstanceId</code></a></td><td></td><td>From models.spawn</td></tr><tr><td><code>edit</code></td><td><code>table</code></td><td></td><td>What to change</td></tr><tr><td><code>edit.pos</code> <span class="badge">optional</span></td><td><a href="../lua-types.html#vec"><code>Vec</code></a></td><td></td><td>Where</td></tr><tr><td><code>edit.yaw</code> <span class="badge">optional</span></td><td><code>number</code></td><td></td><td>Turn, degrees</td></tr><tr><td><code>edit.scale</code> <span class="badge">optional</span></td><td><code>number</code>|<a href="../lua-types.html#vec"><code>Vec</code></a></td><td></td><td>One number, or per axis</td></tr><tr><td><code>edit.tint</code> <span class="badge">optional</span></td><td><a href="../lua-types.html#color"><code>Color</code></a></td><td></td><td>Colour multiplier</td></tr><tr><td><code>edit.visible</code> <span class="badge">optional</span></td><td><code>boolean</code></td><td></td><td>Shown</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>key</code> <code>string</code>: The key the edit is saved under</li></ul>
+<p class="api-label">Errors</p><ul class="errors"><li>no models in this game</li><li>not a model a script placed</li></ul>
+<p class="api-label">Used in these recipes</p><div class="recipe-strip">
+<a class="recipe" href="../../cookbook/systems.html"><img loading="lazy" alt="" src="../../cookbook/media/editing.jpg"><span>Drive the live editor from a script, the same edits the inspector makes, with undo</span></a>
+</div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/modules/EditorModule.cpp#L405">engine/src/modules/EditorModule.cpp:405</a></p>
+</section>
+<section class="api-fn" id="placehere"><h3><code>editor.placeHere(asset?) -&gt; inst, why</code><a class="anchor" href="#placehere">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Puts a model where the middle of the view looks, as Place and the pad&#x27;s Y do.</p>
+<p>On the surface there (Land on surfaces), else on the ground, snapped to the grid. Kept by Save. Needs the editor open on the Scene view.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>asset</code> <span class="badge">optional</span></td><td><code>string</code></td><td></td><td>The model; the picked one (editor.model) when left out</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>inst</code> <a href="../lua-types.html#instanceid"><code>InstanceId</code></a>: The new model, or nil</li><li><code>why</code> <code>string</code>: Why not (only with nil)</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/modules/EditorModule.cpp#L733">engine/src/modules/EditorModule.cpp:733</a></p>
+</section>
+<section class="api-fn" id="redo"><h3><code>editor.redo() -&gt; done</code><a class="anchor" href="#redo">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Redoes the last undone edit; true if there was one.</p>
+<p>Redoes the last undone edit.</p>
+
+<p class="api-label">Gives back</p><ul class="returns"><li><code>done</code> <code>boolean</code>: False when there was nothing to redo</li></ul>
+<p class="api-label">Used in these recipes</p><div class="recipe-strip">
+<a class="recipe" href="../../cookbook/systems.html"><img loading="lazy" alt="" src="../../cookbook/media/editing.jpg"><span>Drive the live editor from a script, the same edits the inspector makes, with undo</span></a>
+</div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/modules/EditorModule.cpp#L782">engine/src/modules/EditorModule.cpp:782</a></p>
+</section>
+<section class="api-fn" id="removepanel"><h3><code>editor.removePanel(id) -&gt; removed</code><a class="anchor" href="#removepanel">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Takes a panel made with editor.panel out of the editor.</p>
+<p>The game&#x27;s settings the panel showed stay as they are.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>id</code></td><td><code>string</code></td><td></td><td>The panel&#x27;s id</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>removed</code> <code>boolean</code>: There was such a panel</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/EditorPanels.cpp#L147">engine/src/EditorPanels.cpp:147</a></p>
+</section>
+<section class="api-fn" id="rename"><h3><code>editor.rename(instance, name)</code><a class="anchor" href="#rename">#</a></h3><p class="api-meta"><span class="badge side">client</span> <span class="badge warn">experimental</span></p>
+<p class="api-tip">Renames a model in the scene tree (as F2 does); one undo step.</p>
+<p>An empty name takes the name off; the tree shows the file&#x27;s name again.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>instance</code></td><td><code>integer</code></td><td></td><td>A model instance</td></tr><tr><td><code>name</code></td><td><code>string</code></td><td></td><td>The new name, e.g. &quot;Big oak&quot;</td></tr></tbody></table></div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/modules/EditorModule.cpp#L499">engine/src/modules/EditorModule.cpp:499</a></p>
+</section>
+<section class="api-fn" id="renamegroup"><h3><code>editor.renameGroup(from, to)</code><a class="anchor" href="#renamegroup">#</a></h3><p class="api-meta"><span class="badge side">client</span> <span class="badge warn">experimental</span></p>
+<p class="api-tip">Renames a group and everything in it; one undo step.</p>
+<p>A path with / moves it inside another group.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>from</code></td><td><code>string</code></td><td></td><td>The group, e.g. &quot;Trees&quot;</td></tr><tr><td><code>to</code></td><td><code>string</code></td><td></td><td>The new path, e.g. &quot;Park/Trees&quot;</td></tr></tbody></table></div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/modules/EditorModule.cpp#L505">engine/src/modules/EditorModule.cpp:505</a></p>
+</section>
+<section class="api-fn" id="run"><h3><code>editor.run(command) -&gt; ok</code><a class="anchor" href="#run">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Runs a command of the command palette by its id, as its menu entry or shortcut does.</p>
+<p>The ids are the palette&#x27;s (Ctrl+Shift+P shows them in its tooltips, docs/EDITOR.md &quot;Commands and shortcuts&quot;), e.g. scene.frame flies the camera to the selection. False when there is no such command or it is disabled now.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>command</code></td><td><code>string</code></td><td></td><td>&quot;scene.frame&quot;, &quot;view.assets&quot;, &quot;ui.toggle&quot;...</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>ok</code> <code>boolean</code>: It ran</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/modules/EditorModule.cpp#L554">engine/src/modules/EditorModule.cpp:554</a></p>
+</section>
+<section class="api-fn" id="save"><h3><code>editor.save() -&gt; ok, message</code><a class="anchor" href="#save">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Saves the edits; returns ok and what happened.</p>
+<p>Writes the edits to the game&#x27;s files, as the editor&#x27;s Save does.</p>
+
+<p class="api-label">Gives back</p><ul class="returns"><li><code>ok</code> <code>boolean</code>: True when saved</li><li><code>message</code> <code>string</code>: What happened</li></ul>
+<p class="api-label">Used in these recipes</p><div class="recipe-strip">
+<a class="recipe" href="../../cookbook/systems.html"><img loading="lazy" alt="" src="../../cookbook/media/editing.jpg"><span>Drive the live editor from a script, the same edits the inspector makes, with undo</span></a>
+</div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/modules/EditorModule.cpp#L785">engine/src/modules/EditorModule.cpp:785</a></p>
+</section>
+<section class="api-fn" id="select"><h3><code>editor.select(inst)</code><a class="anchor" href="#select">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Picks a model as a click does; the inspector and the gizmo follow.</p>
+<p>The model becomes the selection (the scene tree, the inspector, the gizmo). Pictures and tests use it to show one thing.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>inst</code></td><td><a href="../lua-types.html#instanceid"><code>InstanceId</code></a></td><td></td><td>The model</td></tr></tbody></table></div>
+<p class="api-label">Errors</p><ul class="errors"><li>not a model</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/modules/EditorModule.cpp#L745">engine/src/modules/EditorModule.cpp:745</a></p>
+</section>
+<section class="api-fn" id="selected"><h3><code>editor.selected() -&gt; inst</code><a class="anchor" href="#selected">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">The picked model, or nil.</p>
+<p>The model the scene view, the tree or the controller&#x27;s A picked last; nil when nothing is picked or the pick is not a model.</p>
+
+<p class="api-label">Gives back</p><ul class="returns"><li><code>inst</code> <a href="../lua-types.html#instanceid"><code>InstanceId</code></a>: The picked model, or nil</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/modules/EditorModule.cpp#L670">engine/src/modules/EditorModule.cpp:670</a></p>
+</section>
+<section class="api-fn" id="shape"><h3><code>editor.shape(name) -&gt; ok</code><a class="anchor" href="#shape">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Picks one interaction shape of the selected model, as clicking it in the inspector does.</p>
+<p>The grab point, sit area or use zone gets the gizmo and its fields show in the Interactions section. Select the model first (editor.select). An empty name picks none.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>name</code></td><td><code>string</code></td><td></td><td>The shape&#x27;s name (&quot;grip&quot;, &quot;seat&quot;)</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>ok</code> <code>boolean</code>: The selected model&#x27;s asset has that shape</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/modules/EditorModule.cpp#L594">engine/src/modules/EditorModule.cpp:594</a></p>
+</section>
+<section class="api-fn" id="snap"><h3><code>editor.snap(metres?, degrees?) -&gt; metres, degrees</code><a class="anchor" href="#snap">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Sets or reads the grid step and the turn step; 0 metres turns snapping off.</p>
+<p>The steps that dragging, dropping, placing and the controller&#x27;s D-pad move and turn by (Preferences &gt; Snap).</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>metres</code> <span class="badge">optional</span></td><td><code>number</code></td><td></td><td>The grid step; 0 turns snapping off</td></tr><tr><td><code>degrees</code> <span class="badge">optional</span></td><td><code>number</code></td><td></td><td>The turn step</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>metres</code> <code>number</code>: The grid step (0 when off)</li><li><code>degrees</code> <code>number</code>: The turn step</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/modules/EditorModule.cpp#L701">engine/src/modules/EditorModule.cpp:701</a></p>
+</section>
+<section class="api-fn" id="tag"><h3><code>editor.tag(inst, tag, on, thisCopy?) -&gt; ok, why</code><a class="anchor" href="#tag">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Gives a model a tag or takes it off, for every copy of its asset or only this copy.</p>
+<p>As the Interactions section&#x27;s tag buttons (one undo step; Save writes interactions.json). With thisCopy the copy keeps its own list, filed under its copy key (a generated piece&#x27;s generator, seed and placement; a script&#x27;s key otherwise), and stops following its asset.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>inst</code></td><td><a href="../lua-types.html#instanceid"><code>InstanceId</code></a></td><td></td><td>The model</td></tr><tr><td><code>tag</code></td><td><code>string</code></td><td></td><td>&quot;garbage&quot;, &quot;pickup&quot;, any word</td></tr><tr><td><code>on</code></td><td><code>boolean</code></td><td></td><td>Give it (true) or take it off</td></tr><tr><td><code>thisCopy</code> <span class="badge">optional</span></td><td><code>boolean</code></td><td></td><td>Only this copy (default: every copy of its asset)</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>ok</code> <code>boolean</code>: The tag was set</li><li><code>why</code> <code>string</code>: When not: why (no key to file it under)</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/modules/EditorModule.cpp#L623">engine/src/modules/EditorModule.cpp:623</a></p>
+</section>
+<section class="api-fn" id="texture"><h3><code>editor.texture(file, everyCopy?) -&gt; ok, why</code><a class="anchor" href="#texture">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Paints the selected model with another texture, for this copy or every copy; kept by Save.</p>
+<p>As Surfaces &gt; Texture in the inspector (one undo step). A path in the game&#x27;s or the packs&#x27; folder, or a full path; &quot;&quot; puts its own back. A model the game&#x27;s C++ made can only take one for every copy.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>file</code></td><td><code>string</code></td><td></td><td>The texture (&quot;&quot; for its own)</td></tr><tr><td><code>everyCopy</code> <span class="badge">optional</span></td><td><code>boolean</code></td><td><code>false</code></td><td>Every copy of its asset</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>ok</code> <code>boolean</code>: Done</li><li><code>why</code> <code>string</code>: Why not (only with false)</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/modules/EditorModule.cpp#L559">engine/src/modules/EditorModule.cpp:559</a></p>
+</section>
+<section class="api-fn" id="undo"><h3><code>editor.undo() -&gt; done</code><a class="anchor" href="#undo">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Undoes the last edit; true if there was one.</p>
+<p>Undoes the last edit.</p>
+
+<p class="api-label">Gives back</p><ul class="returns"><li><code>done</code> <code>boolean</code>: False when there was nothing to undo</li></ul>
+<p class="api-label">Used in these recipes</p><div class="recipe-strip">
+<a class="recipe" href="../../cookbook/systems.html"><img loading="lazy" alt="" src="../../cookbook/media/editing.jpg"><span>Drive the live editor from a script, the same edits the inspector makes, with undo</span></a>
+</div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/modules/EditorModule.cpp#L781">engine/src/modules/EditorModule.cpp:781</a></p>
+</section>
+<section class="api-fn" id="visible"><h3><code>editor.visible(instance, on?) -&gt; shown</code><a class="anchor" href="#visible">#</a></h3><p class="api-meta"><span class="badge side">client</span> <span class="badge warn">experimental</span></p>
+<p class="api-tip">The Scene tree&#x27;s eye: shows or hides a model; Save keeps it for placed models.</p>
+<p>Gives the state; an error when it cannot be set.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>instance</code></td><td><code>integer</code></td><td></td><td>A model instance</td></tr><tr><td><code>on</code> <span class="badge">optional</span></td><td><code>boolean</code></td><td></td><td>true shows, false hides; left out only reads</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>shown</code> <code>boolean</code>: Shown now</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/modules/EditorModule.cpp#L442">engine/src/modules/EditorModule.cpp:442</a></p>
+</section>
+<section class="api-fn" id="where"><h3><code>editor.where(inst) -&gt; pos, scale</code><a class="anchor" href="#where">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Where any model stands now (the console and tests).</p>
+<p>Unlike models.position, which is for a script&#x27;s own models, this reads any model, the editor&#x27;s placed ones too.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>inst</code></td><td><a href="../lua-types.html#instanceid"><code>InstanceId</code></a></td><td></td><td>A model</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>pos</code> <a href="../lua-types.html#vec"><code>Vec</code></a>|<code>nil</code>: Its position, or nil when it is gone</li><li><code>scale</code> <a href="../lua-types.html#vec"><code>Vec</code></a>: Its size along its own axes (not when it is gone)</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/modules/EditorModule.cpp#L713">engine/src/modules/EditorModule.cpp:713</a></p>
+</section>
+</article><nav class="pager" aria-label="Previous and next"><a class="prev" href="dormancy.html"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l14 0" /><path d="M5 12l6 6" /><path d="M5 12l6 -6" /></svg><span><small>Previous</small>dormancy</span></a><a class="next" href="face.html"><span><small>Next</small>face</span><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l14 0" /><path d="M13 18l6 -6" /><path d="M13 6l6 6" /></svg></a></nav><section class="backlinks"><h2>Pages that link here</h2><ul><li><a href="../../EDITOR.html">The live editor, in full</a></li></ul></section>
+<footer class="foot"><a href="https://kreative-kompas.com/"><img class="kk-sig on-light" src="../../_static/kk-signature-light.png" alt="A product of Kreative Kompas"><img class="kk-sig on-dark" src="../../_static/kk-signature-dark.png" alt="A product of Kreative Kompas"></a><p>Khymera Engine manual · built 2026-12-26 from <code>docs/</code> by <code>tools/docs_site/book.py</code> ·
+MIT licence · <a href="../../contents.html">Contents</a> · <a href="../../llms.txt">llms.txt</a></p></footer></main>
+<aside class="toc" aria-label="On this page"><p>On this page</p><ul><li class="l2"><a href="#description">Description</a></li><li class="l2"><a href="#functions">Functions</a></li><li class="l2"><a href="#function-descriptions">Function descriptions</a></li><li class="l3"><a href="#add">editor.add</a></li><li class="l3"><a href="#camera">editor.camera</a></li><li class="l3"><a href="#delete">editor.delete</a></li><li class="l3"><a href="#dirty">editor.dirty</a></li><li class="l3"><a href="#drop">editor.drop</a></li><li class="l3"><a href="#duplicate">editor.duplicate</a></li><li class="l3"><a href="#faces">editor.faces</a></li><li class="l3"><a href="#group">editor.group</a></li><li class="l3"><a href="#groupinfo">editor.groupInfo</a></li><li class="l3"><a href="#light">editor.light</a></li><li class="l3"><a href="#lock">editor.lock</a></li><li class="l3"><a href="#look">editor.look</a></li><li class="l3"><a href="#makeprefab">editor.makePrefab</a></li><li class="l3"><a href="#model">editor.model</a></li><li class="l3"><a href="#move">editor.move</a></li><li class="l3"><a href="#moveintoscene">editor.moveIntoScene</a></li><li class="l3"><a href="#open">editor.open</a></li><li class="l3"><a href="#paint">editor.paint</a></li><li class="l3"><a href="#panel">editor.panel</a></li><li class="l3"><a href="#part">editor.part</a></li><li class="l3"><a href="#place">editor.place</a></li><li class="l3"><a href="#placehere">editor.placeHere</a></li><li class="l3"><a href="#redo">editor.redo</a></li><li class="l3"><a href="#removepanel">editor.removePanel</a></li><li class="l3"><a href="#rename">editor.rename</a></li><li class="l3"><a href="#renamegroup">editor.renameGroup</a></li><li class="l3"><a href="#run">editor.run</a></li><li class="l3"><a href="#save">editor.save</a></li><li class="l3"><a href="#select">editor.select</a></li><li class="l3"><a href="#selected">editor.selected</a></li><li class="l3"><a href="#shape">editor.shape</a></li><li class="l3"><a href="#snap">editor.snap</a></li><li class="l3"><a href="#tag">editor.tag</a></li><li class="l3"><a href="#texture">editor.texture</a></li><li class="l3"><a href="#undo">editor.undo</a></li><li class="l3"><a href="#visible">editor.visible</a></li><li class="l3"><a href="#where">editor.where</a></li></ul></aside></div></div></div>
+<script src="../../nav.js"></script><script src="../../_static/book.js"></script>
+</body></html>

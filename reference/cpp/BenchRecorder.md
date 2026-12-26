@@ -1,0 +1,43 @@
+# khy/BenchRecorder.h
+
+How a benchmark run is set up (BenchRecorder::fromEnvironment()).
+
+- `struct BenchOptions`: How a benchmark run is set up (BenchRecorder::fromEnvironment()).
+- `class BenchRecorder`: This class is pure data and maths (unit-tested in tests/test_bench_recorder.cpp); Application feeds it timings.
+- `enum Stage : uint8_t`: Where a frame's wall time went, in the order Application::run() does it.
+- `static const char* stageName(int stage)`: The name of a stage.
+- `[[nodiscard]] static std::optional<Options> fromEnvironment()`: KHY_BENCHMARK=<seconds> (1 = the default 20), KHY_BENCH_WARMUP, KHY_BENCH_DIR, KHY_BENCH_NAME, KHY_BENCH_VSYNC=1 (keep the game's vsync and cap), KHY_BENCH_HITCH=<factor>:<ms> (the hitch rule). Nothing set: nullopt. Read with SDL_getenv (UTF-8), not dev::env: a player can run the benchmark in a shipping build.
+- `[[nodiscard]] static std::string reportDir(const std::string& benchDir, const std::string& fallback)`: G946: where a report goes: `benchDir` (KHY_BENCH_DIR; a phone proof run points it at the app's external files folder, which adb can pull) when set, else `fallback`. Console scenarios (KHY_SCENARIO) use it as well as KHY_BENCHMARK runs.
+- `[[nodiscard]] static bool parseHitchRule(const char* text, Options& o)`: "<factor>:<ms>" (KHY_BENCH_HITCH) into o's hitch rule; false (o unchanged) if it doesn't read.
+- `struct ModuleTime`: The time one module took in one lifecycle call.
+- `const Options& options() const`: The options.
+- `void setModules(std::vector<std::string> names, std::vector<double> initMs)`: Called once before the main loop: which modules run, in init order, and how long each one's init() took.
+- `void setLoadSeconds(double s)`: Seconds from the process starting (Application's constructor) to the first frame: the loading time a player waits through.
+- `void beginFrame(double tSeconds, double epochMs, double gameSeconds = 0.0, double gameStep = 0.0)`: --- One frame --------------------------------------------------------- A frame runs from one pass of the main loop to the next. tSeconds: time since the main loop started. epochMs: wall-clock time now, in ms since 1970 (to line hitches up with the log's time stamps). gameSeconds/gameStep (task 159b): with a fixed time step (KHY_FIXED_DT) the game's clock, where this frame starts and how far it moves it. Given (gameStep > 0), the warm-up, the measured length and the three views count GAME seconds, so a harness run covers the same stretch of the game as a played one (a 90 s tour at 300 fps under KHY_FIXED_DT=60 is 18 s of wall time; counted in wall time it ran 460 s of the game). Frame times, fps, hitches and the per-second rows stay wall time.
+- `void addStage(Stage s, double ms)`: time in one main-loop stage this frame
+- `void addModule(int module, const char* stage, double ms)`: One module lifecycle call ("update", "render", ...; a string literal).
+- `void addSection(const char* name, double ms)`: An engine part of the frame that isn't a module call ("sky prepare", "light probes", ...; a string literal): its CPU ms on the main thread. The report's `sections` list them like `modules`, so the engine's own work is ranked next to the modules' (docs/PROFILING.md "Ranking").
+- `void addPart(const char* name, double ms)`: A part of one module's call ("Physics: femfx solve"), already inside that module's time: the report's `parts` give each its ms a frame (avg, p50, p95, p99, max), to show where a module's time and its spikes go. Not counted again anywhere (rank_systems.py leaves them out). `name` is a string literal.
+- `void setCount(const char* name, double value)`: A count seen this frame ("physics: touching pairs", "physics: awake bodies"); several in one frame keep the largest. The report's `counts` give each its value a frame (avg, p50, p95, p99, max). `name` is a literal.
+- `void addGpuPass(const std::string& name, double ms)`: One GPU pass's time this frame ("sun shadows", "Water.render"), as the renderer's timestamps reported it (a few frames late, so a frame's passes belong to a frame a little earlier: averages are exact, a single frame's are not). The report's `gpu_passes`.
+- `void addEvent(const std::string& what)`: Something that happened this frame, kept with a hitch if there is one ("window lost focus", "module Physics disabled", ...), and in the report's event list either way.
+- `struct EventsParts`: The "events" stage in parts (Window::PumpTimes): a hitch there then says which part took it ("mostly pads ..."), and the report's `sections` rank "events: pads", "events: system" and "events: handling" like any other engine work. slowestEvent: a name for the slowest single event handled ("" = none).
+- `void setEventsParts(EventsParts parts)`: Sets which parts of the events file to write.
+- `void setFrameInfo(double gpuMs, int fixedSteps, int maxFixedSteps)`: gpuMs < 0 = unknown. fixedSteps: fixedUpdate ticks this frame (hitting maxFixedSteps means the simulation can't keep up).
+- `void endFrame(double wallMs, double residentMb)`: wallMs: the frame's whole time, loop pass to loop pass. residentMb: platform::residentMemoryMb() (sampled; 0 = not sampled this frame, keep the last value).
+- `struct ShotRequest`: --- Screenshots -------------------------------------------------------- The recorder picks the moments worth a picture while it measures: the slowest frame, the slowest and the fastest whole second, and three views at 10%, 50% and 90% of the measured time. After endFrame(), takeShotRequests() hands over the new ones; the game captures its next frame for each (the scene a frame after the moment) and, once written, reports the file with shotSaved(). A later request of the same kind replaces an earlier one.
+- `std::vector<ShotRequest> takeShotRequests()`: Takes the requests for screenshots and clears them.
+- `void shotSaved(const ShotRequest& shot, const std::string& file)`: `file` relative to the report's folder ("shots/duel_view-1-of-3_at-2.0s.jpg").
+- `void excludeFrame()`: The frame now running copies or reads back a screenshot: it isn't measured (nor counted in stats, hitches or the moments above).
+- `int excludedFrames() const`: frames excludeFrame() left out so far
+- `bool measuring() const`: True while measuring (after the warm-up), and once the measured time is over (the game should quit then).
+- `bool done() const`: the measured time is over
+- `bool countsGameTime() const`: True once a frame came with the game's clock (beginFrame's gameStep > 0).
+- `struct Hitch`: --- Results -----------------------------------------------------------
+- `const char* severity() const`: "minor" < 50 ms <= "major" < 250 ms <= "freeze"
+- `const std::vector<Hitch>& hitches() const`: The frames that took too long.
+- `int hitchCount() const`: How many frames took too long.
+- `int measuredFrames() const`: How many frames were measured.
+- `nlohmann::json toJson(const std::vector<std::pair<std::string, std::string>>& system, const std::vector<std::pair<std::string, std::string>>& config, const std::vector<std::string>& brokenModules) const`: The whole report (see docs/BENCHMARKS.md for the keys). `system` and `config` are copied in as given (collectSystemInfo(), game name...).
+- `static std::string summaryLine(const nlohmann::json& report)`: One line from a report for a console or a log: frames, frame ms (avg, p99, max), physics ms (every module's fixedUpdate, a frame's average), GPU ms (avg, p99) and the three costliest modules. "" for no frames.
+- `static std::string budgetLine(const nlohmann::json& report, double budgetMs = 1000.0 / 60.0)`: One line against a frame budget (16.7 ms = 60 fps by default) for a person comparing PCs: frame ms avg and p95, the 1% low (fps and the ms it means) and whether the run kept within it. "" for no frames (row 33, the crowd benchmark for friends).

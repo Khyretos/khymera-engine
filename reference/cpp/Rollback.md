@@ -1,0 +1,45 @@
+# khy/Rollback.h
+
+Credit: see khy/Random.h.
+
+- `struct RollbackConfig`: The settings: players, input size, input delay and how far to predict.
+- `struct RollbackRequest`: A request to the game: save a frame, load one, or advance one.
+- `enum class Kind : uint8_t`: What is asked: save, load or advance.
+- `struct RollbackEvent`: Something that happened: a desync, a rollback or similar.
+- `enum class Kind : uint8_t`: What happened.
+- `struct RollbackStats`: Counts of frames, rollbacks, predictions and mispredictions.
+- `class RollbackSession`: A rollback session: it takes inputs, guesses missing ones, and asks the game to save, load and re-run frames.
+- `const RollbackConfig& config() const`: The settings.
+- `bool setLocalPlayer(int player)`: The player this machine plays. Must be called once, before anything else.
+- `int localPlayer() const`: -1 until setLocalPlayer
+- `bool addLocalInput(const Bytes& input)`: The local player's input for the frame about to be simulated (it will be seen inputDelay frames later). Call before every advance(); calling again before the advance replaces it.
+- `enum class Status : uint8_t`: How adding an input went: fine, too far ahead, or no local player.
+- `Status advance(std::vector<RollbackRequest>& out)`: One tick. Fills `out` with what the game does, in order: when a guess turned out wrong, a Load of the frame before it and every frame since re-run (each with a Save before it); then a Save of the new frame's state and its Advance.
+- `void resolve(std::vector<RollbackRequest>& out)`: Only the correction, without a new frame (to catch up after a burst of packets).
+- `void reportChecksum(int frame, uint64_t checksum)`: The game answers a Save request with a checksum of the state it saved (a hash of its bytes).
+- `Bytes makePacket()`: ---- the network The packet to send to every other player this tick (every tick is fine: it is small).
+- `bool receive(const uint8_t* data, size_t size)`: A packet from another player. False for one that is not valid (nothing in it was used).
+- `bool receive(const Bytes& packet)`: the same, from bytes
+- `int frame() const`: ---- state
+- `int confirmedFrame() const`: The newest frame for which every player's input is known (-1 before any): everything up to it is final.
+- `int recommendedWait() const`: How many frames this machine is ahead of what it has heard from the others, minus how far ahead they say they are of it, halved: when it is above 0 this machine runs fast and should wait that many frames for the other to catch up (the game skips that many ticks). 0..8.
+- `int snapshotSlots() const`: The number of frames of state a game should keep (a ring of this size, by frame).
+- `bool inputFor(int player, int frame, Bytes& out, bool* predicted = nullptr) const`: The input the simulation used (or will use) for a frame, if still remembered.
+- `bool disconnectPlayer(int player, int fromFrame = -1)`: A player who left: from `fromFrame` on their input is zeros, confirmed. Every machine must use the same frame (the game agrees it with its own message, say the highest frame all of them confirmed from that player); -1 takes the first frame this machine has no input for from them.
+- `bool disconnected(int player) const`: the player has left (disconnectPlayer)
+- `int contiguousFrame(int player) const`: Every frame up to this one has `player`'s input (-1: none yet).
+- `std::function<void(int player, int frame, const Bytes& input)> onConfirmed`: Called once for every input that becomes known (the local player's included), in no particular frame order: a recording of the match, or what to pass on to spectators (khy/net/RollbackLink.h). Inputs of a disconnected player from their disconnect frame on are zeros and are not reported.
+- `std::vector<RollbackEvent> takeEvents()`: Takes the events and clears them.
+- `const RollbackStats& stats() const`: The counts.
+- `struct RollbackGame`: Runs a session for a game that can save and load its whole state.
+- `std::function<Bytes()> save`: the whole state, to bytes
+- `std::function<void(const Bytes&)> load`: back from bytes
+- `std::function<void(const std::vector<Bytes>& inputs)> advance`: one frame with every player's input
+- `std::function<uint64_t(const Bytes&)> checksum`: A checksum of a saved state. Default: FNV-1a of its bytes.
+- `class RollbackDriver`: Runs a session for a game: gives it the requests and applies them.
+- `RollbackSession::Status tick(const Bytes& localInput)`: One tick of the game: the local input in, the simulation advanced, any correction made.
+- `void settle()`: Applies a pending correction without a new frame.
+- `const RollbackSession& session() const`: the session it drives
+- `RollbackSession& session()`: the same, to change
+- `bool rollbackSyncTest(const RollbackGame& game, int players, int frames, int depth, const std::function<std::vector<Bytes>(int frame)>& inputs, std::string* report = nullptr)`: Does the game replay the same? From each frame it saves, loads the state of `depth` frames ago, runs forward with the same inputs and checks that the state is the same one it had (GGPO's sync test). `inputs(frame)` gives each player's input. False with the first frame that differs and the first byte that does.
+- `uint64_t fnv1a(const Bytes& bytes)`: A fast hash of bytes (FNV-1a), used to compare game states.

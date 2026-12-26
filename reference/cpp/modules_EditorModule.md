@@ -1,0 +1,239 @@
+# khy/modules/EditorModule.h
+
+Credit: see khy/Wfc.h.
+
+- `class EditorModule : public Module`: The live editor (ED2 to ED4 and the phase 1 shell, docs/EDITOR.md): opening a project is playing it, and the editor opens on top of the running game. F2 (or KHY_EDITOR=1) shows a menu bar (undo, redo, save; play, pause and step; panels; saved layouts) and two dockable panels: an outliner of what the game is made of right now (the camera and the look, lights, models, physics bodies, light probes and portals, the modules) and an inspector of the one picked there. Every control has an icon and a tooltip (khy/EditorUi.h). The inspector edits live, with undo: models scripts placed (kept by Save in the scripts folder's editor_placed.json and used again on the next run), lights, the camera's field of view and the exposure (those three live only for now). Lua's editor.* does the same from the console. Every game has it in developer builds (Application adds it); shipping builds drop it with the other developer panels (khy/DevTools.h).
+- `bool open() const`: True when the editor is open.
+- `struct Note`: What the editor last said to the person (the mouse tests and the live link read the words): the status line in the menu bar and the red "new errors" note. `serial` counts up with every new note, so a test sees one that repeats an old text; `showing` is whether it is on screen now.
+- `Note lastStatus() const`: The menu bar's status line, as the person last saw it.
+- `Note lastToast() const`: The red "new errors" note.
+- `const std::vector<std::string>& recentNotes() const`: The last dozen notes of both kinds, oldest first.
+- `void setOpen(bool open)`: Opens or closes the editor.
+- `struct Item`: The outliner's rows (also what tests and a text dump read).
+- `enum class Kind : uint8_t`: Effect: a particle emitter playing now, or one that stopped whose particles are still in the air; Particles: a pool of particles (what the effects play into, and what code sprays into it directly); Sound: a voice playing now; Script: a Lua file; Event: a hook event (task 158, EditorWatchUi.cpp).
+- `std::vector<Item> outline() const`: The list of things in the scene, for the outline.
+- `static std::string rowTitle(const Item& item, const Mood& mood)`: What a row is called now. The mood row names the mood that is loaded, so a row picked before a mood switch (the game's own, KHY_MOOD, the Lighting panel's cards) still says the right one; other rows keep the label they were picked with.
+- `static bool studioCopyStays(bool editorOpen, bool gameInput)`: Whether the Animation Studio's stage copy may stay in the scene: only while editing. Play (F5, the editor closed) and game input (Ctrl+G) take it away, so the game never shows it (Kees 2026-11-28: two riders on the bike in Play), as Unreal's Persona preview and Unity's preview scene are never in Play.
+- `static std::string lodLevelName(int level, int cardLevel)`: The LOD panel's words and counts (EditorLodUi.cpp, task 125): a level's name ("full", "L1".., "card" at or past cardLevel = ModelModule::impostorLevel()), and how many of `levels` sit at each, [0] full .. [cardLevel] card.
+- `static std::vector<size_t> lodHistogram(const std::vector<int>& levels, int cardLevel)`: How many of `levels` sit at each level: [0] full .. [cardLevel] card.
+- `static float lodFlyDistance(float seconds)`: How far lod.flyAway has gone back after `seconds` (metres): slow at first, then faster, about 300 m at 5 s.
+- `static std::vector<size_t> lodLabelsThatFit(const std::vector<glm::vec2>& at, const std::vector<glm::vec2>& size, float pad)`: Which labels the scene view writes: each at `at` (its centre top, pixels) with `size`, in order, skipping one that would overlap one already kept (so a level seen from above stays readable). Returns the kept indices.
+- `std::vector<editor::Prop> props(const Item& item) const`: The inspector's properties for an item (khy/EditorProps.h): every value with what it means, its unit and range, and how to change it.
+- `struct Field`: The same as text rows ("Sun: Strength", "2.40"), for dumps and tests.
+- `std::vector<Field> inspect(const Item& item) const`: The fields of an item, for the inspector.
+- `UndoStack& undoStack()`: Named panel layouts, kept in the user's settings folder (KreativeKompas/editor-layouts/NAME.ini). Save takes the layout now on screen; load applies at the start of the next frame. Undo and redo of the inspector's edits; save writes what can be saved (the placements of models scripts put down: editor_placed.json).
+- `bool undo()`: Undoes the last edit; false when there is nothing to undo. The Assets banner (m_builderNote) then says what was undone, not the edit's old words (usability log 19 Dec row 42: "Deleted Invisible wall 1... Save keeps it deleted" stayed after Ctrl+Z brought it back).
+- `bool redo()`: Redoes the last undone edit; false when there is nothing to redo.
+- `bool save(std::string* message = nullptr)`: Saves every unsaved edit; `message` says what was written or what went wrong.
+- `std::string placeModel(uint32_t instance, const PlacedOverride& after)`: Moves (tints, hides) a model a script placed, as the inspector does: live, one undo step, kept by save(). Returns its key ("" when no script placed it).
+- `enum class Activity : uint8_t`: What the activity bar can show in the side bar.
+- `enum class Tab : uint8_t`: What the middle of the screen shows. Scene is the running game; Tool is a view's tool (EditorViews.cpp).
+- `enum class Workspace : uint8_t`: The views (workspaces) on the left icon bar, one per job: each shows only its own panels (docs/manual/editor.md "Views").
+- `Activity activity() const`: What the side bar shows now.
+- `Tab tab() const`: What the middle of the screen shows now.
+- `Workspace workspace() const`: The view (workspace) that is open now.
+- `void openView(Workspace v, const char* tool = nullptr)`: Switches to a view. `tool` (an editor_windows id such as "###Wfc", "" for the view's own page) picks what the middle of a Graph or Procedural view shows.
+- `bool showCodeAt(const std::string& path, int line, int col, std::string* error = nullptr)`: The AI tools (task 236, khy/AiTools.h, live link open_at / highlight / suggest / accept): the lists they fill are what a panel draws; these three are how they reach the Code tab. showCodeAt opens the file and puts the view on line:col; codeText reads an open file's text (unsaved edits included); setCodeText replaces it (left unsaved).
+- `bool showCodeReadOnlyAt(const std::string& path, int line, std::string* error = nullptr)`: The same, read only (the engine's own C++, e.g. the markup of a page the engine makes: G600).
+- `bool codeText(const std::string& path, std::string* text) const`: An open file's text, unsaved edits included; false when it is not open.
+- `bool setCodeText(const std::string& path, const std::string& text)`: Replaces an open file's text (left unsaved); false when it is not open.
+- `void queueImport(const std::string& path, bool dropped = false, glm::vec2 at = glm::vec2(-1.0f))`: Import a file into the game's assets/ (task 66): it joins the Import window's list (EditorImportUi.cpp). Any thread. dropped: a file dropped on the window from the file manager is copied at once (the Import window only when it can't). A file to import: from the Import button's dialog, or `dropped` on the window from the file manager at `at` (window points; a model dropped on the scene view is placed there).
+- `const editor::Commands& commands() const`: The shell's commands (palette, menus, shortcuts, editor.command in Lua).
+- `bool runCommand(const std::string& id)`: Runs a shell command by its id (as the palette does); false for an unknown id.
+- `const editor::Prefs& prefs() const`: The editor's saved preferences (layout, side bar, view).
+- `std::string selectedLabel() const`: The selection, by the outliner row's label when it was picked ("" for none). Panels compare it to see whether something else was picked since.
+- `const Item* selectedItem() const`: what is picked, or none
+- `bool addComponent(const Item& item, const std::string& label, std::string* why = nullptr)`: One component (a label of + Add component: "Rigid body", "Spin", ...) on the copy's prefab, undoable; false says why.
+- `uint32_t addFromLink(const std::string& what)`: What + Add does (the live link's "add"): a thing at the middle of the view, picked, one undo step; 0 when it was not added.
+- `std::string selectedTitle() const`: The selection as the Inspector title and the status bar show it now (rowTitle: the mood row follows a mood switch).
+- `struct Toast`: The status bar's last message (what Delete, Save, Duplicate... said), for the live link's ping: `serial` grows by one with each new message, `showing` while it is on screen. Tests read it instead of a picture of the bar.
+- `Toast toast() const`: The status bar's last message and whether it shows (the live link's ping sends the same as "status").
+- `bool select(const std::string& text)`: Picks the first scene row whose label contains `text` (any case).
+- `enum class Tool : uint8_t`: The scene view (phase 2, docs/EDITOR.md "The scene view"): click to pick, handles to move, turn and scale the selection, a free camera. While the editor is open the mouse over the scene view is the editor's (Edit mode); Game input hands it, and the keys, to the game.
+- `Tool tool() const`: The scene view's tool now (Select, Move, Rotate, Scale).
+- `void setTool(Tool tool)`: Picks the scene view's tool.
+- `bool freeCamera() const`: True while the scene view draws from the editor's own camera.
+- `void setFreeCamera(bool on)`: On: the scene view draws from the editor's own camera, starting where the game's is.
+- `const editor::FlyCamera& flyCamera() const`: The editor's own camera (where it is and where it looks).
+- `bool gameInput() const`: True while the mouse and keys over the scene view go to the game (Game input).
+- `void setGameInput(bool on)`: On: the scene view's mouse and keys go to the game (stops flying and dragging).
+- `bool pickAt(float x, float y, bool listAll = true)`: Picks what is under a point of the scene view (in the editor's UI points, as ImGui counts them), as a click does: true when something was there (the selection is cleared when nothing is). A model is met by its triangles (in its pose now), its box only narrowing which to test. listAll false (the hover outline, every mouse move) stops at the nearest model met and leaves the models behind it out of m_underMouse (Tab lists them: a click or Tab passes true).
+- `bool groundAt(float x, float y, glm::vec3& at)`: Where the ray through a point of the scene view meets the world: the first physics surface, else the ground plane (y 0). False when it meets neither (looking up into the sky with nothing there).
+- `bool frameSelection()`: Moves the free camera (turning it on) so the selection fills the view (F).
+- `bool topView()`: Moves the free camera (turning it on) over what stands round where the game looks, straight down (Numpad 7, KHY_EDITOR_VIEW=top): a level's plan, to judge how its pieces are turned (task 162f).
+- `bool selectionBounds(const Item& item, glm::vec3& lo, glm::vec3& hi) const`: The selection's box in the world (lights: a metre around them); false for things with no place.
+- `std::string whyNotFramed(const Item& item) const`: why Frame in View is greyed for it, in plain words ("" = it can be)
+- `bool openGraph(const std::string& fileOrExample, std::string* error = nullptr)`: The node graph view (phase 3, docs/EDITOR.md "The node graph view"). Opens every graph of a file (the first one shows; the picker has the rest), or a built-in example by its block id ("bat", "door"); "" or "new" starts an empty graph. Shows the Graph tab. False and why.
+- `bool saveGraph(std::string* message = nullptr)`: Writes the shown graph: back to its own .graph.json, or (a recipe, a level's or an example) as a copy in the game's graphs/ folder.
+- `std::string graphName() const`: The shown node graph's name ("" for none).
+- `size_t graphNodeCount() const`: How many nodes the shown graph has.
+- `std::pair<int, int> graphProblemCounts() const`: The checker's findings on the shown graph: errors, warnings (hints not counted).
+- `bool showAnimation(const std::string& name = std::string())`: The Animation and State Machine panels (phase 3, docs/EDITOR.md "The Animation panel"): live players and machines in the bottom panel, the scene still in view above. show* brings the panel up and picks the first one whose name has `name` in it (any case; "" keeps the pick). False when none does.
+- `bool showStateMachine(const std::string& name = std::string())`: Brings up the State Machine panel on the first machine with `name` in its name.
+- `std::string animationShown() const`: What they show now: "Player: move" (the picked player and its layer 0 state), "guard: Patrol.Walk" (the machine and where it is); "" for none.
+- `std::string machineShown() const`: The machine shown and its state, as above ("" for none).
+- `void setTallPanel(bool tall)`: The bottom panel taller (about half the window) or back to its usual third.
+- `void watchFor(bool animation, const std::string& name)`: Shows that player (true) or machine (false) as soon as one by that name exists (the next few seconds).
+- `bool showClips(const std::string& player = std::string(), const std::string& clip = std::string())`: The clip viewer (phase 3, docs/EDITOR.md "The clip viewer"): a character's clips played on it frame by frame, with notes, trims, bone fixes and joint limits (khy/AnimEdits.h). Shows the panel and picks the first character whose name has `player` in it (any case; "" keeps the pick) and its clip as the game names it (AnimPlayer::findClip).
+- `std::string clipShown() const`: "Player: Walk_Loop frame 17/32"; "" for none.
+- `void watchForClip(const std::string& spec)`: "Player" or "Player:Walk_Loop": shows it once it exists (KHY_EDITOR_CLIP).
+- `bool clipEditsDirty() const`: The clip edits changed since they were saved; saving them (save() does too).
+- `bool saveClipEdits(std::string* message = nullptr)`: Saves the clip edits; `message` says where or why not.
+- `bool showLook(const std::string& mood = std::string(), const std::string& tab = std::string())`: The Lighting panel (phase 3, docs/EDITOR.md "The Lighting panel"): the moods, the sky dome with the sun, the clock's day, the sky, fog and colour look. Shows it, switched to `mood` when given ("golden_hour"), with a tab in front ("sky", "fog", "colour", "life") or another view ("weather", "lights", "bounce").
+- `bool saveMood(std::string* message = nullptr)`: Saves the mood's changes to the game's own copy of it (save() does too).
+- `void watchForLook(const std::string& spec)`: KHY_EDITOR_LOOK: "golden_hour:fog", ":colour" or "1": shows that a few frames from now (after the game set its own mood).
+- `void showLookView(int view)`: The Lighting panel with its Mood (0), Weather (1), Lights (2) or Bounce light (3) view in front.
+- `bool showWeather(const std::string& type = std::string(), float seconds = 0.0f)`: The Weather view (docs/EDITOR.md "The Weather view"), changed to `type` over `seconds` when given (starting the weather from the editor when the game runs none). False for an unknown type.
+- `void watchForWeather(const std::string& spec)`: KHY_EDITOR_WEATHER: "storm", "rain:20" (over 20 seconds) or "1": shows it a few frames from now.
+- `bool showWfc()`: The Wave Function Collapse view (task 162, docs/WFC.md "In the editor"): the problems the game's scripts solved, run again step by step, their pieces editable.
+- `bool showVoxels()`: The Voxels view (task 164, docs/VOXELS.md "In the editor"): the voxel worlds the game's scripts made, their costs and every setting, changed live.
+- `bool showEffects()`: the Effects tool (task 158-37): a particle effect's layers edited as data, played, saved
+- `bool effectsUnsaved() const`: the Effects tool holds changes
+- `bool effectsSave(std::string* message)`: writes them to editor_effects.json
+- `bool soundUnsaved() const`: the open sound graph holds changes
+- `bool soundSave(std::string* message)`: writes it to its file
+- `bool showSoundGraph()`: the Sound Graph tool (task 158-38, docs/SOUND_GRAPH.md): a sound built from nodes, played and saved
+- `bool showTerrain()`: The Terrain panel (task 63, docs/EDITOR.md "The Terrain panel"): a brush for the land the scripts made with terrain.create.
+- `bool terrainSave(std::string* message = nullptr)`: Keeps the terrain brush work in the game's folder (terrain_editor.kkterrain); false with `message` saying why.
+- `bool showTimeline()`: The Timeline panel (task 64, docs/EDITOR.md "The Timeline panel"): the timelines the scripts made, on a track view.
+- `bool timelineSave(std::string* message = nullptr)`: Writes the timelines changed in the panel to their JSON files; false with `message` saying why.
+- `bool showBehaviour()`: The Behaviour panel (task 65, docs/EDITOR.md "The Behaviour panel"): the behaviour trees the scripts made, as nodes with their live state.
+- `bool showCity()`: The City panel (task 93, docs/CITY.md and docs/EDITOR.md "The City panel"): paint a city's population and street directions, grow roads, drag them, style the blocks.
+- `bool showTwoD()`: The 2D panel (task 67, docs/EDITOR.md "The 2D panel"): paint, erase, fill and rectangle the tilemaps the scripts made (twod.tilemap, twod.tiled), mark solid tiles, see lights, sprites and occluders.
+- `bool showWorld()`: The World panel (task 72, docs/EDITOR.md "The World panel"): the streamed world's cell map, load regions, data layers.
+- `bool citySave(std::string* message = nullptr)`: Writes the city to city/<name>.json in the game's scripts folder (the name box); false with `message` saying why.
+- `bool cityLoad(std::string* message = nullptr)`: Reads city/<name>.json back; false with `message` saying why.
+- `bool showWorldBlueprint()`: The World Blueprint view (task 174, EditorWorldBlueprintUi.cpp, docs/EDITOR.md "World Blueprint"): one generated world as its room graph, its grid plan and its 3D world (colliders, navmesh) side by side; a pick or an edit in one pane shows in the other two; a stage slider builds it step by step; Rebuild, Playtest, Copy as command / Lua.
+- `bool showCityPlans()`: the City plans window (task 158-9b)
+- `void worldBlueprintPlayStages()`: the stage slider runs from the first stage to the last, one step at a time
+- `bool worldBlueprintPickWall()`: picks the scene's picked generated wall in the view (else a wall of the middle room)
+- `bool worldBlueprintRemovePicked()`: takes the view's picked wall out of the blueprint (all three panes and the scene follow)
+- `bool worldBlueprintPlaytest()`: the world in the scene (placed if it is not), the player at its spawn, the game played
+- `bool showEvents()`: the events graph: who runs each hook event, who listens (EditorEventsUi.cpp)
+- `void lodFlyAway()`: the scene camera flies back for 5 s: the panel's bars and history show detail dropping (EditorLodUi.cpp)
+- `void lodDropSooner()`: bias 0.25 and the levels written in the scene: what the levels look like (EditorLodUi.cpp)
+- `bool showLod()`: the levels of detail panel: switches, savings, copies per level (EditorLodUi.cpp, task 125)
+- `bool showRagdolls()`: EditorRagdollUi.cpp
+- `bool showWeaponStyles()`: the Weapon Styles view: a fighter held in a key of its style, its hands posed (EditorWeaponStyleUi.cpp)
+- `bool weaponStyleHands()`: the Weapon Styles view open and the scene camera close on its fighter's hands; false: no fighter with a style
+- `bool showKit()`: the Kit panel: a pack's kit tags as the generators read them, read-only (EditorKitUi.cpp, task 171)
+- `bool showProcess()`: the Game process window: a game as a diagram in our own shapes, checked live, watched while it plays (EditorProcessUi.cpp, task 209f)
+- `bool processUnsaved() const`: the diagram holds changes
+- `bool processSave(std::string* message)`: writes it to the file in its path box
+- `bool processAction(const char* action)`: "new", "open", "save", "undo", "redo", "tidy", "kids", "up", "fit"
+- `bool showDependencies()`: the Dependencies window: a khy::dep graph laid out, checked live, fixed in a click (EditorDependenciesUi.cpp, task 214)
+- `bool dependenciesAction(const char* action)`: its palette commands ("openBroken", "fixFirst", "kids", ...)
+- `void showCloth(const std::string& name = std::string())`: The Cloth panel (phase 3, docs/EDITOR.md "The Cloth panel"): every cloth of the worlds a game shows (khy/LiveWatch.h), tuned live. Shows it, picking the first cloth whose name has `name` in it once one exists (KHY_EDITOR_CLOTH; "" any).
+- `bool clothEditsDirty() const`: Cloth tunes changed since they were saved; saving them to editor_cloth.json (save() does too).
+- `bool saveClothEdits(std::string* message = nullptr)`: Saves the cloth tunes to editor_cloth.json; `message` says where or why not.
+- `void showHair(const std::string& name = std::string())`: The Hair panel (docs/EDITOR.md "The Hair panel"): every hair of the worlds a game shows, tuned live. Shows it, picking the first hair whose name has `name` in it once one exists (KHY_EDITOR_HAIR; "" any).
+- `void showZones(const std::string& name = std::string())`: The Docs panel (task 62), on `name`: an engine function, table or hook (a word it doesn't know goes into the search). The Zones panel (task 98), on the first zone with `name` in its name.
+- `void showWires()`: The Wires panel (task 77).
+- `void showLevel()`: The Level panel (task 78): a blockout level in four views.
+- `void showHealth()`: The Project Health panel and the History (time travel) panel (EditorProjectUi.cpp, task 233).
+- `void showHistory(const std::string& relative = {})`: 
+- `void showThings()`: The Things panel (tasks 99-101): things and their parts, edited from their descriptions.
+- `void showDocs(const std::string& name = std::string())`: Opens the Docs panel on `name` (an engine function, table or hook; unknown words are searched).
+- `void showMeHow(const char* function)`: An empty panel's next step (R6, coordinator 2026-11-25: every empty panel says what to do next): a centred "Show me how" button that opens the Docs panel on `function`, with the recipes that use it.
+- `void importKit(const std::string& kit)`: File > Import Starter Kit: the kit `kit` ("3d_base", "2d_base", one of the person's own) added to the open project; the status bar says what happened and, when the kit needs modules this game does not run yet, to open the game again.
+- `void demoNote(const char* demo)`: A panel only a demo fills: a centred line naming the demo, and that the demos are a separate download.
+- `std::string openManual()`: Help > Manual (Shift+F1): the offline manual next to the program (runtime/manual/index.html, built from docs/ by tools/docs_site/offline_manual.py) in the web browser; without it, the manual's first page in the Code view's Markdown preview; without that, the docs site. What it opened, for the log and the tests.
+- `void showAssistant()`: The AI assistant (task 227c, EditorAssistantUi.cpp, docs/ASSISTANT.md): a chat in the right side bar with your own model, which makes the game with you through the engine's tools (tools/agent/khy_assistant.py, one run per turn).
+- `bool assistantDrop(const std::string& path, const glm::vec2& at)`: a file let go over the Assistant panel: attached
+- `void assistantDraft(const std::string& text)`: Puts text in the chat's box (not sent) and shows the chat with the keyboard in the box: Ctrl+L in the Code view.
+- `bool assistantWorking() const`: a task is running (not waiting for a yes or no)
+- `bool openManualPage(const std::string& docPath)`: Shows a manual page in the Manual tab by its docs path ("docs/LEVEL.md", "docs/manual/editor.md#2d"). False when the program has no such page.
+- `void codeAiStrip(const std::string& path, const std::string& text, int cursor, int selFrom, int selTo)`: The AI tools in the panels (task 236, EditorAiUi.cpp): the suggested edits and the Ctrl+I / Ctrl+L asks above the Code view's text, and the pulses on controls.
+- `void aiTick()`: Per-frame work of the AI tools: their pulses, suggestions and asks.
+- `bool hasCodeFile() const`: Is a file open in the Code view (the Edit menu's AI items need one)?
+- `void assistantPanel()`: The assistant's chat, docked lower right (or the whole window when it runs on its own).
+- `void dockAssistantBack(unsigned lastDock)`: a floating assistant back in its dock at the lower right (EditorAssistantUi.cpp)
+- `void dockAssistantBeside(int dir)`: G141: a column of its own beside the game, at gui::Dir::Right or Left, the whole height
+- `bool assistantWindow()`: The assistant in a window of its own (Kees 2026-11-24: "it can float as its own window"): Pop out starts this program again with KHY_EDITOR_PAGE=assistant, which shows only the chat and works on this editor over its live link. assistantWindow draws that program's one window; true while it is that program.
+- `static bool assistantAlone()`: this program is the popped-out chat (KHY_EDITOR_PAGE=assistant): no menus or bars
+- `void popOutAssistant()`: Pop out: starts the chat in a window of its own (KHY_EDITOR_PAGE=assistant).
+- `bool restartEditor(const std::filesystem::path& project, std::string* why)`: Saves, starts this program again on `project` and closes this window (the assistant's "Restart now"). False and why.
+- `bool reopenEditor(const std::filesystem::path& project, std::string* why)`: the same without saving: every file is read again
+- `void sayStatus(const std::string& text, float seconds = 6.0f)`: a line in the status bar
+- `bool saveAllCode(std::string* message)`: every code tab with unsaved changes
+- `std::string unsavedWork()`: what else is unsaved, in words ("" : nothing)
+- `std::vector<UnsavedKind> unsavedKinds()`: Every kind of work the editor can hold unsaved besides the placed things and the code tabs (EditorUnsaved.cpp): what each is called, whether it holds changes, and how it is saved. A new panel with its own changes goes in here.
+- `bool saveEverything(std::string* why)`: Saves the scene, every kind above and the code tabs, before closing, switching project or restarting. False and why.
+- `void pushUnsaved(UndoStack::Step step, bool* unsaved)`: An undo step whose doing, undoing and redoing all leave `unsaved` set: a panel in the shared undo list whose work has a file of its own (the 2D maps, the city, the streamed world).
+- `void keepUnsavedScene(bool playing)`: A script's scene.switch during Play takes the open scene away: with unsaved changes in it, it is kept aside while the game has the window (or the keys) and put back when the editor returns, its undo steps with it (R30).
+- `bool graphUnsaved() const`: 
+- `bool uiPagesUnsaved() const`: 
+- `[[nodiscard]] bool installerActive()`: The installer screen (EditorInstallerUi.cpp): a download's first start (KHY_INSTALLER=1) shows it instead of the editor.
+- `[[nodiscard]] bool installerScreen()`: Draws the installer screen; true while it is shown.
+- `[[nodiscard]] bool startScreenActive()`: the start screen: started on its own or with a folder to open (EditorStartUi.cpp)
+- `[[nodiscard]] bool startScreen()`: Draws the start screen; true while it is shown.
+- `void assistantStart(const std::string& said, const std::string& audio, const std::string& shown = {})`: Sends what was said (typed, or `audio`: a .wav the speech server transcribes) as the next turn. shown: what the chat lists instead of `said`
+- `void docsHelp()`: F1: the Docs panel on the word at the Code view's cursor, or on the picked node's function in the Node Graph view.
+- `void showCrowd(const std::string& name = std::string())`: the Crowd panel, picking the first AI world or crowd with `name` in it
+- `bool hairEditsDirty() const`: Hair tunes changed since they were saved; saving them to editor_hair.json (save() does too).
+- `bool saveHairEdits(std::string* message = nullptr)`: Saves the hair tunes to editor_hair.json; `message` says where or why not.
+- `std::string dumpScene() const`: The editor's audit of a running game (KHY_EDITOR_DUMP=file, task 158): every scene tree row by group, with its first inspector values, as text. What a test or the PC job reads to see what a demo shows.
+- `static std::vector<std::string> layouts()`: The names of the saved layouts.
+- `bool saveLayout(const std::string& name) const`: Saves the window layout under a name.
+- `bool loadLayout(const std::string& name)`: Loads a saved layout; false when it does not exist.
+- `bool saveUi(std::string* message = nullptr)`: the UI tab's changes into their .rml files
+- `void setGameUiShown(bool shown)`: "Show game UI" (UiModule::setHidden)
+- `bool gameUiShown() const`: Whether the game's own UI is shown ("Show game UI").
+- `struct ProjectPictures`: The pictures under a project's assets/ that the 2D tab's Tile picture offers (EditorTwoDTools.cpp). G78: read again for another project, when the editor wrote files into it (m_projectFilesSerial: import, drop, + Add, Refresh), or when asked (`again`: the list was opened, for a file copied in by hand). True when it read the folder.
+- `bool refresh(const std::filesystem::path& project, uint32_t filesSerial, bool again = false)`: Reads assets/ again when needed (see above); the picked file stays picked by name. True when it read.
+- `void editMaterialsOf(uint32_t model, int material = 0)`: the Material Editor on a loaded model's material (ModelModule::ModelId)
+- `void editLibraryMaterial(const std::string& id)`: the Material Editor on a library material (khy/MaterialLibrary.h)
+- `bool editMaterialsOfFile(const std::string& path)`: loads the model file and opens its first material; false when it won't load
+- `bool saveMaterials(std::string* why = nullptr)`: Writes the Material Editor's changes (model_materials.json, materials.json); false with `why`.
+- `void materialGraphBakeRow(uint32_t model, int index)`: Bakes a material graph (materials/<name>.matgraph.json) to its maps (materials/<name>/) and puts them on a model's material: albedo, normal, roughness, metallic and emission, with the multipliers set so the maps show as baked. One undo step; Save keeps it in model_materials.json. False with `why`. `size`: the maps' side in pixels. the Material Editor's "From a graph" line
+- `bool bakeGraphOntoMaterial(uint32_t model, int index, const std::string& graphFile, int size, std::string* why = nullptr)`: 
+- `bool materialsUnsaved() const`: 
+- `uint32_t placeAsset(const std::string& asset, const glm::vec3& at, float yawDegrees = 0.0f)`: The level builder (task 158-4, EditorBuilderUi.cpp): the asset browser, placing, duplicating, deleting, dropping onto surfaces, and the blueprint views (top, front, side plans beside the game's view).
+- `bool duplicateSelection()`: Duplicates everything picked, beside it (one undo step), and picks the copies; false and a note when nothing could be.
+- `bool duplicateOne(float width)`: the primary pick alone, its copy `width` (snapped) to the right
+- `float widthOf(const std::vector<Item>& items) const`: m along x from the first to the last of these models
+- `bool deleteBreakable()`: Deletes the picked model (one undo step); false and a note when no model is picked. the picked breakable (EditorWatchUi.cpp)
+- `bool deleteSelection()`: deletes what is picked (every picked thing), one undo step; false and a note when nothing can go
+- `bool deleteOne()`: the primary pick alone
+- `std::vector<Item> pickedAll()`: The primary pick first, then the others.
+- `bool inPicked(const Item& item)`: Whether the item is one of the picked ones.
+- `void pickWith(const std::vector<Item>& others, const Item& primary)`: Picks `primary` with `others` beside it.
+- `void pickAlso(const std::vector<Item>& before, const Item& clicked)`: adds it, or takes it out again
+- `bool severalGizmo(GizmoTarget& out)`: one gizmo at the middle of several picked things that moves them all; false under two
+- `bool hidePicked(const Item& clicked, bool hidden)`: Hides or shows every picked thing when `clicked` is one of them; false when it is not.
+- `std::string editKey(const Item& item) const`: a static body's or breakable's saved key, "" for other things
+- `bool breakableListed(uint32_t object) const`: it has a row in the tree
+- `uint32_t breakableObject(uint32_t row) const`: the breakable a tree row shows, 0 for none
+- `std::string breakableKey(uint32_t row) const`: EditorWatchUi.cpp
+- `std::vector<uint32_t> breakableRowsOf(const std::string& script) const`: the tree rows of the breakables that script made (G906)
+- `std::vector<std::pair<std::string, size_t>> breakableScripts() const`: The script files that made breakables still standing as their own (not the scene's), with how many: File > Move Script Content into Scene lists them too (G906, f6489df32 check: shed_furniture.lua and meteor_house.lua were missing).
+- `bool copySelection()`: Copy, Cut and Paste of models (Kees 2026-11-24: "undo, redo, copy, paste and cut must be flawless"): the clipboard holds every picked model as text (JSON with "khy_models"), so a paste works in another game or another editor window too. Paste places each beside where it was copied (or at the view's centre in another game), as one undo step, and picks them. Cut is Copy then Delete. False and m_builderNote say why when nothing happened.
+- `std::vector<Item> copyPicked()`: copySelection; returns what went to the clipboard (the picked models with a file)
+- `bool cutSelection()`: Copy, then Delete of what was copied (see above).
+- `bool pasteClipboard(const glm::vec3* at = nullptr)`: Pastes the clipboard's models (see above); with `at`, the first lands there and the rest keep their places around it (the scene view's right-click on empty ground: Paste here).
+- `bool dropSelectionToSurface()`: Drops the picked thing onto the surface under it; false and a note when it can't be moved.
+- `bool surfaceHit(const glm::vec3& origin, const glm::vec3& direction, uint32_t ignoreModel, glm::vec3& hit) const`: The surface a ray meets first: physics shapes, then models' boxes, then the ground (y = 0).
+- `uint32_t placeAtViewCentre(const std::string& asset)`: Puts the picked model of the asset browser where the middle of the scene view looks (on the surface there, snapped).
+- `bool nudgeSelection(const glm::vec3& move, float yawDegrees)`: Moves the picked model by `move` metres and turns it by `yawDegrees`, one undo step. False (m_builderNote says why) if it can't.
+- `bool padMode() const`: True while a controller drives the editor (task 79, EditorPadUi.cpp).
+- `bool makePrefabFrom(uint32_t instance, std::string* message = nullptr, uint32_t* copy = nullptr)`: Makes a prefab from an object; false (with a reason) on failure.
+- `bool makePrefabFromGroup(const std::string& group, std::string* message = nullptr)`: Makes one prefab of a whole group (a scene of its own, as Godot's Save Branch as Scene): its first model is the prefab's model, the others its Model parts (a prefab copy becomes a Prefab part: scenes in scenes), and the lights among them its lights. The group stays as it is; place copies from Assets > Prefabs.
+- `bool savePrefab(const std::string& name, std::string* message = nullptr)`: Saves the prefab under a name.
+- `void pickPrefabPart(const std::string& part)`: Picks a part of the prefab to edit.
+- `bool saveInteractions(std::string* message = nullptr)`: Saves the interactions.
+- `bool pickInteractShape(const std::string& shape)`: Lua editor.shape(name): picks a shape of the selected model's interactions (true: it has it).
+- `bool editColliders(uint32_t instance, const Ray* ray = nullptr)`: The collider editor (Kees 19 Dec: "a double-click collider editor"): the picked model's colliders ready to change, the part under `ray` (or its first) picked with its handles, the Inspector's Physics section opened and pointed at. A model with none says how to make it solid. Double-click a model with colliders shown, or right-click > Edit colliders.
+- `std::string colliderPartAt(uint32_t instance, const Ray& ray, std::string* first = nullptr)`: The collider part (a Body shape of its interactions) of `instance` nearest along `ray`, "" when it misses them all; `first` gets its first part's name ("" when it has none).
+- `bool pickPieceAt(float x, float y)`: One piece of a breakable house (G943, EditorPiecesUi.cpp): a double-click on a picked breakable (or right-click > Select this piece) picks the piece under the mouse; the handles move only it, Del deletes only it, Hide hides only it, each one undo step and kept by Save. A click on the house picks all of it again.
+- `bool piecePicked(uint32_t& object, uint32_t& piece) const`: the picked breakable's picked piece; false: all of it is picked
+- `std::string pieceKeyPicked() const`: that piece's saved key, "" when none is picked
+- `std::string pieceName() const`: "Part 12 (wood)", "" when none is picked
+- `bool pieceBox(glm::vec3& lo, glm::vec3& hi) const`: where the picked piece is now (its outline)
+- `bool pieceGizmo(GizmoTarget& out)`: the move handle on the picked piece
+- `bool deletePiece()`: deletes the picked piece, one undo step
+- `bool setPieceHidden(bool hidden)`: hides or shows the picked piece, one undo step
+- `void pieceInspector()`: the Inspector's Pieces section of a picked breakable
+- `void frameSmallGrip(const std::string& shape)`: A grip picked on a small item (under 60 cm): the camera frames the item so the ghost hand is big enough to see.
+- `bool setSelectedTexture(const std::string& file, bool everyCopy, std::string* why = nullptr)`: Sets the texture of the selected thing, for every copy if asked; false (with the reason) on failure.
+- `bool setSelectedPaint(const Paint& paint, bool everyCopy, std::string* why = nullptr)`: Lua editor.paint(paint [, everyCopy]): the selected model's paint (Surfaces > Paint, G448), one undo step.
+- `void showFaces(bool on)`: Shows or hides the faces.

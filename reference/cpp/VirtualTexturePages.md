@@ -1,0 +1,47 @@
+# khy/VirtualTexturePages.h
+
+Virtual texturing's bookkeeping and settings, with no GPU in them (ENG-F09; the technique is explained in engine/src/backends/render/vulkan/VirtualTexture.h): the page layout, the page table, the page cache, the options and the numbers stats() reports. The terrain and the scripts use these; the class that owns the GPU memory stays in the render backend.
+
+- `struct Layout`: The shape of one virtual texture: `pages` per side at mip 0 (a power of two), halving each mip down to one.
+- `uint32_t mips() const`: log2(pages) + 1
+- `uint32_t pagesAt(uint32_t mip) const`: pages per side at that mip
+- `size_t offsetOf(uint32_t mip) const`: first feedback bit of a mip
+- `size_t totalPages() const`: every mip's pages
+- `size_t bitOf(uint32_t mip, uint32_t x, uint32_t y) const`: A page's feedback bit.
+- `uint32_t texels() const`: per side at mip 0
+- `uint32_t pagesFor(float metres, float texelsPerMetre)`: Pages per side for `metres` across at `texelsPerMetre`: the power of two that reaches it, at most kMaxPages.
+- `struct PageId`: A page: which mip and where.
+- `float lodFor(const Layout& layout, const glm::vec2& dx, const glm::vec2& dy, float bias)`: What the shader wants at a pixel (terrain_vt.frag's vtLod and its feedback): `uv` in 0..1 over the whole texture, `dx`/`dy` how it moves to the next pixel.
+- `PageId pageFor(const Layout& layout, const glm::vec2& uv, uint32_t mip)`: The page of that mip under `uv` (clamped to the texture).
+- `inline uint32_t entry(uint32_t slotX, uint32_t slotY, uint32_t mip)`: A page table entry: an atlas slot and the mip of the page in it.
+- `inline uint32_t entryMip(uint32_t e)`: an entry's mip
+- `inline uint32_t entrySlotX(uint32_t e)`: an entry's atlas slot, across
+- `inline uint32_t entrySlotY(uint32_t e)`: and down
+- `class PageTable`: The CPU side of the page table: every page of every mip points at the finest page in the cache that covers it (itself once it is there). map and unmap keep that true for the whole subtree below the page and note what changed per mip.
+- `const Layout& layout() const`: How the pages are laid out.
+- `uint32_t at(uint32_t mip, uint32_t x, uint32_t y) const`: What is stored at a mip and page.
+- `bool resident(const PageId& p) const`: True when the page is in memory.
+- `void map(const PageId& p, uint32_t slotX, uint32_t slotY)`: The page now sits in this slot.
+- `void unmap(const PageId& p)`: The page left the cache: its area falls back to the next coarser page there.
+- `const std::vector<uint32_t>& level(uint32_t mip) const`: a mip's whole table, row by row
+- `struct Dirty`: The rectangle of the table that changed.
+- `bool empty() const`: True when nothing changed.
+- `const std::vector<Dirty>& dirty() const`: The changed rectangles to upload.
+- `void clearDirty()`: Forgets what changed.
+- `class PageCache`: Which slots hold which page, and which to give up first: the one wanted least recently.
+- `uint32_t capacity() const`: How many pages the cache holds.
+- `uint32_t slotsPerSide() const`: How many pages fit along a side of the atlas.
+- `uint32_t used() const`: How many are in use.
+- `bool acquire(const PageId& p, uint64_t notSince, uint32_t& slot, PageId& evicted, bool& wasEvicted)`: A slot for `p`: a free one, else the least recently wanted page's, if it wasn't wanted since `notSince` and isn't pinned. Returns false when every page is still in use. `evicted` gets the page that left (valid only when `wasEvicted`).
+- `void release(uint32_t slot)`: the slot is free again
+- `void touch(uint32_t slot, uint64_t frame)`: its page was wanted in this frame
+- `void pin(uint32_t slot)`: never given up (the coarsest mip's page)
+- `struct Slot`: One atlas slot: its page, when it was last wanted, and whether it is used, pinned or out of date.
+- `Slot& slot(uint32_t i)`: A cache slot by number.
+- `const Slot& slot(uint32_t i) const`: A cache slot by number (read only).
+- `uint32_t find(const PageId& p) const`: The slot holding `p`, or ~0u.
+- `struct BakeJob`: One page to make: where it goes in the atlas and which part of the texture it shows, border included (uv0 .. uv0 + uvSize, 0..1 over the texture; it may run past the edges by the border).
+- `BakeJob bakeJob(const Layout& layout, const PageId& p, uint32_t slotX, uint32_t slotY)`: What to draw to fill one page of the cache.
+- `struct VirtualTextureOptions`: Options: mips in the atlas, compression and how fine the feedback is.
+- `VirtualTextureOptions withEnvironment() const`: The KHY_VT_* overrides applied.
+- `struct VirtualTextureStats`: The page cache's numbers: capacity, pages resident, wanted and missing.

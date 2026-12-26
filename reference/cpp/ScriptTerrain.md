@@ -1,0 +1,46 @@
+# khy/ScriptTerrain.h
+
+ScriptTerrain: the terrain Lua scripts make with terrain.* (docs/TERRAIN.md).
+
+- `class ScriptTerrain`: One terrain for the whole game, owned by the script that made it: drawn in chunks with distance LOD (khy::TerrainChunks), colliding through a static height field in the RigidWorld (so bodies, characters, rays, AI ground height and nav.build all see it). Sculpting rebuilds the touched chunks at once and the collision a moment after the brush stops.
+- `void bind(ScriptVM& vm)`: Adds the terrain.* functions to a script.
+- `void setModels(ModelModule* models)`: Where terrain.scatter's models are spawned (none: scatter is an error).
+- `void update(float dt, const glm::vec3& camera)`: Chunk meshes for the camera at `camera`, and the collision when it's due.
+- `void render(const RenderContext& ctx)`: Draws the chunks in view (and the streamed tiles, the grass blades).
+- `void renderShadow(const ShadowRenderContext& ctx)`: Draws the chunks into the shadow map.
+- `void release(const std::string& source)`: Takes the terrain away if `source` made it.
+- `void clear()`: Takes the terrain away whoever made it: what was scattered, its collision, blades, look and chunks.
+- `Terrain* terrain()`: The terrain.
+- `int layerIndex(const std::string& name) const`: The layer named `name` (TerrainLayer::name, case as written), or -1: what a voxel material's `layer` names.
+- `bool drawVoxels(const RenderContext& ctx, DynamicMeshRenderer& mesh)`: Draws a voxel chunk with the terrain's layers (TerrainLook::drawVoxels); false when the textured look can't draw now (not made yet, textured off): the chunk then shows its own colours.
+- `uint64_t made() const`: Counts the terrains made here: tells one terrain from the next one at the same address (voxel holes).
+- `size_t waterAdded(const glm::vec2& lo, const glm::vec2& hi, float bank, const std::function<bool(const glm::vec2&, float&)>& level)`: Water was put on the land (khy::ScriptWater: a river or a lake): marks the ground under it and up to `bank` metres above it wet (Terrain::markWater; drawn dark and glossy), and takes away what was scattered there (trees in a river). `level` gives the water's height near (x, z), false away from it. Returns how many things went.
+- `const std::string& owner() const`: the script (source) that made the terrain
+- `struct Setting`: The generator's settings (the editor's Terrain row, 19 Dec: "be able to see the script ... and adjust some parameters, the position, the size, the mountains"): what terrain.create was given, each as numbers (a flag 0 or 1, the place three), and the editor's changes laid over them the next time the script makes the land.
+- `static const std::vector<Setting>& settings()`: every one, in the Inspector's order
+- `const std::map<std::string, std::vector<float>>& madeWith() const`: What the land now standing was made with (after the editor's changes), by Setting::key. Empty before terrain.create.
+- `const std::map<std::string, std::vector<float>>& given() const`: What the script itself gave terrain.create (before the editor's changes): where a reset arrow goes back to.
+- `const std::string& from() const`: terrain.create's from = "data/land.json#/town1": where the game keeps these settings itself ("" none). The editor then edits that data; without it, its changes are kept in editor_placed.json "terrain" (settingsOverride).
+- `float graze(float x, float z, float radius, float bite)`: Grazing (docs/WILDLIFE.md): an animal eats the grass (terrain.grass) round (x, z). Each tuft within `radius` loses `bite` of its height (it keeps at least a stub, 15%) and grows back at grassRegrowth of its height a second. Returns how much was eaten, in whole tufts. Grass only; trees and rocks scattered with terrain.scatter are never eaten.
+- `size_t grazedCount() const`: tufts not yet grown back
+- `int addGrass(std::vector<Terrain::Placement> placed)`: Grass at these spots without a model drawn for it (tests, or a game that draws its own): grazed and grown back like terrain.grass. Returns its group.
+- `float grassAt(float x, float z, float radius)`: How much grass stands within `radius` of (x, z), in whole tufts (a tuft grazed to its stub counts 0).
+- `void edited(const Terrain::Rect& r)`: The editor's terrain brush changed these samples (khy::applyBrush, Terrain::putPatch): the chunks, the paint, what was scattered there and the collision follow.
+- `void beginStrokes()`: The editor's brush is about to change the land: the land as it is now is kept (once), so remake() knows the strokes.
+- `bool remake(const std::function<bool()>& run)`: Runs `run`, which runs the owner's script again (a setting changed, or its file), and lays the editor's brush strokes over the new land, saved ones and ones not saved yet: as a difference, so they go along with other hills. A land of another place, size or detail starts without the unsaved ones. Returns what `run` returned.
+- `const std::string& strokesOwner() const`: The script whose land the strokes belong to: owner(), or the last one while its script fails to run (a typo in the Lua file: no land, and the strokes wait for the next run). "" for none.
+- `bool updateAfterEdit(const glm::vec3& camera)`: The paused editor's sculpting (G919): update() does not run while the game is paused, so after an edit the stroke's chunks, look and collision are brought up to date from here (the editor's scene view, each frame), for up to 300 frames after the last edit, with no time passing for the grass. True while there was such work.
+- `[[nodiscard]] bool saveEdits(std::string* where = nullptr, std::string* error = nullptr) const`: Keeps the brush work (heights, paint, holes) in terrain_editor.kkterrain in the game's folder; terrain.create puts it back on the land it makes when the size and place match. `where` names the file.
+- `std::filesystem::path editsFile() const`: Where the brush work is kept: the game's folder (or the working folder) / terrain_editor.kkterrain.
+- `uint32_t collisionBody() const`: its height-field body in the RigidWorld (kNoBody when none)
+- `void setHidden(bool hidden)`: The editor's eye on the Terrain row (G917: the eye on the land changed its icon and the ground stayed drawn): no chunk is drawn while hidden, the ones made later included, nor its grass blades; the land still holds things up. For this run only.
+- `bool hidden() const`: setHidden(true) and not shown again yet
+- `bool drawsWith(const void* mesh) const`: Whether `mesh` is one of this land's chunks (the editor shows them as the one Terrain row, not as loose meshes).
+- `size_t chunksBuilt() const`: meshes made so far (all chunks, all rebuilds)
+- `size_t chunkCount() const`: the chunks it is drawn in
+- `size_t drawnLastFrame() const`: chunks in view last frame
+- `TerrainStream* stream()`: terrain.stream (ENG-F78): the streamed tiles, null when not streaming.
+- `size_t streamedTiles() const`: tiles loaded now (terrain.stream)
+- `GrassField* blades()`: terrain.blades (khy::GrassField): the grass drawn blade by blade on a layer, null when off.
+- `TerrainLook* look()`: The textured look (ENG-F76; null before the first draw, without an app, or with terrain.look{textured = false}).
+- `size_t scatteredCount() const`: How many things were scattered.

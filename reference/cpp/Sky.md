@@ -1,0 +1,51 @@
+# khy/Sky.h
+
+What's behind everything, and the air in between: the sky, fog and the colour look of a scene. Part of khy::Lighting (Application.h), so every lit shader sees it through the same lighting buffer. A khy::Mood (Mood.h) fills all of it in from one small data file.
+
+- `struct Sky`: The sky drawn behind the scene.
+- `enum class Kind : uint8_t`: What is drawn behind the scene.
+- `struct NightSky`: The night sky over a gradient sky (ENG-F82): stars and the moon. Kept apart from Sky because it changes every frame with the clock, while a new Sky is re-analysed for the ambient light (khy::DayNight sets both).
+- `struct WeatherLook`: What the weather does to surfaces and the sky (ENG-F81), set by khy::ScriptWeather from khy::WeatherState: wet ground darkens, turns glossy and puddles where it is flat; snow lies on faces that point up; clouds cover the gradient sky and drift with the wind. All zero: nothing changes.
+- `struct SkyLife`: How alive the sky is, as the game wants it (Lua sky.*, docs/MOODS.md "A living sky"). Each is a scale, 0 = off, 1 = the engine's look, up to 2 = more. Only what is drawn changes. The player's khy::SkyQuality multiplies them again.
+- `struct SkyQuality`: The player's sky settings (settings.json graphics.skyTwinkle, cloudDetail, cloudShadows, cloudVolume, cloudGlow; the Settings menu's SKY rows), each 0 (off) .. 1 (all of it). For slower machines, for taste, and for players who are bothered by flicker (twinkle 0 also stops meteors).
+- `SkyLife drawnSkyLife(const SkyLife& game, const SkyQuality& player)`: What the sky shader gets: the game's SkyLife times the player's SkyQuality.
+- `bool engineCloudsDrawn(Sky::Kind kind, float cloudsOverPicture)`: G398: whether the engine's clouds are drawn with this sky (the gradient always; the mood's picture when the game set SkyLife::cloudsOverPicture), and the sky kind the shaders get (lighting.skyZenith.a, sky.frag skyKind): the Kind's number, or 3 for a picture with the clouds over it.
+- `float skyKindForShader(Sky::Kind kind, float cloudsOverPicture)`: The sky kind the shaders get: the Kind's number, or 3 for a picture with the engine's clouds over it (G398).
+- `struct WeatherQuality`: How much of the weather the player wants to see (settings.json graphics.weatherParticles, weatherSurfaces, weatherClouds; the Settings menu's WEATHER rows): each 0 (off) .. 1 (all of it). Visual only: the weather itself (wetness, temperature, events) runs the same.
+- `float snowAmount(float snowCover, float up, float noise)`: The shader's weather maths on the CPU (engine/shaders/pbr_common.glsl applyWeather, engine/shaders/sky.frag clouds), for tests and for games that ask "is it white here". `noise` is the shader's 0..1 value noise at that spot; `up` the normal's y. 0..1 snow on the surface
+- `float puddleAmount(float wetness, float up, float noise)`: 0..1 standing water
+- `float cloudDensity(float clouds, float noise)`: 0..1 cloud in front of the sky
+- `float starTwinkle(float twinkle, float t, float seed, float up)`: How bright a star is right now (engine/shaders/sky.frag starTwinkle): 1 = steady. `t` in seconds, `seed` the star's own 0..1 number, `up` the direction's y (low stars twinkle more).
+- `struct Fog`: Height fog: thicker near the ground, thinning out upward, towards the sky's horizon colour (with a warm glow looking into the sun). Analytic per pixel (Inigo Quilez, "Better Fog"): no noise, no temporal blending.
+- `struct ColorGrade`: The colour look, applied inside the tone curve. The standard ASC CDL (slope, offset, power per channel) plus saturation, the same controls film graders use and the "look" stage of AgX (Wrensch's minimal AgX: "punchy" and "golden"). All-identity by default (no change).
+- `bool isIdentity() const`: True when the grade changes nothing.
+- `static bool preset(const std::string& name, ColorGrade& out)`: Named looks: "none", "punchy" (more contrast and colour), "golden" (warm, soft), "cool" (blue-green shadows), "faded" (low contrast, lifted blacks). False (and unchanged) for an unknown name.
+- `struct SkySH`: Order-2 spherical harmonics (9 coefficients per colour channel) of the light arriving from every direction: the standard compact way to light diffuse surfaces from an environment (Ramamoorthi & Hanrahan, "An Efficient Representation for Irradiance Environment Maps", 2001). The coefficients stored are already convolved with the cosine lobe and divided by pi, so irradiance(n) is the colour a white matte surface facing n shows: what Lighting::ambientColor meant for a flat ambient.
+- `static SkySH constant(const glm::vec3& color)`: A constant colour from every direction (the old flat ambient).
+- `static SkySH hemisphere(const glm::vec3& up, const glm::vec3& down)`: Sky colour `up` above the horizon, `down` below: a hemisphere light.
+- `static SkySH project(Fn&& radiance, int thetaSteps = 32, int phiSteps = 64)`: Projects radiance(dir) sampled on a regular grid of directions.
+- `glm::vec3 irradiance(const glm::vec3& n) const`: The light that arrives from a direction.
+- `glm::vec3 gradientSkyRadiance(const Sky& sky, const glm::vec3& dir)`: The radiance a gradient sky (Sky::Kind::Gradient, no sun disc) sends along `dir`: the same function as shaders/sky_common.glsl.
+- `class SkyImage`: An equirectangular HDR image sky, decoded on the CPU (stb_image, .hdr). Also reads a sky cropped below the horizon: an image less than half as tall as it is wide covers the top of the sphere, and the last row continues down to the nadir (the ground hides it anyway), which halves the file size of a "pure sky".
+- `static std::unique_ptr<SkyImage> load(const std::string& path, std::string* error = nullptr)`: Nullptr with `error` set when the file can't be read.
+- `uint32_t width() const`: The width of the image.
+- `uint32_t height() const`: The height of the image.
+- `uint32_t fullHeight() const`: Rows of the full equirect sphere this image covers (>= height()).
+- `const std::vector<float>& rgb() const`: linear RGB floats, row by row from the top
+- `glm::vec3 sample(const glm::vec3& dir) const`: Bilinear sample towards `dir` (y up), before any yaw or intensity.
+- `static std::shared_ptr<const SkyImage> cached(const std::string& path, std::string* error = nullptr)`: Loads once per path and keeps it: moods, the renderer and every view share one decoded copy. Thread safe.
+- `struct Analysis`: Measurements used to fit the rest of the scene to the picture.
+- `const Analysis& analysis() const`: Worked out once, when the image is made.
+- `std::vector<uint16_t> toHalfRgba(float scale) const`: The same image resampled to width x (width/2), full sphere, RGBA half floats ready for the GPU (see khy::SkyRenderer).
+- `glm::vec3 rotateYaw(const glm::vec3& v, float degrees)`: Turns a direction about the vertical axis by `degrees` (counter- clockwise seen from above), the way Sky::yawDegrees turns an image sky.
+- `struct SkyEnvironment`: Everything the GPU needs about the sky, worked out from khy::Sky and khy::Fog: an image sky's colours measured, the ambient light projected to spherical harmonics, the fog colour chosen. khy::SkyResolver makes it and caches the slow parts.
+- `struct SkyFill`: The light a sky fills the scene with, as a function of direction: the sky without its sun, times ambientStrength, keeping ambientSaturation of its colour. Copyable, so a worker can prefilter it (SkyResolver).
+- `class SkyResolver`: Works out what the sky looks like from its settings.
+- `const SkyEnvironment& resolve(const Sky& sky, const Fog& fog, const glm::vec3& flatAmbient)`: `flatAmbient` is Lighting::ambientColor, used when the sky doesn't light the scene. Image load failures are logged once per path and fall back to the gradient. When only the sky's colours change, the reflections are rebuilt on a worker and swapped in by a later call (KHY_SKY_ASYNC=0: always here, as before).
+- `void finish()`: Waits for reflections being built on the worker and takes them (tests, screenshots).
+- `[[nodiscard]] bool building() const`: reflections are being built (or waiting to be)
+- `void setAsync(bool on)`: false: build them in resolve() itself (KHY_SKY_ASYNC=0)
+- `unsigned rebuilds() const`: How many times resolve() built the sky again (for tests and the log).
+- `glm::vec2 equirectUv(const glm::vec3& dir)`: Direction <-> equirect coordinates, shared with shaders/sky_common.glsl: u = 0.5 + atan(x, -z) / 2pi, v = acos(y) / pi.
+- `glm::vec3 equirectDir(const glm::vec2& uv)`: (and back)
+- `SkySH SkySH::project(Fn&& radiance, int thetaSteps, int phiSteps)`: Projects the light a function gives from every direction.

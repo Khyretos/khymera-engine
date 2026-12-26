@@ -1,0 +1,217 @@
+# khy/RigidWorld.h
+
+Credit: uses Jolt Physics as a library (https://github.com/jrouwe/JoltPhysics, MIT), which Horizon Forbidden West and Godot 4 use too.
+
+- `class RigidWorld`: Why a second physics engine: FEMFX (PhysicsModule) simulates deformable, breakable objects and costs ~0.15-0.2 ms per awake body per step on one core; a level's static collision, hundreds of rocks and debris pieces, and the players themselves need a rigid-body engine that costs a few microseconds per body (docs/SCALING.md). FEMFX stays for the hero objects.
+- `enum class Feature : uint8_t`: The physics backend is the one file set in engine/src/backends/<library>/ (docs/BACKENDS.md). Core, every backend: bodies and their shapes, raycasts and boxes, contacts, step. Optional, asked with supports(): ragdolls, joints, characters, cloth, hair, vehicles. A game that needs one checks first.
+- `bool supports(Feature feature) const`: True when this backend has that optional feature.
+- `enum class Motion : uint8_t`: How a body moves: fixed in place, driven by code, or pushed by physics.
+- `enum class Shape : uint8_t`: The shapes a body can have. DistanceMap: a moving body that touches on its real faces, holes and hollows kept, with no hand-made collision shapes (khy/DistanceMap.h): `points` and `indices` are a closed mesh. Against another DistanceMap body, boxes, balls and convex hulls it is exact to its faces; against every other shape it answers as its convex hull. Static or Kinematic it is a plain Mesh. For shapes with dents or holes (a ring, a cup, a chair); a crate or a plank is already exact as a ConvexHull and cheaper that way. No `scale` (the body is not made). Automatic: "physics on" with nothing to choose. `points` and `indices` are the model; the engine picks, once, when the shape is built: standing still its exact faces (Mesh); moving and filling at least 90% of its wrap (a crate, a barrel) its ConvexHull, which is then the model itself; moving with dents or holes and closed, a DistanceMap; moving and not closed its ConvexHull, because inside and outside are not defined there (research/contact-theory.md, sections 13 to 16).
+- `struct BodyDesc`: Everything needed to make a body: shape and size, motion, material, start position and speed.
+- `struct Primitive`: A Compound's primitive parts, with or instead of `parts`: boxes, balls and capsules each placed in body space, cheaper to touch than the same shape as a hull (no support-point walk; the Kontact bench G806 and the shape cook khy/ShapeCook.h give a model's collision as boxes). Not with partRefs.
+- `static bool layersTouch(uint32_t layersA, uint32_t withA, uint32_t layersB, uint32_t withB)`: True when two bodies with these layers touch (BodyDesc::layers, collidesWith).
+- `struct Settings`: The world's settings: threads, body limit, gravity and the step rate.
+- `struct RayHit`: What a ray found: whether it hit, which body, where, the surface's direction and the distance.
+- `struct Contact`: A new contact between two bodies (or a body and a character's push): for impact sounds, particles, damage.
+- `struct DeepOverlap`: Two bodies found sitting in each other deeper than Settings::overlapReportDepth when their touch began, while barely moving against each other: placed or spawned overlapping (takeDeepOverlaps).
+- `struct CharacterDesc`: What a character controller is made of: size, slope and step limits, speed, start position.
+- `struct CharacterInput`: What a character is asked to do this step: the speed to move at, whether to jump, to crouch.
+- `BodyId add(const BodyDesc& desc)`: Makes a body and returns its id.
+- `void remove(BodyId body)`: Takes a body out of the world.
+- `void removeWithoutWaking(BodyId body)`: The same, without waking what lay on it: for a body replaced by its pieces in the same place (a breakable that splits, whose new bodies wake whatever they touch) or a resting crumb trimmed to keep a debris budget. remove() wakes the slab over the body's top so nothing is left asleep in mid-air; doing that at every split kept a hammered street far more awake (Demolition test).
+- `bool setInWorld(BodyId body, bool in)`: Takes a body out of the world but keeps it (in = false), or puts it back (true): nothing hits it while it is out, and exists() says false. False when there is nothing to change.
+- `void remove(std::span<const BodyId> bodies)`: Many at once (a level taken down): one pass in the physics engine instead of one per body. Unknown ids and repeats are skipped.
+- `size_t bodyCount() const`: How many bodies are in the world now, static ones included (characters and cloth not counted).
+- `void setOverlapAllowed(float metres)`: Settings::overlapAllowed while the world runs: how deep (m, 0 to 0.05) two bodies may sit in each other before they are pushed apart. 0.001 keeps a pile or a broken wall's rubble within a few millimetres; the default 0.02 is cheaper and calmer (research/contact-theory.md, sections 14 and 31d). Takes effect from the next step.
+- `float overlapAllowed() const`: How far bodies may sink into each other before they are pushed apart, in metres.
+- `void setPushOutSpeed(float metresPerSecond)`: Settings::pushOutSpeed while the world runs: the fastest (m/s) bodies sitting in each other are pushed apart (0 = Jolt's own, no cap). Takes effect from the next step.
+- `float pushOutSpeed() const`: The cap on how fast overlapping bodies are pushed apart, m/s (0: none).
+- `std::vector<DeepOverlap> takeDeepOverlaps()`: Deep start overlaps (DeepOverlap) found since the last call, at most 256, each pair once while it touches.
+- `void setCrumbsTouchCrumbs(bool touch)`: Settings::crumbsTouchCrumbs while the world runs: whether rubble touches rubble. Pairs already touching keep touching until they part; new pairs follow it from the next step.
+- `bool crumbsTouchCrumbs() const`: Whether rubble touches rubble now (KHY_CRUMBS_TOUCH_CRUMBS wins over what was set).
+- `void setSolverRounds(int speed, int push)`: Settings::solverSpeedRounds and solverPushRounds while the world runs: the rounds the solver takes each step (speed 2 to 64, push 1 to 32; Jolt's own are 10 and 2; 0 leaves that one as it is). Six push rounds freed the pieces jammed 50 to 95 mm into each other in a wreck at no measurable cost (research/contact-theory.md, section 38n). Takes effect from the next step.
+- `int solverSpeedRounds() const`: How many speed rounds the solver takes a step.
+- `void setStepsPerFrame(int steps)`: Settings::stepsPerFrame while the world runs (1 to 8; 0 = one). Thin hollow things thrown at 20 m/s and more (a cup into a cup) passed through about 1 throw in 100 with 2 steps, none with 4 (research/contact-theory.md section 59); each step costs about as much as the first. Takes effect from the next step.
+- `int stepsPerFrame() const`: How many physics steps a frame takes (0: by the frame time).
+- `int solverPushRounds() const`: How many push (position) rounds the solver takes a step.
+- `struct TouchViewPoint`: A look inside the touch test of an exact shape (a Shape::DistanceMap body, or a Shape::Automatic one that chose it): what each of its surface points does right now against the exact shapes near it. For pictures and for tuning; a game has no use for it. The points come in the shape's own order, so the list keeps its meaning from frame to frame. false: the body has no exact shape (`out` is left empty).
+- `enum class State : uint8_t`: What the solver did with the point this step.
+- `bool touchView(BodyId body, std::vector<TouchViewPoint>& out) const`: The points the last step asked about for `body` against exact shapes, into `out` (TouchViewPoint).
+- `bool dent(BodyId body, const glm::vec3& centre, float radius)`: Presses a ball-shaped dent into a body with an exact shape (Shape::DistanceMap, or Automatic that chose it): what a hit leaves in metal. In place, one comparison per map cell near the ball (tens of millionths of a second; baking the shape again is a tenth of a second and more), and the body's surface points in the ball move to the dent's floor. Exact-shape bodies, boxes and cloth feel the dent; other shapes still meet the body's wrap. `centre` world, m. False: not such a body, its shape is shared with another body (give it no shareKey), or the ball does not reach it. Call it between steps. It and what touches it wake.
+- `size_t heldBodyCount() const`: How many bodies are held still now (Settings::stillPartsRest); 0 with the setting off.
+- `size_t sharedShapeCount() const`: Shapes kept for BodyDesc::shareKey; they live as long as the world (a reloaded scene reuses them).
+- `size_t partHullCount() const`: compound parts' hulls kept for reuse (a breakable rebuilt after a break builds no new ones)
+- `size_t hullBuildCount() const`: Convex hulls built since the world was made (any shape that needs one, any thread): a break that reuses its pieces' hulls builds none (G468).
+- `size_t prepareHulls(const std::vector<const std::vector<glm::vec3>*>& parts, const std::vector<uint64_t>& keys, float hullRadius, float density)`: Builds the hulls of these parts that are not known yet (by key, BodyDesc::hullKey/partKeys), on worker threads, and keeps them: a later add() of a body or compound with those keys builds nothing. Same radius and density as the bodies will ask for. Returns how many were built. Main thread (the parts' points only read).
+- `bool hasSharedShape(const BodyDesc& desc) const`: True when add(desc) would reuse a shape (desc.shareKey already built): the caller can skip gathering its points.
+- `void forgetSharedShapes()`: bodies keep theirs; only the next add of a key builds anew
+- `std::shared_ptr<const void> buildShape(const BodyDesc& desc) const`: Shapes built off the main thread (ENG-F64, docs/SCENES.md "Streaming"): the slow part of adding a static mesh (its triangle tree) or a hull is making the shape. buildShape(desc) makes the shape of a BodyDesc with a shareKey and a Mesh or ConvexHull shape (desc.points and desc.indices filled, nothing else read) WITHOUT touching the world: call it from any thread, several at once. Null when the desc is not one of those or the backend cannot. adoptShape(desc, shape) (the main thread) files that shape under desc.shareKey, so the next add() with the key reuses it and builds nothing; false when the key is already known (the shape is dropped) or the shape is not this backend's.
+- `bool adoptShape(const BodyDesc& desc, const std::shared_ptr<const void>& shape)`: Files a shape from buildShape() under desc.shareKey (main thread); see above.
+- `void optimizeBroadPhase()`: After adding many static bodies (a scene load): rebuilds the broad phase tree in one go instead of letting it settle over the next steps. Jolt's advice for level loads.
+- `uint64_t stateHash() const`: A hash of every moving body's place, turn and speed, bit for bit, in body order (replay state checks, Module::stateHash). Two worlds that ran the same steps from the same start give the same number.
+- `size_t staticTriangles(std::vector<glm::vec3>& vertices, std::vector<uint32_t>& indices, size_t maxTriangles = 4''000) const`: The level's collision as triangles, world space, wound counter-clockwise seen from outside: every Static body's shape (boxes, meshes, hulls, terrain), not cloth-only ones. What a navmesh is built from (Lua nav.build). Appends; returns the triangles added, at most `maxTriangles`.
+- `size_t activeBodyCount() const`: How many bodies are awake now (moving, not asleep, not static).
+- `std::vector<BodyId> activeBodies() const`: The bodies that are moving or just woke (not asleep, not static): what trigger areas track.
+- `glm::vec3 gravity() const`: m/s^2, world axes (Settings::gravity)
+- `bool isActive(BodyId body) const`: True while the body is awake (moving or just woken); false asleep or static.
+- `bool exists(BodyId body) const`: still in the world (not removed; a stale id says false)
+- `glm::vec3 position(BodyId body) const`: Where the body is.
+- `glm::quat rotation(BodyId body) const`: How the body is turned.
+- `glm::mat4 transform(BodyId body) const`: The body's position and turn as one matrix.
+- `glm::vec3 velocity(BodyId body) const`: How fast and which way the body moves, in metres a second.
+- `glm::vec3 pointVelocity(BodyId body, const glm::vec3& worldPoint) const`: The velocity of the body's material at a world point (spin included).
+- `glm::vec3 centerOfMass(BodyId body) const`: world
+- `float mass(BodyId body) const`: kg; 0 for static and kinematic bodies
+- `void setVelocity(BodyId body, const glm::vec3& v)`: Sets how fast and which way it moves, m/s.
+- `glm::vec3 angularVelocity(BodyId body) const`: rad/s, world axes
+- `void setAngularVelocity(BodyId body, const glm::vec3& w)`: Sets its spin, rad/s, world axes.
+- `void sleep(BodyId body)`: Stops it and puts it to sleep now (it wakes again when something awake touches it or it is pushed).
+- `void addImpulse(BodyId body, const glm::vec3& impulse, const glm::vec3& worldPoint)`: A push (N*s) at a world point: the heavier it is, the less it moves; off centre it also spins. Wakes it.
+- `void addVelocity(BodyId body, const glm::vec3& deltaVelocity)`: A velocity change whatever the mass (blasts, punches); wakes it.
+- `void moveKinematic(BodyId body, const glm::vec3& position, const glm::quat& rotation, float dt)`: Kinematic bodies: move there over the next step (pushes things).
+- `void setMotion(BodyId body, Motion motion)`: Dynamic <-> kinematic (a network client shows the server's bodies as kinematic: they push the local player but follow the server). Static bodies can't change.
+- `void setDebris(BodyId body, bool debris)`: Falling rubble <-> solid (BodyDesc::debris): a broken piece that came to rest becomes solid, so characters stand on it and step over it and rays (a pick-up, a tool) see it. Static bodies can't change.
+- `bool isDebris(BodyId body) const`: True while it is falling rubble (setDebris).
+- `struct Surface`: How a body's surface feels and what it collides with (BodyDesc friction, restitution, material, layers and collidesWith): the editor's Inspector shows them and changes them while the game runs. Its mass stays: that follows from its shape and density when it is made.
+- `Surface surface(BodyId body) const`: a body that isn't there: the defaults
+- `void setSurface(BodyId body, const Surface& s)`: sets a body's friction, bounce and material now
+- `void setTransform(BodyId body, const glm::vec3& position, const glm::quat& rotation)`: Straight there, no sweep (teleport; kinematic bodies after a jump).
+- `bool setBoxHalfExtents(BodyId body, const glm::vec3& halfExtents)`: Makes a box body this big now (half the width, height and depth, each at least 1 cm); a dynamic body keeps its density, so its mass follows the size. False when the body is not a box or is not there.
+- `bool setSphereRadius(BodyId body, float radius)`: The same for a sphere body: its radius (at least 5 mm). False when the body is not a sphere or is not there.
+- `RayHit raycast(const glm::vec3& origin, const glm::vec3& direction, float maxDistance) const`: Closest hit, front or back face; the normal faces the ray's origin.
+- `RayHit raycast(const glm::vec3& origin, const glm::vec3& direction, float maxDistance, const std::function<bool(BodyId, Motion)>& accept) const`: The same, through every body `accept` says no to (e.g. only the static level: a network host checking a player's path, khy/net/WorldMoveCheck.h). Called with the body and its motion, while the body is locked: of the world, `accept` may ask only that body's mass().
+- `RayHit raycastWithDebris(const glm::vec3& origin, const glm::vec3& direction, float maxDistance, const std::function<bool(BodyId, Motion)>& accept = {}) const`: Either of the above, also seeing falling rubble (BodyDesc::debris), which characters walk through and plain rays don't see: a bullet, a jackhammer's chisel or a grenade's fragment striking loose pieces.
+- `struct BodyBox`: A body as an oriented box (exact for boxes, the shape's bounds for spheres, capsules and hulls): what the FEMFX bridge mirrors.
+- `void bodiesInBox(const glm::vec3& min, const glm::vec3& max, std::vector<BodyBox>& out, bool withDebris = false) const`: Bodies whose bounds overlap the world box min..max (triangle-mesh bodies left out: a level mesh isn't a box). Appends to `out`. withDebris: the loose rubble too (BodyDesc::debris, which queries don't see), as raycastWithDebris.
+- `RagdollId addRagdoll(const RagdollDesc& desc, const glm::vec3& initialVelocity)`: 0 if the desc is empty or invalid (a joint naming a missing body).
+- `void removeRagdoll(RagdollId id)`: Takes the ragdoll and all its bodies and joints out.
+- `bool ragdollTransforms(RagdollId id, std::vector<glm::mat4>& out) const`: World transform of each body, in RagdollDesc::bodies order.
+- `std::vector<BodyId> ragdollBodies(RagdollId id) const`: Its bodies, in RagdollDesc::bodies order (empty if unknown).
+- `size_t ragdollCount() const`: How many ragdolls are in the world.
+- `float ragdollHingeAngle(RagdollId id, int joint) const`: Current hinge angle (degrees, as RagdollJoint measures it) of joint `joint`; 0 for ball joints and unknown ids.
+- `bool driveRagdoll(RagdollId id, const RagdollDrive& drive)`: Active ragdoll (khy/ProceduralAnim.h): joint motors (position mode, torque scaled by strength; 0 = motor off) toward drive.targets, and the assist body's velocity pulled toward its target. False if the id is unknown or the drive doesn't match the ragdoll.
+- `enum class JointType : uint8_t`: How a joint holds two bodies: ball, hinge and so on.
+- `struct JointDesc`: A joint between two bodies (or a body and the world): type, anchor, axis and limits.
+- `JointId addJoint(const JointDesc& desc)`: 0 if invalid: unknown bodies, both kNoBody, or a zero axis.
+- `void removeJoint(JointId id)`: Takes the joint out; the two bodies stay.
+- `enum class JointMotor : uint8_t`: A motor on a Hinge (target: deg/s or degrees, maxForce N*m) or a Slider (m/s or metres, N). maxForce 0 = as strong as needed, which also pushes a velocity motor through the joint's limits: give one when the joint has limits. Spring/Fixed/Ball have no motor: false, as for an unknown id.
+- `bool setJointMotor(JointId id, JointMotor mode, float target = 0.0f, float maxForce = 0.0f)`: Off, Velocity (target per second) or Position (target to reach); see above.
+- `float jointValue(JointId id) const`: Hinge: its angle in degrees; Slider: metres moved along the axis; Spring: its length now; Fixed/Ball: 0. Measured from where it started.
+- `glm::vec3 jointForce(JointId id) const`: The force (N, world) the joint put on body `a` over the last step to hold it: what a fastener, a hinge pin or a rope carries (khy::Fasteners reads it to know when a nail pulls out). Zero for an unknown id or a slider.
+- `bool hasJoint(JointId id) const`: True while the joint is in the world.
+- `size_t jointCount() const`: How many joints addJoint made are in the world.
+- `CharacterId addCharacter(const CharacterDesc& desc)`: Makes a character controller and returns its id.
+- `void removeCharacter(CharacterId id)`: Takes a character out of the world.
+- `void setCharacterInput(CharacterId id, const CharacterInput& input)`: Sets what the character should do on the next step.
+- `void setCharacterIgnore(CharacterId id, BodyId body)`: The one body the character neither bumps nor pushes, nor stands on (kNoBody: none): what it carries (a plank under the arm or on the back sits inside its capsule), as engines let a held object pass through its holder.
+- `glm::vec3 characterPosition(CharacterId id) const`: feet
+- `glm::vec3 characterDrawPosition(CharacterId id, float alpha) const`: Where to draw it: the feet between the last two physics steps, by `alpha` (UpdateContext::alpha). Characters step at the physics rate; drawn at their raw position on a faster screen they stand still one frame and jump the next (a double image while running).
+- `glm::vec3 characterVelocity(CharacterId id) const`: How fast and which way the character moves, m/s.
+- `bool characterOnGround(CharacterId id) const`: True when it stands on something (after the last step).
+- `void teleportCharacter(CharacterId id, const glm::vec3& feet)`: Puts its feet there at once, no sweep, and stops it.
+- `bool setCharacterHeight(CharacterId id, float height)`: Crouch/stand: swaps the capsule for one `height` tall (feet stay put). Returns false, changing nothing, when there's no room (standing up under a low ceiling).
+- `bool setCharacterShape(CharacterId id, float height, float radius)`: The same with a new radius too (G120 part 2: lying flat needs a capsule lower than the standing radius allows, as the height is never under twice the radius). Growing either way is refused, changing nothing, where it would not fit; shrinking always works. setCharacterHeight keeps the radius this last set.
+- `float characterHeight(CharacterId id) const`: Its capsule's height now, metres (crouched or standing).
+- `float characterRadius(CharacterId id) const`: Its capsule's radius, metres.
+- `bool setCharacterWraps(CharacterId id, const std::vector<std::vector<glm::vec3>>& hulls)`: Crowds (khy/CrowdShapes.h): the character's shape as limb wraps, one convex hull per limb, points relative to its feet in world axes (it does not turn with them); empty: its capsule again. Refused, changing nothing, when the new shape would touch anyone or anything (ask again next step: two standers stand closer than two capsules). A crouch (setCharacterHeight) gives it its capsule back.
+- `bool characterWrapped(CharacterId id) const`: True while the character has limb wraps instead of its capsule.
+- `std::vector<CharacterId> characterIds() const`: Every character in the world.
+- `void setCharacterKinematic(CharacterId id, bool kinematic)`: Scripted moves (vaults, climbs): a kinematic character is not simulated by step(); the caller places it with moveCharacter() along a path it has already checked for room (capsuleFits). Turning it back off hands it to the controller again with `setCharacterVelocity`.
+- `bool characterKinematic(CharacterId id) const`: True while setCharacterKinematic(id, true) holds.
+- `void moveCharacter(CharacterId id, const glm::vec3& feet)`: keeps velocity
+- `void setCharacterVelocity(CharacterId id, const glm::vec3& velocity)`: Sets how fast it moves now, m/s; the next step goes on from there.
+- `void launchCharacter(CharacterId id, const glm::vec3& velocity)`: Adds to how fast it moves at its next step, standing or not (a trampoline's bounce, a blast): unlike setCharacterVelocity, which the ground's own speed replaces while it stands.
+- `void setCharacterManual(CharacterId id, bool manual)`: Input replay (khy/net/InputReplay.h): a character stepped by its owner, one input at a time, with stepCharacter() instead of by step(), so it can be rewound (characterState) and replayed.
+- `bool characterManual(CharacterId id) const`: True while setCharacterManual(id, true) holds.
+- `void stepCharacter(CharacterId id, float dt)`: Advances one character by dt (as step() would), nothing else: no bodies, no simulatedTime(). Kinematic ones only gain the time.
+- `double characterTime(CharacterId id) const`: Seconds this character has been simulated: step() and stepCharacter() both count. Movement code measures motion against it (a manual character's clock isn't the world's).
+- `struct CharacterState`: Everything a character is (position, velocity, contacts, input, size, clock), to put it back exactly with setCharacterState().
+- `CharacterState characterState(CharacterId id) const`: Where the character is and how it is standing: position, speed, on the ground or not.
+- `void setCharacterState(CharacterId id, const CharacterState& state)`: Puts the character somewhere with a given state (a teleport or a rollback).
+- `bool capsuleFits(const glm::vec3& feet, float height, float radius) const`: Would an upright capsule (feet at `feet`) fit without touching anything? For checking a vault's landing spot or a ledge's top.
+- `struct ShapeHit`: A capsule (a blade from hilt to tip, a club) moving from a0..b0 to a1..b1 over one step, turning as it goes: where it first touches a body. Tested at `steps` + 1 poses along the way (choose enough that it can't pass through a thin wall between two, e.g. khy::sweepSteps). `accept` picks the bodies (e.g. only Static: the level, not the fighters' ragdolls); none = every body.
+- `ShapeHit sweepCapsule(const glm::vec3& a0, const glm::vec3& b0, const glm::vec3& a1, const glm::vec3& b1, float radius, int steps, const std::function<bool(BodyId, Motion)>& accept = {}) const`: Moves a capsule from one place to another in steps and says where it first hits something.
+- `ShapeHit castConvex(const std::vector<glm::vec3>& points, const glm::vec3& move, const std::function<bool(BodyId, Motion)>& accept = {}) const`: The convex hull of `points` (world, as they are now) moved by `move` in a straight line: where it first touches a body (`when` 0..1 along the move). Already touching at the start: when 0. A foot's sole cast down onto a stair's edge (Kees 2026-11-30; the contact research: a sole's hull lands on every edge, rays between its points miss them).
+- `ClothId addCloth(const ClothDesc& desc)`: Makes a piece of cloth and returns its id.
+- `void removeCloth(ClothId id)`: Takes the cloth out.
+- `size_t clothCount() const`: cloth only (not hair)
+- `bool clothPositions(ClothId id, std::vector<glm::vec3>& out) const`: Every cloth vertex, world space, into out; false for an unknown id.
+- `void setClothJoints(ClothId id, const std::vector<glm::mat4>& joints)`: Skinned or pinned cloth: the joints' world matrices, same order as ClothDesc::bindPose (or one matrix moving every pin).
+- `void setClothProtection(ClothId id, ClothProtection level)`: How well the cloth is kept from going through things (khy/Cloth.h ClothProtection: Off, Basic, Full).
+- `ClothProtection clothProtection(ClothId id) const`: The level setClothProtection gave.
+- `void resetCloth(ClothId id)`: back to the rest pose, at rest
+- `ClothStats clothStats(ClothId id) const`: Its counters from the last step (khy/Cloth.h ClothStats).
+- `std::vector<ClothId> clothIds() const`: Every cloth (not hair), in the order they were added: the editor's Cloth panel.
+- `const ClothDesc* clothDesc(ClothId id) const`: The description it was made from (as last retuned); null for an unknown id.
+- `bool retuneCloth(ClothId id, const ClothDesc& desc)`: Makes it anew from `desc` (a changed fabric, gravity, wind, back-stop; the same mesh), keeping its id, where every vertex is and how fast it moves, and how far its seams are sewn: a live change of stiffness without the cloth jumping back to its rest pose. false: unknown id or a different number of vertices.
+- `size_t clothInsideSolids(ClothId id, std::vector<uint32_t>* vertices = nullptr) const`: How many of its vertices are inside a solid (not cloth, not a sensor): clipping through a table, a mattress or a body's collider. `vertices` (optional) gets which. One point query per vertex: a tool's check, not for every frame of a game.
+- `void setClothSewing(ClothId id, float share)`: ClothMesh::seams: their threads at `share` of the length they started at (1 = as placed, 0 = sewn shut). Draw it down over half a second or so: all at once yanks the panels across.
+- `void setClothSewing(ClothId id, const std::vector<float>& shares)`: The same, per pair of ClothMesh::seams (in its order): some seams sewn before others.
+- `void setWind(const glm::vec3& velocity)`: m/s, pushes on every cloth by its fabric's airDrag
+- `glm::vec3 wind() const`: The wind setWind gave, m/s.
+- `double lastClothMs() const`: the engine's protection pass, last step (Jolt's own cloth solve is in lastStepMs)
+- `uint32_t lastClothPasses() const`: cloths that pass worked on, last step: 0 while every cloth sleeps
+- `ClothStepParts lastClothParts() const`: the last step's cloth and hair time by stage (Jolt's solve included)
+- `void reportClothParts(BenchRecorder& bench) const`: Those stages as the benchmark report's parts ("Cloth: narrow", ...), for a game that steps a world with cloth or hair in it. Nothing while the world has none.
+- `void setClothGpu(const std::shared_ptr<ClothGpu>& gpu)`: Full protection's pair search on the GPU (khy/ClothGpu.h; ClothGpu::create(app.gpu()), null = the CPU, the default).
+- `HairId addHair(const HairDesc& desc)`: Makes a strand of hair and returns its id.
+- `void removeHair(HairId id)`: Takes the hair out.
+- `std::vector<HairId> hairIds() const`: Every hair, in the order they were added: the editor's Hair panel.
+- `const HairDesc* hairDesc(HairId id) const`: The description it was made from (as last retuned); null for an unknown id.
+- `bool retuneHair(HairId id, const HairDesc& desc)`: Makes it anew from `desc` (changed stiffness, damping, wind, volume...; the same strands), keeping its id, where every point is and how fast it moves, the head it follows and how much it moves: a live change without the hair falling back to its rest pose. false: unknown id, or a different number of strands or segments.
+- `size_t hairCount() const`: How many hairs there are.
+- `bool hairPositions(HairId id, std::vector<glm::vec3>& out) const`: Fills `out` with the hair's current points; false for an unknown hair.
+- `void setHairJoint(HairId id, const glm::mat4& head)`: the head's world matrix now (HairDesc::bindPose at rest)
+- `void resetHair(HairId id)`: back to the rest pose, at rest
+- `void setHairMotion(HairId id, float motion)`: How much it moves, live: 1 = natural (the style as made), less = held closer to its styled shape with fewer solver iterations (a third at most), 0 = solid: not simulated at all, it turns with the head as styled (no physics cost). For slower devices, crowds, far away heads.
+- `void setHairLod(const HairLod& lod)`: Hair LOD (khy/Hair.h HairLod): with it on, each hair's motion follows how far its head is from the viewer (set it every frame, the camera's position), so a crowd's far heads cost a fraction. setHairMotion stays the most a hair moves.
+- `const HairLod& hairLod() const`: The LOD setHairLod gave.
+- `void setHairViewer(const glm::vec3& position)`: Where the viewer is (the camera, every frame), for hair LOD.
+- `void setHairOnCloth(HairId id, bool on)`: HairDesc::onCloth at run time: the strands kept out of Full cloth, or not.
+- `void setHairVolume(HairId id, float volume, float cohesion)`: HairStyle::volume and cohesion at run time (0..1 each, 0 = off).
+- `void setClothSubstepFocus(bool on)`: Settings::clothSubstepFocus at run time.
+- `void setClothRestDrawn(bool on)`: Settings::clothRestDrawn at run time.
+- `void setClothSubsteps(int substeps)`: Settings::clothSubsteps at run time (1..16): a game setting for slower machines. 6 keeps pressed layers apart; 3 is cheaper on the worst frames (a cape's p95 about a third lower) and lets more through.
+- `void setClothRestSubsteps(int substeps)`: Settings::clothRestSubsteps at run time (0, or more than half of clothSubsteps = always clothSubsteps).
+- `float hairMotion(HairId id) const`: How much the hair moves now (setHairMotion; 1 for an unknown id).
+- `HairStats hairStats(HairId id) const`: Its counters from the last step (khy/Hair.h HairStats).
+- `VehicleId addVehicle(const VehicleDesc& desc)`: Makes a vehicle and returns its id.
+- `void removeVehicle(VehicleId id)`: Takes the vehicle out.
+- `size_t vehicleCount() const`: How many vehicles there are.
+- `BodyId vehicleBody(VehicleId id) const`: The body of a vehicle (its chassis).
+- `void setVehicleInput(VehicleId id, const VehicleInput& input)`: Sets the throttle, brake and steering for the next step.
+- `bool vehicleState(VehicleId id, VehicleState& out) const`: Speed, engine, gear and every wheel (false if the id is unknown).
+- `void setVehiclePower(VehicleId id, float scale)`: Engine torque x `scale` (a damaged engine: 0.5 = half power).
+- `void setVehicleWheelGrip(VehicleId id, int wheel, float scale)`: One tyre's grip x `scale` (a bent wheel or a puncture: that corner slides first). 1 = as made.
+- `void resetVehicle(VehicleId id)`: Stops the wheels and the engine (after a teleport back on the track).
+- `void setGroundGrip(uint32_t material, const GroundGrip& grip)`: Tyres (khy/Tyre.h, docs/VEHICLES.md "Tyres"). The grip of a kind of ground, by the BodyDesc::material of the body under the wheel (anything not set is tarmac): GroundGrip::gravel(), mud(), ...
+- `void setAmbientTemperature(float celsius)`: air and cold tyres (20 C)
+- `void punctureVehicleTyre(VehicleId id, int wheel, float leak = 0.4f)`: Damage: a slow leak (`leak` of the air a second) that goes flat, or straight to flat, on the rim or the wheel gone.
+- `bool setVehicleBoxes(VehicleId id, const std::vector<VehicleDesc::Box>& boxes)`: Its chassis made of these boxes from now on (body space, as VehicleDesc::boxes): a tailgate that opens, a side that comes off. Its mass, inertia and centre of mass stay as they were. False: no such vehicle, no boxes.
+- `void setVehicleTyre(VehicleId id, int wheel, TyreCondition condition)`: Sets a tyre's condition at once (khy/Tyre.h TyreCondition: inflated, flat, ...).
+- `void setVehicleTyreTemperature(VehicleId id, int wheel, float surface, float core)`: Tyre warmers (wheel -1: all of them).
+- `void replaceVehicleTyres(VehicleId id)`: A fresh set: cold, full, unworn (a pit stop).
+- `struct LoadOptions`: Loads (G449): loose bodies lying in a carrier (a load bed, a trailer, a skip on a hook) carried as one. They leave the simulation (no contacts, nothing to solve: a full bed of rubble costs what one body does), their mass goes onto the carrier, and after each step they are put where they lie in it, so they are drawn riding along. They go loose again, where they are and as fast as the carrier, by unloadBodies (dumped) or by themselves when the carrier tilts past tipDegrees (tipped), in a crash (joltMps2), or when the carrier is removed. A body in a load can't be in a second one or carry one.
+- `struct CarrierLoad`: What a carrier carries (loadOf).
+- `size_t loadBodies(BodyId carrier, std::span<const BodyId> bodies, const LoadOptions& options)`: Adds bodies to the carrier's load (static, jointed and carrier bodies are left out; a static carrier only with LoadOptions::staticCarrier); returns how many it took.
+- `size_t loadBodies(BodyId carrier, std::span<const BodyId> bodies)`: The same with the default LoadOptions (tips at 25 degrees).
+- `std::vector<BodyId> unloadBodies(BodyId carrier, const glm::vec3& push = glm::vec3(0.0f))`: Lets the whole load go loose, each body moving as the carrier did plus `push` (m/s); returns them.
+- `CarrierLoad loadOf(BodyId carrier) const`: What the carrier carries now (0 and 0 when nothing).
+- `BodyId loadedIn(BodyId body) const`: The carrier a body is loaded in, or kNoBody.
+- `void setVehicleParked(VehicleId id, bool parked)`: Parked (G451: many vehicles, only the used ones cost): a parked vehicle sleeps and its wheels, engine and tyres are not stepped, so it costs no physics time. It wakes by itself (parked false again) when anything wakes its body (a hit, a push, a teleport) or a driver gives it input (setVehicleInput); takeWokenVehicles says which. Parking a moving vehicle stops it where it is.
+- `bool uprightVehicle(VehicleId id, float seconds = 0.5f)`: G541: stands a fallen motorcycle (or any tipped vehicle) back on its wheels where it lies, turned upright about its heading over `seconds` (eased, a little lifted, still), then it rides again (an arcade bike holds its lean again). False: no such vehicle.
+- `bool vehicleParked(VehicleId id) const`: Whether it is parked now (false for an unknown id).
+- `std::vector<VehicleId> takeWokenVehicles()`: Parked vehicles that woke since the last call, oldest first (each once).
+- `void step(float dt)`: Moves physics forward by dt seconds.
+- `double lastStepMs() const`: How long the last step took, in milliseconds.
+- `struct StepParts`: The last step in parts (PF2c): characters moved, Jolt's own update (broad phase, contacts, solver over its threads), vehicles' tyres.
+- `StepParts lastStepParts() const`: Where the last step spent its time, part by part.
+- `double simulatedTime() const`: Seconds simulated by step() so far. Code that runs per rendered frame measures motion against this: between steps nothing has moved.
+- `std::vector<Contact> takeContacts()`: Contacts since the last call.
+- `struct ContactLoad`: G697: a steady push on a watched body (watchLoads): something resting on it or leaning on it, with what holds that up. A vehicle's wheel on it: the wheel's own impulses (Jolt's suspension and tyre lambdas). Any other dynamic body: its contact impulses, from its change of momentum over the step less gravity (and less its wheels'), shared among the bodies it touches by how much each faces the push. A body that touched a watched one last step counts; one asleep on it keeps the push it had.
+- `void watchLoads(BodyId body, bool on)`: Watch (on) a body's steady loads, or stop. For the bodies that hold others up: a structure's fixed pieces.
+- `void setLoadMinMass(float kg)`: Only bodies at least this heavy (kg) count as pushing on a watched one (0: any; default 100).
+- `std::vector<ContactLoad> contactLoads() const`: The loads on watched bodies as the last step left them.
+- `const char* backendName() const`: Which physics backend this world runs on ("jolt"): see khy/PhysicsBackend.h.
+- `std::vector<glm::vec3> convexHullTriangles(const std::vector<glm::vec3>& points, float tolerance)`: The convex hull of `points` as a triangle list (every 3 = one triangle, counter-clockwise seen from outside), points closer than `tolerance` to it left out: a small loose piece drawn as the shape it collides with, in a few dozen triangles instead of its voxel surface. Empty if the points are flat or too few. Needs a RigidWorld to exist (Jolt set up).
+- `RigidWorld::Shape automaticShape(const std::vector<glm::vec3>& points, const std::vector<uint32_t>& indices)`: What RigidWorld::Shape::Automatic picks for a moving body with these faces: ConvexHull (it fills at least 90% of its wrap, or it is not closed) or DistanceMap (closed, with dents or holes). Needs a RigidWorld to exist.

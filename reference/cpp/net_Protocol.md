@@ -1,0 +1,56 @@
+# khy/net/Protocol.h
+
+The engine's wire protocol, version kProtocolVersion (docs/NETWORKING.md "Messages"). Every message starts with its MessageType (5 bits) and has one serialize() for both directions (BitStream.h). A peer with another version is turned away at the Hello, never mis-decoded.
+
+- `enum class MessageType : uint8_t`: The kinds of message the engine sends over the network.
+- `struct NetPlayerState`: A player as the game describes it: where, how fast, which way, and what it's doing (the game's own state machine, e.g. khy::Locomotion::State), enough for a remote copy to animate the same.
+- `struct InputFrame`: One tick of what a player asked for (input replay, khy/net/InputReplay.h).
+- `struct NetBodyState`: A rigid body in a snapshot (server-authoritative physics).
+- `struct HelloMsg`: The client's hello: version, game, name, character and password.
+- `struct WelcomeMsg`: The server's welcome: your id, the limits and the rates.
+- `struct RejectMsg`: The server's refusal and its reason.
+- `struct PlayerInfoMsg`: Someone joined or left.
+- `struct CorrectionMsg`: The server puts a player back at a position.
+- `struct GuestMsg`: Several players on one connection (split screen online, docs/NETWORKING.md "Several players on one screen"). Slot 0 is the connection's own player (its Hello); slots 1.. are guests the client adds and removes while connected. Each gets a player id of its own: everyone else sees them as ordinary players.
+- `struct ProfileMsg`: A player picked another look (or name) while in the game: a lobby's colour, car, outfit. The server keeps it and tells everyone with a PlayerInfo for a player they already know.
+- `struct GuestAckMsg`: The answer to a request for a second local player.
+- `struct GameEventMsg`: A game's own event sent to others.
+- `struct SpawnMsg`: An object the host created at run time (a server script's body or breakable): `id` is its network id (a body's id in snapshots, or a breakable's in Break), `kind` says who builds it on a client, `desc` is that builder's own serialized description. Persistent spawns are repeated to late joiners; transient ones (a thrown ball) are not.
+- `struct DespawnMsg`: Says an object is gone.
+- `struct BreakMsg`: Pieces of a breakable (khy::BreakGraph) that came apart on the host: each border is the pair of piece (chunk) ids either side of it. The same baked pieces and the same broken borders give the same pieces on every machine; `seed` is the breakable's fracture seed, so a client whose copy was baked differently notices instead of breaking it wrongly.
+- `enum class VoiceChannel : uint8_t`: Voice chat (docs/NETWORKING.md "Voice"): one Opus frame. A client sends its own; the server passes it to whoever should hear it (VoiceRules), with `speaker` set to who really said it.
+- `struct VoiceMsg`: One voice frame and who said it on which channel.
+- `struct InputMsg`: Consecutive ticks, oldest first.
+- `struct InputAckMsg`: The server's answer to inputs: how far it got and the player then.
+- `struct PlayerStateMsg`: A player's state, sent by that player.
+- `struct SnapshotMsg`: The server's picture of all players at a time.
+- `struct Player`: One player in a snapshot.
+- `struct PlayerAckMsg`: The client holds player deltas tick `tick` (deltas from now on are taken against it).
+- `struct BodyDeltasMsg`: The bodies lane as deltas (khy/net/BodyDeltas.h): the server's time and one BodyDeltaWriter packet.
+- `struct BodyAckMsg`: The client holds BodyDeltas tick `tick` (deltas from now on are taken against it).
+- `void serializePosition(Stream& s, glm::vec3& p)`: Reads or writes a position in the stream.
+- `void serialize(Stream& s, NetPlayerState& p)`: Reads or writes a NetPlayerState: the same code for both directions.
+- `void serialize(Stream& s, NetBodyState& b)`: Reads or writes a NetBodyState: the same code for both directions.
+- `void serialize(Stream& s, HelloMsg& m)`: Reads or writes a HelloMsg: the same code for both directions.
+- `void serialize(Stream& s, WelcomeMsg& m)`: Reads or writes a WelcomeMsg: the same code for both directions.
+- `void serialize(Stream& s, RejectMsg& m)`: Reads or writes a RejectMsg: the same code for both directions.
+- `void serialize(Stream& s, PlayerInfoMsg& m)`: Reads or writes a PlayerInfoMsg: the same code for both directions.
+- `void serialize(Stream& s, CorrectionMsg& m)`: Reads or writes a CorrectionMsg: the same code for both directions.
+- `void serialize(Stream& s, GuestMsg& m)`: Reads or writes a GuestMsg: the same code for both directions.
+- `void serialize(Stream& s, ProfileMsg& m)`: Reads or writes a ProfileMsg: the same code for both directions.
+- `void serialize(Stream& s, GuestAckMsg& m)`: Reads or writes a GuestAckMsg: the same code for both directions.
+- `void serialize(Stream& s, GameEventMsg& m)`: Reads or writes a GameEventMsg: the same code for both directions.
+- `void serialize(Stream& s, SpawnMsg& m)`: Reads or writes a SpawnMsg: the same code for both directions.
+- `void serialize(Stream& s, DespawnMsg& m)`: Reads or writes a DespawnMsg: the same code for both directions.
+- `void serialize(Stream& s, BreakMsg& m)`: Reads or writes a BreakMsg: the same code for both directions.
+- `void serialize(Stream& s, VoiceMsg& m)`: Reads or writes a VoiceMsg: the same code for both directions.
+- `void serialize(Stream& s, InputMsg& m)`: Reads or writes a InputMsg: the same code for both directions.
+- `void serialize(Stream& s, InputAckMsg& m)`: Reads or writes a InputAckMsg: the same code for both directions.
+- `void serialize(Stream& s, PlayerStateMsg& m)`: Reads or writes a PlayerStateMsg: the same code for both directions.
+- `void serialize(Stream& s, SnapshotMsg& m)`: Reads or writes a SnapshotMsg: the same code for both directions.
+- `void serialize(Stream& s, BodyDeltasMsg& m)`: Reads or writes a BodyDeltasMsg: the same code for both directions.
+- `void serialize(Stream& s, BodyAckMsg& m)`: Reads or writes a BodyAckMsg: the same code for both directions.
+- `void serialize(Stream& s, PlayerAckMsg& m)`: Reads or writes a PlayerAckMsg: the same code for both directions.
+- `std::vector<uint8_t> encode(MessageType type, Msg& msg)`: Whole messages: the type, then the body. decode() returns nullopt for anything malformed (wrong type, truncated, out of range, trailing junk longer than the final byte's padding).
+- `[[nodiscard]] std::optional<MessageType> peekType(const uint8_t* data, size_t size)`: The type of a packet, or nullopt if it has none we know.
+- `[[nodiscard]] std::optional<Msg> decode(MessageType expected, const uint8_t* data, size_t size)`: Reads a Msg from bytes; empty when they are not one.

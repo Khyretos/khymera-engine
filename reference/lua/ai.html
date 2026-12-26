@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ai · Khymera manual</title><meta name="description" content="Creature minds - senses, needs, moods and actions; orders; learning from examples."><link rel="canonical" href="https://khyretos.github.io/khymera-engine/reference/lua/ai.html">
+<meta property="og:site_name" content="Khymera Engine"><meta property="og:title" content="ai · Khymera manual"><meta property="og:description" content="Creature minds - senses, needs, moods and actions; orders; learning from examples."><meta property="og:image" content="https://khyretos.github.io/khymera-engine/_static/og-image.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<link rel="alternate" type="text/markdown" href="ai.md" title="This page as Markdown">
+<link rel="icon" href="../../_static/favicon.ico" sizes="48x48"><link rel="icon" href="../../_static/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../../_static/apple-touch-icon.png"><meta name="theme-color" content="#0A0A0A">
+<link rel="stylesheet" href="../../_static/book.css">
+<script src="../../_static/theme.js"></script>
+</head><body class="kind-gen page-ai">
+<a class="skip" href="#content">Skip to the text</a>
+<div class="layout">
+<aside class="sidebar" id="sidebar" aria-label="The manual">
+<a class="brand" href="../../index.html"><img class="on-dark" src="../../_static/logo.png" alt=""><img class="on-light" src="../../_static/mark-light.svg" alt=""><span>Khymera Engine<small>Manual</small></span></a>
+<form class="search" action="../../search.html" role="search"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 10m-7 0a7 7 0 1 0 14 0a7 7 0 1 0 -14 0" /><path d="M21 21l-6 -6" /></svg><input name="q" type="search" autocomplete="off" placeholder="Search the manual" aria-label="Search the manual"><kbd>/</kbd><div class="results" hidden></div></form>
+<nav class="tree" data-up="../.." data-here="reference/lua/ai.html" aria-label="Chapters"><a href="../../contents.html">Contents</a></nav>
+</aside>
+<div class="main">
+<header class="topbar"><button type="button" class="menu" aria-label="Chapters" aria-controls="sidebar"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l16 0" /><path d="M4 12l16 0" /><path d="M4 18l16 0" /></svg></button><ol class="crumbs"><li><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l-2 0l9 -9l9 9l-2 0" /><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-7" /><path d="M9 21v-6a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v6" /></svg><span class="sr">Home</span></a></li><li><a href="../../parts/reference.html">Reference</a></li><li><a href="../lua-api.html">Lua API</a></li><li aria-current="page">ai</li></ol>
+<div class="tools"><a class="tool" href="ai.md" title="This page as plain Markdown (for AI tools)"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5m0 2a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2z" /><path d="M7 15v-6l2 2l2 -2v6" /><path d="M14 13l2 2l2 -2m-2 2v-6" /></svg><span>Markdown</span></a>
+<button type="button" class="tool theme" aria-label="Light or dark"><svg class="icon dark-only" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454z" /></svg><svg class="icon light-only" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 12m-4 0a4 4 0 1 0 8 0a4 4 0 1 0 -8 0" /><path d="M3 12h1m8 -9v1m8 8h1m-9 8v1m-6.4 -15.4l.7 .7m12.1 -.7l-.7 .7m0 11.4l.7 .7m-12.1 -.7l-.7 .7" /></svg></button></div></header>
+<div class="content-wrap"><main id="content"><article class="doc">
+<p class="kicker">Lua table · module AiScript</p>
+<h1 id="ai"><code>ai</code></h1>
+<p class="lead">Creature minds - senses, needs, moods and actions; orders; learning from examples.</p>
+<h2 id="description">Description<a class="anchor" href="#description">#</a></h2>
+<p>Creature AI (khy/ai/AiWorld.h, docs/AI.md). A mind sees, hears and smells, gets hungry, thirsty and tired, has a character (boldness, curiosity, aggression, sociability) and picks its own action by utility. Orders (goTo, follow, attack...) override that until ai.free. A species can learn from examples a player shows it. The hooks Spotted, LostSight, Heard, Scared, Calmed, Attacks, Arrived, StartsDoing, Crosses and Lands follow it.</p>
+<p class="see-guide"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 4v16h-12a2 2 0 0 1 -2 -2v-12a2 2 0 0 1 2 -2h12z" /><path d="M19 16h-12a2 2 0 0 0 -2 2" /><path d="M9 8h6" /></svg> The guide for this part of the engine: <a href="../../AI.html">docs/AI.md</a></p>
+<h2 id="functions">Functions<a class="anchor" href="#functions">#</a></h2>
+<div class="table-wrap"><table class="summary"><thead><tr><th>Returns</th><th>Function</th><th>What it does</th></tr></thead><tbody>
+<tr><td><code class="type">nothing</code></td><td><a href="#actor"><code>ai.actor(id, pos, species?, velocity?)</code></a></td><td>Something minds see but don&#x27;t steer (the player, a car); call it every frame.</td></tr>
+<tr><td><code class="type">boolean</code></td><td><a href="#add"><code>ai.add(thing, species?)</code></a></td><td>Gives a thing a mind as a species - it sees, hears, gets hungry and decides itself.</td></tr>
+<tr><td><code class="type">nothing</code></td><td><a href="#anims"><code>ai.anims(thing, clips)</code></a></td><td>Which of the model&#x27;s clips play for what the creature does (idle, walk, run...).</td></tr>
+<tr><td><code class="type">nothing</code></td><td><a href="#attack"><code>ai.attack(thing, target)</code></a></td><td>Goes for someone until told otherwise.</td></tr>
+<tr><td><code class="type">nothing</code></td><td><a href="#definespecies"><code>ai.defineSpecies(species)</code></a></td><td>Adds or changes a species from a table (the keys of a species file).</td></tr>
+<tr><td><code class="type">string|nil</code></td><td><a href="#doing"><code>ai.doing(thing)</code></a></td><td>The action it chose (&quot;graze&quot;, &quot;flee&quot;, &quot;investigate&quot;...), or nil without a mind.</td></tr>
+<tr><td><code class="type">nothing</code></td><td><a href="#feel"><code>ai.feel(thing, other, attitude?)</code></a></td><td>How it feels about someone (friendly, curious, fear, hostile, hunt, ignore).</td></tr>
+<tr><td><code class="type">nothing</code></td><td><a href="#fetch"><code>ai.fetch(thing, target, run?)</code></a></td><td>Goes to a thing; the Arrived hook runs when it gets there.</td></tr>
+<tr><td><code class="type">nothing</code></td><td><a href="#flee"><code>ai.flee(thing, from)</code></a></td><td>Runs away from someone until far enough.</td></tr>
+<tr><td><code class="type">nothing</code></td><td><a href="#follow"><code>ai.follow(thing, leader, distance?)</code></a></td><td>Stays close to someone wherever they go.</td></tr>
+<tr><td><code class="type">nothing</code></td><td><a href="#free"><code>ai.free(thing)</code></a></td><td>Forgets its orders and goes back to its own life.</td></tr>
+<tr><td><code class="type">nothing</code></td><td><a href="#goto"><code>ai.goTo(thing, pos, run?)</code></a></td><td>Walks (or runs) somewhere and stays there.</td></tr>
+<tr><td><code class="type">nothing</code></td><td><a href="#hold"><code>ai.hold(thing, pos?)</code></a></td><td>Stays put (here, or at a place) and faces trouble.</td></tr>
+<tr><td><code class="type">boolean</code></td><td><a href="#knows"><code>ai.knows(thing, other)</code></a></td><td>Whether it has noticed someone (seen, heard or smelled).</td></tr>
+<tr><td><code class="type">number</code></td><td><a href="#learn"><code>ai.learn(species)</code></a></td><td>Its kind learns from every example so far; returns how many it gets right (0..1).</td></tr>
+<tr><td><code class="type">number|nil</code></td><td><a href="#need"><code>ai.need(thing, need)</code></a></td><td>Hunger, thirst or tiredness now (0 to 1), or nil.</td></tr>
+<tr><td><code class="type">nothing</code></td><td><a href="#noise"><code>ai.noise(pos, loudness?, by?)</code></a></td><td>A sound every mind near enough hears (a bark is 25, footsteps 2).</td></tr>
+<tr><td><code class="type">boolean</code></td><td><a href="#remove"><code>ai.remove(thing)</code></a></td><td>Takes a thing&#x27;s mind away (it stands still); false if it had none.</td></tr>
+<tr><td><code class="type">boolean</code></td><td><a href="#setinput"><code>ai.setInput(thing, name, value?)</code></a></td><td>A number its own decisions can use (&quot;health&quot;, &quot;loyalty&quot;...); false if it has no mind.</td></tr>
+<tr><td><code class="type">nothing</code></td><td><a href="#setmood"><code>ai.setMood(thing, trait, value)</code></a></td><td>Sets boldness, curiosity, aggression or sociability, 0 to 1.</td></tr>
+<tr><td><code class="type">boolean</code></td><td><a href="#setneed"><code>ai.setNeed(thing, need, value?)</code></a></td><td>Sets hunger, thirst or tiredness (0 fine, 1 desperate); false if it has no such need.</td></tr>
+<tr><td><code class="type">nothing</code></td><td><a href="#setteam"><code>ai.setTeam(thing, team?)</code></a></td><td>Puts it on a team - same team friends, different teams enemies, 0 no team.</td></tr>
+<tr><td><code class="type">string[]</code></td><td><a href="#species"><code>ai.species()</code></a></td><td>Every species id ({&quot;sheep&quot;, &quot;cow&quot;, ...}).</td></tr>
+<tr><td><code class="type">boolean</code></td><td><a href="#teach"><code>ai.teach(thing, action)</code></a></td><td>&quot;In a moment like this, do that&quot; - one example for its kind; false if unknown.</td></tr>
+<tr><td><code class="type">nothing</code></td><td><a href="#unlearn"><code>ai.unlearn(species)</code></a></td><td>Back to its kind&#x27;s instincts (the examples are kept).</td></tr>
+</tbody></table></div>
+<h2 id="function-descriptions">Function descriptions<a class="anchor" href="#function-descriptions">#</a></h2>
+<section class="api-fn" id="actor"><h3><code>ai.actor(id, pos, species?, velocity?)</code><a class="anchor" href="#actor">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Something minds see but don&#x27;t steer (the player, a car); call it every frame.</p>
+<p>Use ids from 1,000,000 up, clear of model ids. The species (default &quot;farmer&quot;) decides how others feel about it.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>id</code></td><td><code>integer</code></td><td></td><td>1000000 and up</td></tr><tr><td><code>pos</code></td><td><a href="../lua-types.html#vec"><code>Vec</code></a></td><td></td><td>Where it is</td></tr><tr><td><code>species</code> <span class="badge">optional</span></td><td><code>string</code></td><td><code>&quot;farmer&quot;</code></td><td>Its species</td></tr><tr><td><code>velocity</code> <span class="badge">optional</span></td><td><a href="../lua-types.html#vec"><code>Vec</code></a></td><td></td><td>How it moves (m/s)</td></tr></tbody></table></div>
+<p class="api-label">Errors</p><ul class="errors"><li>an actor&#x27;s id is a number from 1000000 up (clear of model ids)</li><li>isn&#x27;t a species (ai.species())</li></ul>
+<div class="code" data-lang="lua"><div class="code-bar"><span>Example</span><button type="button" class="copy" aria-label="Copy the code"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></svg><span>Copy</span></button></div><pre><code class="language-lua"><a class="t-api" href="ai.html#actor" title="Engine function: open its page">ai.actor</a>(<span class="t-n">1000001</span>, playerPos, <span class="t-s">"farmer"</span>, playerVel)</code></pre></div>
+<p class="api-label">Used in these recipes</p><div class="recipe-strip">
+<a class="recipe" href="../../cookbook/ai.html"><img loading="lazy" alt="" src="../../cookbook/media/villagers.jpg"><span>People with minds of their own</span></a>
+</div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/modules/ScriptBindings.cpp#L4712">engine/src/modules/ScriptBindings.cpp:4712</a></p>
+</section>
+<section class="api-fn" id="add"><h3><code>ai.add(thing, species?) -&gt; ok</code><a class="anchor" href="#add">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Gives a thing a mind as a species - it sees, hears, gets hungry and decides itself.</p>
+<p>Adding it again changes its species. False when the thing has no place in the world or the species is unknown.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>thing</code></td><td><a href="../lua-types.html#thing"><code>Thing</code></a></td><td></td><td>A model a script spawned</td></tr><tr><td><code>species</code> <span class="badge">optional</span></td><td><code>string</code></td><td><code>&quot;sheep&quot;</code></td><td>A species id (ai.species())</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>ok</code> <code>boolean</code>: It has a mind now</li></ul>
+<div class="code" data-lang="lua"><div class="code-bar"><span>Example</span><button type="button" class="copy" aria-label="Copy the code"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></svg><span>Copy</span></button></div><pre><code class="language-lua"><a class="t-api" href="ai.html#add" title="Engine function: open its page">ai.add</a>(sheep, <span class="t-s">"sheep"</span>)</code></pre></div>
+<p class="api-label">Used in these recipes</p><div class="recipe-strip">
+<a class="recipe" href="../../cookbook/ai.html"><img loading="lazy" alt="" src="../../cookbook/media/villagers.jpg"><span>People with minds of their own</span></a>
+</div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ai/AiScript.cpp#L43">engine/src/ai/AiScript.cpp:43</a></p>
+</section>
+<section class="api-fn" id="anims"><h3><code>ai.anims(thing, clips)</code><a class="anchor" href="#anims">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Which of the model&#x27;s clips play for what the creature does (idle, walk, run...).</p>
+<p>Anything left out plays the nearest one given (run, then walk, then idle).</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>thing</code></td><td><a href="../lua-types.html#instanceid"><code>InstanceId</code></a></td><td></td><td>A model this script spawned</td></tr><tr><td><code>clips</code></td><td><code>table</code></td><td></td><td>{idle = &quot;Idle&quot;, walk = &quot;Walk&quot;, run = &quot;Run&quot;, attack = &quot;Punch&quot;, ...}</td></tr></tbody></table></div>
+<p class="api-label">Errors</p><ul class="errors"><li>is not a model spawned by a script</li><li>the model has no clip named (see models.clips)</li></ul>
+<div class="code" data-lang="lua"><div class="code-bar"><span>Example</span><button type="button" class="copy" aria-label="Copy the code"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></svg><span>Copy</span></button></div><pre><code class="language-lua"><a class="t-api" href="ai.html#anims" title="Engine function: open its page">ai.anims</a>(sheep, {idle = <span class="t-s">"Idle"</span>, walk = <span class="t-s">"Walk"</span>, run = <span class="t-s">"Run"</span>})</code></pre></div>
+<p class="api-label">Used in these recipes</p><div class="recipe-strip">
+<a class="recipe" href="../../cookbook/ai.html"><img loading="lazy" alt="" src="../../cookbook/media/villagers.jpg"><span>People with minds of their own</span></a>
+</div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/modules/ScriptBindings.cpp#L4728">engine/src/modules/ScriptBindings.cpp:4728</a></p>
+</section>
+<section class="api-fn" id="attack"><h3><code>ai.attack(thing, target)</code><a class="anchor" href="#attack">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Goes for someone until told otherwise.</p>
+<p>An order, until ai.free.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>thing</code></td><td><a href="../lua-types.html#thing"><code>Thing</code></a></td><td></td><td>A model with a mind (ai.add)</td></tr><tr><td><code>target</code></td><td><a href="../lua-types.html#thing"><code>Thing</code></a></td><td></td><td>Whom</td></tr></tbody></table></div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ai/AiScript.cpp#L50">engine/src/ai/AiScript.cpp:50</a></p>
+</section>
+<section class="api-fn" id="definespecies"><h3><code>ai.defineSpecies(species)</code><a class="anchor" href="#definespecies">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Adds or changes a species from a table (the keys of a species file).</p>
+<p>Starts from the species of the same id when there is one. See docs/AI.md for the keys.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>species</code></td><td><code>table</code></td><td></td><td>{id = &quot;wolf&quot;, ...}</td></tr></tbody></table></div>
+<p class="api-label">Errors</p><ul class="errors"><li>what is wrong with the table</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ai/AiScript.cpp#L86">engine/src/ai/AiScript.cpp:86</a></p>
+</section>
+<section class="api-fn" id="doing"><h3><code>ai.doing(thing) -&gt; action</code><a class="anchor" href="#doing">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">The action it chose (&quot;graze&quot;, &quot;flee&quot;, &quot;investigate&quot;...), or nil without a mind.</p>
+<p>The StartsDoing hook runs when it changes.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>thing</code></td><td><a href="../lua-types.html#thing"><code>Thing</code></a></td><td></td><td>A model with a mind (ai.add)</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>action</code> <code>string</code>|<code>nil</code>: The action</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ai/AiScript.cpp#L67">engine/src/ai/AiScript.cpp:67</a></p>
+</section>
+<section class="api-fn" id="feel"><h3><code>ai.feel(thing, other, attitude?)</code><a class="anchor" href="#feel">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">How it feels about someone (friendly, curious, fear, hostile, hunt, ignore).</p>
+<p>Over what its species and team say.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>thing</code></td><td><a href="../lua-types.html#thing"><code>Thing</code></a></td><td></td><td>A model with a mind (ai.add)</td></tr><tr><td><code>other</code></td><td><a href="../lua-types.html#thing"><code>Thing</code></a></td><td></td><td>About whom</td></tr><tr><td><code>attitude</code> <span class="badge">optional</span></td><td><code>string</code></td><td><code>&quot;friendly&quot;</code></td><td>The feeling</td></tr></tbody></table></div>
+<p class="api-label">Errors</p><ul class="errors"><li>isn&#x27;t a feeling (friendly, curious, fear, hostile, hunt, ignore)</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ai/AiScript.cpp#L73">engine/src/ai/AiScript.cpp:73</a></p>
+</section>
+<section class="api-fn" id="fetch"><h3><code>ai.fetch(thing, target, run?)</code><a class="anchor" href="#fetch">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Goes to a thing; the Arrived hook runs when it gets there.</p>
+<p>An order, until ai.free.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>thing</code></td><td><a href="../lua-types.html#thing"><code>Thing</code></a></td><td></td><td>A model with a mind (ai.add)</td></tr><tr><td><code>target</code></td><td><a href="../lua-types.html#thing"><code>Thing</code></a></td><td></td><td>What</td></tr><tr><td><code>run</code> <span class="badge">optional</span></td><td><code>boolean</code></td><td><code>true</code></td><td>Run</td></tr></tbody></table></div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ai/AiScript.cpp#L56">engine/src/ai/AiScript.cpp:56</a></p>
+</section>
+<section class="api-fn" id="flee"><h3><code>ai.flee(thing, from)</code><a class="anchor" href="#flee">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Runs away from someone until far enough.</p>
+<p>An order, until ai.free.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>thing</code></td><td><a href="../lua-types.html#thing"><code>Thing</code></a></td><td></td><td>A model with a mind (ai.add)</td></tr><tr><td><code>from</code></td><td><a href="../lua-types.html#thing"><code>Thing</code></a></td><td></td><td>From whom</td></tr></tbody></table></div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ai/AiScript.cpp#L54">engine/src/ai/AiScript.cpp:54</a></p>
+</section>
+<section class="api-fn" id="follow"><h3><code>ai.follow(thing, leader, distance?)</code><a class="anchor" href="#follow">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Stays close to someone wherever they go.</p>
+<p>An order, until ai.free.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>thing</code></td><td><a href="../lua-types.html#thing"><code>Thing</code></a></td><td></td><td>A model with a mind (ai.add)</td></tr><tr><td><code>leader</code></td><td><a href="../lua-types.html#thing"><code>Thing</code></a></td><td></td><td>Whom</td></tr><tr><td><code>distance</code> <span class="badge">optional</span></td><td><code>number</code></td><td><code>2.5</code></td><td>How close, metres</td></tr></tbody></table></div>
+<p class="api-label">Used in these recipes</p><div class="recipe-strip">
+<a class="recipe" href="../../cookbook/ai.html"><img loading="lazy" alt="" src="../../cookbook/media/villagers.jpg"><span>People with minds of their own</span></a>
+</div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ai/AiScript.cpp#L48">engine/src/ai/AiScript.cpp:48</a></p>
+</section>
+<section class="api-fn" id="free"><h3><code>ai.free(thing)</code><a class="anchor" href="#free">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Forgets its orders and goes back to its own life.</p>
+<p>It decides for itself again.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>thing</code></td><td><a href="../lua-types.html#thing"><code>Thing</code></a></td><td></td><td>A model with a mind (ai.add)</td></tr></tbody></table></div>
+<p class="api-label">Used in these recipes</p><div class="recipe-strip">
+<a class="recipe" href="../../cookbook/ai.html"><img loading="lazy" alt="" src="../../cookbook/media/villagers.jpg"><span>People with minds of their own</span></a>
+</div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ai/AiScript.cpp#L58">engine/src/ai/AiScript.cpp:58</a></p>
+</section>
+<section class="api-fn" id="goto"><h3><code>ai.goTo(thing, pos, run?)</code><a class="anchor" href="#goto">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Walks (or runs) somewhere and stays there.</p>
+<p>An order: it keeps it until told otherwise or ai.free.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>thing</code></td><td><a href="../lua-types.html#thing"><code>Thing</code></a></td><td></td><td>A model with a mind (ai.add)</td></tr><tr><td><code>pos</code></td><td><a href="../lua-types.html#vec"><code>Vec</code></a></td><td></td><td>Where</td></tr><tr><td><code>run</code> <span class="badge">optional</span></td><td><code>boolean</code></td><td><code>false</code></td><td>Run</td></tr></tbody></table></div>
+<p class="api-label">Errors</p><ul class="errors"><li>the position must be real numbers</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ai/AiScript.cpp#L46">engine/src/ai/AiScript.cpp:46</a></p>
+</section>
+<section class="api-fn" id="hold"><h3><code>ai.hold(thing, pos?)</code><a class="anchor" href="#hold">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Stays put (here, or at a place) and faces trouble.</p>
+<p>An order, until ai.free.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>thing</code></td><td><a href="../lua-types.html#thing"><code>Thing</code></a></td><td></td><td>A model with a mind (ai.add)</td></tr><tr><td><code>pos</code> <span class="badge">optional</span></td><td><a href="../lua-types.html#vec"><code>Vec</code></a></td><td></td><td>Where</td></tr></tbody></table></div>
+<p class="api-label">Errors</p><ul class="errors"><li>the position must be real numbers</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ai/AiScript.cpp#L52">engine/src/ai/AiScript.cpp:52</a></p>
+</section>
+<section class="api-fn" id="knows"><h3><code>ai.knows(thing, other) -&gt; knows</code><a class="anchor" href="#knows">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Whether it has noticed someone (seen, heard or smelled).</p>
+<p>Memories fade: LostSight runs when it loses track.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>thing</code></td><td><a href="../lua-types.html#thing"><code>Thing</code></a></td><td></td><td>A model with a mind (ai.add)</td></tr><tr><td><code>other</code></td><td><a href="../lua-types.html#thing"><code>Thing</code></a></td><td></td><td>Whom</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>knows</code> <code>boolean</code>: It knows</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ai/AiScript.cpp#L69">engine/src/ai/AiScript.cpp:69</a></p>
+</section>
+<section class="api-fn" id="learn"><h3><code>ai.learn(species) -&gt; right</code><a class="anchor" href="#learn">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Its kind learns from every example so far; returns how many it gets right (0..1).</p>
+<p>From now on that species leans towards what it was shown.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>species</code></td><td><code>string</code></td><td></td><td>The kind</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>right</code> <code>number</code>: 0..1 of the examples it gets right</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ai/AiScript.cpp#L79">engine/src/ai/AiScript.cpp:79</a></p>
+</section>
+<section class="api-fn" id="need"><h3><code>ai.need(thing, need) -&gt; value</code><a class="anchor" href="#need">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Hunger, thirst or tiredness now (0 to 1), or nil.</p>
+<p>nil when it has no mind or no such need.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>thing</code></td><td><a href="../lua-types.html#thing"><code>Thing</code></a></td><td></td><td>A model with a mind (ai.add)</td></tr><tr><td><code>need</code></td><td><code>string</code></td><td></td><td>&quot;hunger&quot;, &quot;thirst&quot; or &quot;tiredness&quot;</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>value</code> <code>number</code>|<code>nil</code>: 0..1</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ai/AiScript.cpp#L65">engine/src/ai/AiScript.cpp:65</a></p>
+</section>
+<section class="api-fn" id="noise"><h3><code>ai.noise(pos, loudness?, by?)</code><a class="anchor" href="#noise">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">A sound every mind near enough hears (a bark is 25, footsteps 2).</p>
+<p>Minds that hear it get the Heard hook and may come to look.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>pos</code></td><td><a href="../lua-types.html#vec"><code>Vec</code></a></td><td></td><td>Where</td></tr><tr><td><code>loudness</code> <span class="badge">optional</span></td><td><code>number</code></td><td><code>20</code></td><td>How loud</td></tr><tr><td><code>by</code> <span class="badge">optional</span></td><td><a href="../lua-types.html#thing"><code>Thing</code></a></td><td></td><td>Who made it</td></tr></tbody></table></div>
+<div class="code" data-lang="lua"><div class="code-bar"><span>Example</span><button type="button" class="copy" aria-label="Copy the code"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></svg><span>Copy</span></button></div><pre><code class="language-lua"><a class="t-api" href="ai.html#noise" title="Engine function: open its page">ai.noise</a>(<a class="t-api" href="Vec.html#vec">Vec</a>(<span class="t-n">4</span>, <span class="t-n">0</span>, <span class="t-n">2</span>), <span class="t-n">25</span>, dog)</code></pre></div>
+<p class="api-label">Used in these recipes</p><div class="recipe-strip">
+<a class="recipe" href="../../cookbook/ai.html"><img loading="lazy" alt="" src="../../cookbook/media/villagers.jpg"><span>People with minds of their own</span></a>
+</div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ai/AiScript.cpp#L59">engine/src/ai/AiScript.cpp:59</a></p>
+</section>
+<section class="api-fn" id="remove"><h3><code>ai.remove(thing) -&gt; removed</code><a class="anchor" href="#remove">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Takes a thing&#x27;s mind away (it stands still); false if it had none.</p>
+<p>Its orders and memories go too.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>thing</code></td><td><a href="../lua-types.html#thing"><code>Thing</code></a></td><td></td><td>A model with a mind (ai.add)</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>removed</code> <code>boolean</code>: It had a mind</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ai/AiScript.cpp#L45">engine/src/ai/AiScript.cpp:45</a></p>
+</section>
+<section class="api-fn" id="setinput"><h3><code>ai.setInput(thing, name, value?) -&gt; ok</code><a class="anchor" href="#setinput">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">A number its own decisions can use (&quot;health&quot;, &quot;loyalty&quot;...); false if it has no mind.</p>
+<p>Species actions can score by it.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>thing</code></td><td><a href="../lua-types.html#thing"><code>Thing</code></a></td><td></td><td>A model with a mind (ai.add)</td></tr><tr><td><code>name</code></td><td><code>string</code></td><td></td><td>The input</td></tr><tr><td><code>value</code> <span class="badge">optional</span></td><td><code>number</code></td><td><code>1</code></td><td>Its value</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>ok</code> <code>boolean</code>: Set</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ai/AiScript.cpp#L75">engine/src/ai/AiScript.cpp:75</a></p>
+</section>
+<section class="api-fn" id="setmood"><h3><code>ai.setMood(thing, trait, value)</code><a class="anchor" href="#setmood">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Sets boldness, curiosity, aggression or sociability, 0 to 1.</p>
+<p>Its character: how it reacts to what it senses.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>thing</code></td><td><a href="../lua-types.html#thing"><code>Thing</code></a></td><td></td><td>A model with a mind (ai.add)</td></tr><tr><td><code>trait</code></td><td><code>string</code></td><td></td><td>&quot;boldness&quot;, &quot;curiosity&quot;, &quot;aggression&quot; or &quot;sociability&quot;</td></tr><tr><td><code>value</code></td><td><code>number</code></td><td></td><td>0..1</td></tr></tbody></table></div>
+<p class="api-label">Errors</p><ul class="errors"><li>isn&#x27;t a mood (boldness, curiosity, aggression, sociability)</li></ul>
+<p class="api-label">Used in these recipes</p><div class="recipe-strip">
+<a class="recipe" href="../../cookbook/ai.html"><img loading="lazy" alt="" src="../../cookbook/media/villagers.jpg"><span>People with minds of their own</span></a>
+</div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ai/AiScript.cpp#L61">engine/src/ai/AiScript.cpp:61</a></p>
+</section>
+<section class="api-fn" id="setneed"><h3><code>ai.setNeed(thing, need, value?) -&gt; ok</code><a class="anchor" href="#setneed">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Sets hunger, thirst or tiredness (0 fine, 1 desperate); false if it has no such need.</p>
+<p>Needs grow by themselves; it goes to eat, drink or rest.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>thing</code></td><td><a href="../lua-types.html#thing"><code>Thing</code></a></td><td></td><td>A model with a mind (ai.add)</td></tr><tr><td><code>need</code></td><td><code>string</code></td><td></td><td>&quot;hunger&quot;, &quot;thirst&quot; or &quot;tiredness&quot;</td></tr><tr><td><code>value</code> <span class="badge">optional</span></td><td><code>number</code></td><td><code>1</code></td><td>0..1</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>ok</code> <code>boolean</code>: It has that need</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ai/AiScript.cpp#L63">engine/src/ai/AiScript.cpp:63</a></p>
+</section>
+<section class="api-fn" id="setteam"><h3><code>ai.setTeam(thing, team?)</code><a class="anchor" href="#setteam">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Puts it on a team - same team friends, different teams enemies, 0 no team.</p>
+<p>Teams decide who fights whom.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>thing</code></td><td><a href="../lua-types.html#thing"><code>Thing</code></a></td><td></td><td>A model with a mind (ai.add)</td></tr><tr><td><code>team</code> <span class="badge">optional</span></td><td><code>integer</code></td><td><code>1</code></td><td>0 for none</td></tr></tbody></table></div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ai/AiScript.cpp#L71">engine/src/ai/AiScript.cpp:71</a></p>
+</section>
+<section class="api-fn" id="species"><h3><code>ai.species() -&gt; ids</code><a class="anchor" href="#species">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Every species id ({&quot;sheep&quot;, &quot;cow&quot;, ...}).</p>
+<p>Built-in ones and those from ai.defineSpecies or species files.</p>
+
+<p class="api-label">Gives back</p><ul class="returns"><li><code>ids</code> <code>string[]</code>: Species ids</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ai/AiScript.cpp#L85">engine/src/ai/AiScript.cpp:85</a></p>
+</section>
+<section class="api-fn" id="teach"><h3><code>ai.teach(thing, action) -&gt; ok</code><a class="anchor" href="#teach">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">&quot;In a moment like this, do that&quot; - one example for its kind; false if unknown.</p>
+<p>The example is what it senses now with that action. ai.learn uses them.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>thing</code></td><td><a href="../lua-types.html#thing"><code>Thing</code></a></td><td></td><td>A model with a mind (ai.add)</td></tr><tr><td><code>action</code></td><td><code>string</code></td><td></td><td>&quot;graze&quot;, &quot;flee&quot;, &quot;rest&quot;...</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>ok</code> <code>boolean</code>: Taken</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ai/AiScript.cpp#L77">engine/src/ai/AiScript.cpp:77</a></p>
+</section>
+<section class="api-fn" id="unlearn"><h3><code>ai.unlearn(species)</code><a class="anchor" href="#unlearn">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Back to its kind&#x27;s instincts (the examples are kept).</p>
+<p>Undoes ai.learn.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>species</code></td><td><code>string</code></td><td></td><td>The kind</td></tr></tbody></table></div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ai/AiScript.cpp#L82">engine/src/ai/AiScript.cpp:82</a></p>
+</section>
+</article><nav class="pager" aria-label="Previous and next"><a class="prev" href="accessibility.html"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l14 0" /><path d="M5 12l6 6" /><path d="M5 12l6 -6" /></svg><span><small>Previous</small>accessibility</span></a><a class="next" href="anim.html"><span><small>Next</small>anim</span><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l14 0" /><path d="M13 18l6 -6" /><path d="M13 6l6 6" /></svg></a></nav><section class="backlinks"><h2>Pages that link here</h2><ul><li><a href="../../AI.html">Gameplay and AI</a></li><li><a href="../../SCRIPTING.html">Scripting in Lua</a></li></ul></section>
+<footer class="foot"><a href="https://kreative-kompas.com/"><img class="kk-sig on-light" src="../../_static/kk-signature-light.png" alt="A product of Kreative Kompas"><img class="kk-sig on-dark" src="../../_static/kk-signature-dark.png" alt="A product of Kreative Kompas"></a><p>Khymera Engine manual · built 2026-12-26 from <code>docs/</code> by <code>tools/docs_site/book.py</code> ·
+MIT licence · <a href="../../contents.html">Contents</a> · <a href="../../llms.txt">llms.txt</a></p></footer></main>
+<aside class="toc" aria-label="On this page"><p>On this page</p><ul><li class="l2"><a href="#description">Description</a></li><li class="l2"><a href="#functions">Functions</a></li><li class="l2"><a href="#function-descriptions">Function descriptions</a></li><li class="l3"><a href="#actor">ai.actor</a></li><li class="l3"><a href="#add">ai.add</a></li><li class="l3"><a href="#anims">ai.anims</a></li><li class="l3"><a href="#attack">ai.attack</a></li><li class="l3"><a href="#definespecies">ai.defineSpecies</a></li><li class="l3"><a href="#doing">ai.doing</a></li><li class="l3"><a href="#feel">ai.feel</a></li><li class="l3"><a href="#fetch">ai.fetch</a></li><li class="l3"><a href="#flee">ai.flee</a></li><li class="l3"><a href="#follow">ai.follow</a></li><li class="l3"><a href="#free">ai.free</a></li><li class="l3"><a href="#goto">ai.goTo</a></li><li class="l3"><a href="#hold">ai.hold</a></li><li class="l3"><a href="#knows">ai.knows</a></li><li class="l3"><a href="#learn">ai.learn</a></li><li class="l3"><a href="#need">ai.need</a></li><li class="l3"><a href="#noise">ai.noise</a></li><li class="l3"><a href="#remove">ai.remove</a></li><li class="l3"><a href="#setinput">ai.setInput</a></li><li class="l3"><a href="#setmood">ai.setMood</a></li><li class="l3"><a href="#setneed">ai.setNeed</a></li><li class="l3"><a href="#setteam">ai.setTeam</a></li><li class="l3"><a href="#species">ai.species</a></li><li class="l3"><a href="#teach">ai.teach</a></li><li class="l3"><a href="#unlearn">ai.unlearn</a></li></ul></aside></div></div></div>
+<script src="../../nav.js"></script><script src="../../_static/book.js"></script>
+</body></html>

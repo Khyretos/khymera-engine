@@ -1,0 +1,58 @@
+# khy/LiveWatch.h
+
+LiveWatch: the animation players and state machines a game lets tools see by name (the editor's Animation and State Machine panels, docs/EDITOR.md).
+
+- `struct Player`: An animation player a game lets tools see.
+- `struct AnimatorEntry`: A khy::Animator a game drives itself (the showcase's character): the editor reads its state, time and parameters; it has no clip edits.
+- `struct Machine`: A state machine a game lets tools see.
+- `struct World`: A physics world whose cloth the editor's Cloth panel lists (each by ClothDesc::name). The game's own world (RigidBodyModule) is added by itself; a module that makes its own (the cloth demo) adds it. A world takes itself off when it goes.
+- `struct AiSource`: An AI world (khy::ai::AiWorld: species, agents with needs and moods, their paths, the places they use) and a navmesh crowd (khy::ai::Crowd) a game lets the editor's Crowd panel see. Read only: the panel draws them in the scene view and graphs the picked agent's needs and moods. They take themselves off with a watch::Scope, or by remove().
+- `struct CrowdSource`: A navmesh crowd the Crowd panel shows, by the name it was added with.
+- `void add(const std::string& name, const ai::AiWorld& world)`: Shows this AI world in the Crowd panel under `name`.
+- `void remove(const ai::AiWorld& world)`: Takes the AI world off the Crowd panel.
+- `const std::vector<AiSource>& aiWorlds()`: The AI worlds the panel lists.
+- `void add(const std::string& name, const ai::Crowd& crowd)`: Shows this crowd in the Crowd panel under `name`.
+- `void remove(const ai::Crowd& crowd)`: Takes the crowd off the Crowd panel.
+- `const std::vector<CrowdSource>& crowds()`: The crowds the panel lists.
+- `struct MatcherSource`: A motion matcher (khy/MotionMatching.h) the clip viewer's Matching tab shows: its database, the path asked for and the frames it picked. Script ones (anim.match) are added by themselves.
+- `void add(const std::string& name, const mm::Matcher& matcher, uint64_t instance = 0)`: Shows this matcher in the Matching tab under `name` (adding it again renames it).
+- `void remove(const mm::Matcher& matcher)`: Takes the matcher off the tab.
+- `const std::vector<MatcherSource>& matchers()`: The matchers the tab lists.
+- `void add(const std::string& name, RigidWorld& world)`: Adding the same object again renames it.
+- `void remove(const RigidWorld& world)`: takes the physics world off the tools
+- `const std::vector<World>& worlds()`: the physics worlds the tools list (the Cloth panel)
+- `void add(const std::string& name, AnimPlayer& player, uint64_t instance = 0, AnimationSet* clips = nullptr, const ModelData* rig = nullptr)`: Shows an animation player to the tools (the clip viewer, the Animation panel) under `name`; with its clip set and rig the project's clip edits are laid over it.
+- `struct MotionCheck`: A body's motion check (khy/MotionVerifier.h) on a watched player: the editor's Animation panel shows a "Check motion" switch for it and the report as it grows (body part, frames, how far past the limit, what to tune). The starter game's PlayerBody gives one. Taken off with the player.
+- `std::function<bool()> on`: checking now
+- `std::function<void(bool)> set`: on: start (a fresh report); off: stop and log the report
+- `std::function<std::string()> report`: MotionVerifier::Report::text(), PASS/FAIL first
+- `void setMotionCheck(const AnimPlayer& player, MotionCheck check)`: Gives the player a motion check the editor's Animation panel can switch on and read (Check motion).
+- `const MotionCheck* motionCheck(const AnimPlayer& player)`: The player's check, or null.
+- `void add(const std::string& name, fsm::StateMachine& machine, uint64_t instance = 0)`: shows a state machine to the tools
+- `void add(const std::string& name, const Animator& animator, uint64_t instance = 0)`: shows an animator to the tools
+- `void remove(const AnimPlayer& player)`: takes the player (and its motion check) off the tools
+- `void remove(const Animator& animator)`: takes the animator off the tools
+- `void remove(const fsm::StateMachine& machine)`: takes the state machine off the tools
+- `const std::vector<Player>& players()`: the players the tools list
+- `const std::vector<Machine>& machines()`: the state machines the tools list
+- `const std::vector<AnimatorEntry>& animators()`: the animators the tools list
+- `uint64_t generation()`: Bumped by every add and remove: a tool holding a pointer it got from the lists checks this before using it again.
+- `void setAnimEdits(std::shared_ptr<const AnimEdits> edits)`: The project's clip edits: laid over the clips of every player added with its set and rig, now and as more are added (AnimPlayer::refreshClipLengths too). ScriptModule sets them from the scripts folder when it starts; the editor's clip viewer as they change. Null takes them off.
+- `const std::shared_ptr<const AnimEdits>& animEdits()`: the clip edits now (null: none)
+- `uint64_t animEditsGeneration()`: Bumped by setAnimEdits: ModelModule lays them over its own sets when it changes.
+- `void setClothEdits(std::shared_ptr<const ClothEdits> edits)`: The project's cloth edits (khy/ClothEdits.h, editor_cloth.json): RigidWorld::addCloth lays them over every cloth with an edited name as it is added. ScriptModule sets them from the scripts folder when it starts (loadClothEdits for a game without scripts); the editor's Cloth panel as they change. Null takes them off (cloth already added keeps its tune).
+- `const std::shared_ptr<const ClothEdits>& clothEdits()`: the cloth edits now (null: none)
+- `[[nodiscard]] bool loadClothEdits(const std::string& file, std::string* error = nullptr)`: Reads `file` (a missing one is no edits) and sets what it holds. false (and `error`) when it can't be read: the edits are left as they were.
+- `void setHairEdits(std::shared_ptr<const HairEdits> edits)`: The same for hair (khy/HairEdits.h, editor_hair.json): RigidWorld::addHair lays them over every hair with an edited name.
+- `const std::shared_ptr<const HairEdits>& hairEdits()`: the hair edits now (null: none)
+- `[[nodiscard]] bool loadHairEdits(const std::string& file, std::string* error = nullptr)`: Reads `file` as loadClothEdits does, for hair: a missing one is no edits; false (and `error`) when it can't be read.
+- `void addWarp(std::shared_ptr<const WarpTrack> baked)`: A clip's motion-warp track as the game baked it (the vault, a mantle; khy/MotionWarp.h), so the editor's clip viewer can show its path, windows and contacts and move them (task 46b; the moves are AnimEdits warpWindows and warpContacts, which the game lays back over with editedWarp()). One per clip: the same clip again replaces it.
+- `std::shared_ptr<const WarpTrack> warp(const std::string& clip)`: The baked track of `clip` (the set's clip name), or null.
+- `class Scope`: Removes what it added when it goes.
+- `void watch(const std::string& name, AnimPlayer& player, uint64_t instance = 0, AnimationSet* clips = nullptr, const ModelData* rig = nullptr)`: Lets tools see a player, machine or animator by name.
+- `void watch(const std::string& name, fsm::StateMachine& machine, uint64_t instance = 0)`: Lets tools see a state machine by name.
+- `void watch(const std::string& name, const Animator& animator, uint64_t instance = 0)`: Lets tools see an animator by name.
+- `void watch(const std::string& name, RigidWorld& world)`: Lets tools see a physics world (its cloths) by name: the editor's Cloth panel.
+- `void watch(const std::string& name, const ai::AiWorld& world)`: Lets tools (the editor's Crowd panel) see an AI world or a crowd by name.
+- `void watch(const std::string& name, const ai::Crowd& crowd)`: a navmesh crowd, for the Crowd panel
+- `void clear()`: Forgets everything watched here.

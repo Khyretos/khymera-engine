@@ -1,0 +1,16 @@
+# khy/modules/ThumbnailModule.h
+
+Pictures of models for asset browsers (the sandbox's Assets panel).
+
+- `class ThumbnailModule : public Module`: Nothing stalls a frame: files are read and decoded (models with ufbx, cached PNGs with stb_image) on a worker thread, PNGs are written there too, and each frame renders at most `rendersPerFrame` models and copies at most `uploadsPerFrame` cached pictures. Only what an asset browser asks for is made, the most recently asked for first, so scrolling a 3,000-asset pack fills in what's on screen. The atlas holds 256; what scrolled away longest ago gives up its tile.
+- `struct Settings`: How many thumbnails are drawn and uploaded per frame.
+- `enum class State : uint8_t`: NoMesh: the file loads but has nothing to draw (an animation-only FBX): not an error, the browser just shows it has no picture.
+- `struct View`: A thumbnail as get() or turntable() gives it.
+- `View get(const std::string& path, const std::string& pack, const std::function<ModelLoadOptions()>& options)`: The thumbnail of the model at `path` (from `pack`) as it stands now; asks for it if it isn't there (then `options` is called once for how to load it). Call it for what's on screen each frame.
+- `std::string pictureFile(const std::string& path, const std::string& pack, const std::function<ModelLoadOptions()>& options)`: The same picture as a PNG file, for a game's UI (<img src>, CB/KD item icons, Kees 2026-11-25: "a snapshot of the item itself with a transparent background"): the model in the 3/4 view on a transparent background, kTile px square, in the thumbnail cache (never in the project: packs' renders stay on the player's machine). "" until it is on disk: it is asked for then, so call again a little later. Lua: models.icon(name).
+- `std::string pictureFileOf(const std::string& key, const ModelData& model)`: The same for a model made in code (no file: a demo's stand-in blocks), known by `key`. Its PNG (<cache>/_made/<key's hash>.png) is drawn again in each run, so a changed model shows changed.
+- `View turntable(const std::string& path, const std::function<ModelLoadOptions()>& options, float yawDeg, float pitchDeg)`: A model turned with the mouse (the Inspector's preview of a model file, Kees 2026-12-06: "I should be able to rotate it with the mouse"): the thumbnail's studio picture with the model turned `yawDeg` about its up axis and tipped `pitchDeg` towards the camera, drawn again whenever the angle changes (shown a frame or two later). One model at a time (another path replaces it); never written to the cache. Call it each frame the preview is on screen.
+- `bool boxOf(const std::string& path, glm::vec3& lo, glm::vec3& hi) const`: The model's own box (metres, as loaded for its picture; its origin, the pivot, at 0) once its picture was drawn or read from the cache with its .box: the Assets list's size and pivot (G926). False until then.
+- `const std::string& unavailable() const`: Why thumbnails can't be made at all (a format this GPU can't use, or the GPU side failed), or empty. One model that fails to load is not this: get() answers it with State::Failed and its own error.
+- `struct Stats`: Counts for a stats line: entries by state, and renders, disk reads and PNG writes so far.
+- `Stats stats() const`: counts now

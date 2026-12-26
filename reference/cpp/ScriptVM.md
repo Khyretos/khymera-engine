@@ -1,0 +1,78 @@
+# khy/ScriptVM.h
+
+One sandboxed Lua 5.5 state for gameplay scripts, Garry's Mod style (docs/SCRIPTING.md): scripts register callbacks with hook.Add, schedule with timer.Simple / timer.Create, and call whatever the engine binds (physics.*, audio.*, input.*, ...). Pure logic, no GPU: tested in tests/test_script_vm.cpp. ScriptModule puts one in a game.
+
+- `class ScriptVM`: Lua is compiled as C++ here, so a Lua error unwinds C++ frames properly (no longjmp over destructors) inside bound functions.
+- `struct Limits`: What one VM may use: memory, instructions per call, script isolation, seed and collector.
+- `struct Error`: A script problem: where it came from, what it said and its kind.
+- `enum class Kind : uint8_t`: What went wrong: an error, a script that ran too long, no memory left or a bad yield.
+- `static Diagnostic toDiagnostic(const Error& e)`: An error as the editor's Problems panel and code view show it (khy/Diagnostic.h): source "lua-runtime", codes R001 runaway (stopped by the instruction budget), R002 out of memory, R003 error, R004 coroutine.yield where there's no coroutine.
+- `std::vector<Diagnostic> diagnostics() const`: Every error so far (errors()) as a Diagnostic.
+- `lua_State* state()`: The Lua state (engine internal).
+- `std::string collector() const`: The collector in use: "incremental" or "generational".
+- `bool runFile(const std::string& path)`: Runs a file / a string as its own script `source`. False on a syntax or runtime error (also recorded in errors()).
+- `bool runString(const std::string& code, const std::string& source = "")`: Runs `code` as script `source` ("console" when not given).
+- `bool reloadFile(const std::string& path)`: Removes everything `path` registered (hooks, timers, and anything an onUnload listener cleans up), then runs it again.
+- `bool reloadString(const std::string& code, const std::string& source)`: The same for code that isn't a file (a node graph's generated Lua): unloads `source` and runs `code` as it, even after a hard stop.
+- `void unload(const std::string& source)`: Removes everything script `source` registered (hooks, timers, what onUnload frees) without running it again.
+- `void callHook(const std::string& event, const Args&... args)`: hook.Run(event, ...) from C++. Numbers, strings and bools as args.
+- `void callHookWith(const std::string& event, const std::function<int(lua_State*)>& push)`: For args that need building (tables): push them in `push`, return the count.
+- `size_t hookCount(const std::string& event) const`: How many hooks are added for that event now.
+- `struct HookInfo`: Every hook and timer now, each with the script that made it and where its function is written, and how many times each event has run since the start (hook.Run, from C++ or a script): the editor's Scripts and Events views (docs/EDITOR.md). Not from inside a script.
+- `struct TimerInfo`: A timer: its name, script, line and when it fires next.
+- `struct Listing`: What the scripts have set up: hooks, timers and how often each fired.
+- `Listing listing()`: Lists the hooks and timers.
+- `void updateTimers(double now)`: Fires due timers. `now` in seconds, monotonic.
+- `double now() const`: The time updateTimers was last given, seconds.
+- `void registerFunction(const std::string& table, const std::string& name, Fn fn)`: Adds a function to a Lua table for scripts to call. A name released with releaseFunctions gets its new code in the same slot, so a script that kept the function (`local aim = carry.aim`) calls the new one.
+- `size_t releaseFunctions(const std::string& table)`: Takes back every function registered into `table` ("carry"): until one is registered again it answers a Lua error that names it. For a module whose code may go away, a hot module's reload (docs/HOT_RELOAD.md): call it in the module's shutdown(), while its code is still loaded, because the function objects it made are destroyed here. Returns how many were taken back.
+- `class TableRedirect`: While one lives, functions registered into the table `from` go to the table `to` instead (G517: players 2-4 on one screen get the whole player.* API in their own tables from the code that makes player 1's).
+- `void registerFunction(const ApiFunction& api, Fn fn)`: The same, documented (khy/LuaApi.h): what it takes and gives back, for the node graph's library and other tools.
+- `void describeEvent(const ApiEvent& event)`: Documents an event scripts can hook (the engine runs it with hook.Run).
+- `const std::vector<ApiFunction>& apiFunctions() const`: Every function registered with its documentation.
+- `const std::vector<ApiEvent>& apiEvents() const`: Every event describeEvent documented.
+- `std::function<void(const std::string& source)> onUnload`: Called with the source whenever a script is unloaded (before a reload, or unload()): engine bindings free what that script spawned.
+- `const std::string& currentSource() const`: Which script is running right now ("" outside any script).
+- `std::string currentSourceCopy() const`: The same, copied: for a binding that calls back into Lua, which changes the current source, and needs the caller's name after.
+- `void pushEnv(const std::string& source)`: Pushes `source`'s global environment (its _ENV table) onto the stack; the real global table when scripts aren't isolated.
+- `std::function<void(const std::string& source)> onStopped`: Called when a runaway script was stopped and unloaded.
+- `const std::vector<std::string>& stoppedScripts() const`: Scripts stopped that way and not reloaded since.
+- `double cpuSeconds(const std::string& source) const`: Wall time spent running each script's code, in seconds, since start (the Scripts panel shows the per-frame difference).
+- `const std::map<std::string, double>& cpuTimes() const`: cpuSeconds for every script, by source.
+- `void timeEngineCalls(bool on)`: G376: while on, every engine call made from Lua ("terrain.scatter") adds its own wall time (engine calls made inside it taken out) to that call's total.
+- `struct CallTime`: One engine call's total time and how often it was called.
+- `std::vector<CallTime> engineCallTimes() const`: The timed engine calls, slowest first.
+- `int ref(lua_State* L, int index)`: Callbacks kept by bindings (ui.onClick, ...): ref() keeps the value at `index` alive and returns a handle (0 for nil), unref() lets it go. (Use the lua_State the binding was given: script code runs on coroutines, not on state().) callRef() calls such a function as script `source` (its budget, its errors, its CPU time), with the arguments `push` pushes.
+- `void unref(int ref)`: Lets go of a handle ref() gave (0 is ignored).
+- `bool callRef(int ref, const std::string& source, const std::function<int(lua_State*)>& push = {})`: 
+- `bool callRefResults(int ref, const std::string& source, const std::function<int(lua_State*)>& push, int nresults, const std::function<void(lua_State*)>& read)`: The same, keeping what the function returns: `read` gets the state with its first `nresults` values on top (missing ones are nil) and must leave the stack as it found it. False when it errored (reported like any other) or `ref` isn't a function; `read` isn't called then.
+- `[[nodiscard]] static bool encodeValue(lua_State* L, int index, std::string& out, std::string& error, size_t maxBytes = 1024)`: A Lua value as bytes and back (net messages): nil, booleans, numbers, strings and tables of those, nested up to 16 deep, at most `maxBytes`. False with a reason for anything else (functions, cycles, too big), or for bytes that aren't a valid encoding (they came off the network).
+- `[[nodiscard]] static bool decodeValue(lua_State* L, const std::string& bytes, std::string& error)`: Pushes the value encodeValue wrote; false with a reason (nothing pushed) for bad bytes.
+- `static std::string encodeString(const std::string& text)`: A string as encodeValue writes it, without a Lua state.
+- `std::function<void(const std::string& source, const std::string& text)> printSink`: print() and log output.
+- `const std::vector<Error>& errors() const`: The script problems so far.
+- `void clearErrors()`: Forgets the problems.
+- `size_t memoryUsed() const`: How much memory the scripts use, in bytes.
+- `const Limits& limits() const`: The limits scripts run under.
+- `uint64_t randomSeed() const`: The seed math.random started from. math.randomseed() without arguments reseeds from it too (the next of a fixed series), never from the clock, so scripts stay reproducible.
+- `uint64_t nextReseed()`: The next seed of that fixed series (math.randomseed() with no arguments).
+- `static void pushVec3(lua_State* L, const glm::vec3& v)`: Vec(x, y, z) tables with + - * and :length() etc. (defined by the bootstrap); these read/write them from C++. toVec3 also accepts {x,y,z}.
+- `static uint64_t vectorsMade()`: Row 114 (Lua vectors without tables, parked 7 Dec until a game hands Lua about 1000 a frame): every Vec table pushVec3 made since the start, all VMs together. KHY_LUA_VECTOR_STATS=1 logs it per frame (ScriptModule); =where also counts the Lua line that asked (countVectorSources), which costs a lua_getinfo per vector, so only for that measuring run.
+- `static void countVectorSources(bool on)`: Turns the per-line count on or off (off by default: a lua_getinfo per vector while on).
+- `static std::vector<std::pair<std::string, uint64_t>> vectorSources(size_t top)`: The `top` Lua lines that were handed the most vectors since countVectorSources(true), most first ("file:line", count).
+- `static glm::vec3 toVec3(lua_State* L, int index, const glm::vec3& fallback = glm::vec3(0.0f))`: The Vec (or {x, y, z}) at `index`: `fallback` when it isn't a table, and fallback's part for any missing x, y or z.
+- `static float fieldNumber(lua_State* L, int table, const char* key, float fallback)`: Field helpers for option tables: spawn{pos=..., size=...}.
+- `static bool fieldBool(lua_State* L, int table, const char* key, bool fallback)`: table[key] as a boolean, or `fallback` when it is nil.
+- `static glm::vec3 fieldVec3(lua_State* L, int table, const char* key, const glm::vec3& fallback)`: table[key] as a Vec (a number n gives Vec(n, n, n)), else as toVec3 reads it with `fallback`.
+- `static std::string fieldString(lua_State* L, int table, const char* key, const std::string& fallback)`: table[key] as a string (a number as text), or `fallback` when it is neither.
+- `static nlohmann::json toJson(lua_State* L, int index)`: A Lua value as JSON, for data written as a Lua table (fx.define's effects): a table with keys 1..n is an array, {x, y, z} or a Vec is [x, y, z], any other table an object (keys as strings); a table inside itself becomes null. Functions and userdata become null.
+- `static void pushJson(lua_State* L, const nlohmann::json& j, bool vecs = false)`: JSON as a Lua value on the stack, the other way round: an object is a table by key, an array a table from 1, a string, number or true/false itself, null nil. An object's keys starting with "//" are notes for people and are left out; deeper than 64 levels is nil. A game's data readers (cb.data, data.load) use it. With `vecs`, an object of exactly numeric "x", "y" and "z" becomes a Vec (pushVec3), as data.load gives them.
+- `static bool jsonIsVec(const nlohmann::json& j)`: An object of exactly three numbers "x", "y" and "z": what pushJson(..., true) makes a Vec.
+- `void reportError(const std::string& source, const std::string& message, Error::Kind kind = Error::Kind::Error)`: Used by the internals; public for the C trampolines.
+- `void resetBudget()`: Starts a new instruction budget for the next call and clears a pending stop.
+- `bool chargeBudget(uint64_t n)`: Spends n instructions of the budget; false once it is used up.
+- `bool stopping() const`: True while a runaway script is being stopped.
+- `void beginStop()`: Marks the running script to be stopped.
+- `void stoppedAt(std::string file, int line)`: Where the runaway script was when it was stopped, for the error.
+- `void switchSource(const std::string& source)`: Makes `source` the running script, adding the time so far to the last one's cpuSeconds.
+- `size_t& memUsedRef()`: The memory counter the allocator updates.

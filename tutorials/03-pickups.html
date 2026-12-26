@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3. Script a pickup · Khymera manual</title><meta name="description" content="You&#x27;ll scatter coins around the level, collect them by walking into them, and show the score on screen. Then you&#x27;ll see how the player table you use here is made in C++, so you can add your own."><link rel="canonical" href="https://khyretos.github.io/khymera-engine/tutorials/03-pickups.html">
+<meta property="og:site_name" content="Khymera Engine"><meta property="og:title" content="3. Script a pickup · Khymera manual"><meta property="og:description" content="You&#x27;ll scatter coins around the level, collect them by walking into them, and show the score on screen. Then you&#x27;ll see how the player table you use here is made in C++, so you can add your own."><meta property="og:image" content="https://khyretos.github.io/khymera-engine/_static/og-image.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<link rel="alternate" type="text/markdown" href="03-pickups.md" title="This page as Markdown">
+<link rel="icon" href="../_static/favicon.ico" sizes="48x48"><link rel="icon" href="../_static/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../_static/apple-touch-icon.png"><meta name="theme-color" content="#0A0A0A">
+<link rel="stylesheet" href="../_static/book.css">
+<script src="../_static/theme.js"></script>
+</head><body class="kind-doc page-03-pickups">
+<a class="skip" href="#content">Skip to the text</a>
+<div class="layout">
+<aside class="sidebar" id="sidebar" aria-label="The manual">
+<a class="brand" href="../index.html"><img class="on-dark" src="../_static/logo.png" alt=""><img class="on-light" src="../_static/mark-light.svg" alt=""><span>Khymera Engine<small>Manual</small></span></a>
+<form class="search" action="../search.html" role="search"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 10m-7 0a7 7 0 1 0 14 0a7 7 0 1 0 -14 0" /><path d="M21 21l-6 -6" /></svg><input name="q" type="search" autocomplete="off" placeholder="Search the manual" aria-label="Search the manual"><kbd>/</kbd><div class="results" hidden></div></form>
+<nav class="tree" data-up=".." data-here="tutorials/03-pickups.html" aria-label="Chapters"><a href="../contents.html">Contents</a></nav>
+</aside>
+<div class="main">
+<header class="topbar"><button type="button" class="menu" aria-label="Chapters" aria-controls="sidebar"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l16 0" /><path d="M4 12l16 0" /><path d="M4 18l16 0" /></svg></button><ol class="crumbs"><li><a href="../index.html"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l-2 0l9 -9l9 9l-2 0" /><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-7" /><path d="M9 21v-6a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v6" /></svg><span class="sr">Home</span></a></li><li><a href="../parts/your-first-game.html">Your first game</a></li><li><a href="index.html">Tutorials</a></li><li aria-current="page">3. Script a pickup</li></ol>
+<div class="tools"><a class="tool" href="https://github.com/Khyretos/khymera-engine/blob/main/docs/tutorials/03-pickups.md" title="This page's source in the repository: docs/tutorials/03-pickups.md"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 4h2.5a3 3 0 0 1 3 3v10a3 3 0 0 1 -3 3h-10a3 3 0 0 1 -3 -3v-5" /><path d="M6 5l-2 2l2 2" /><path d="M10 9l2 -2l-2 -2" /></svg><span>Source</span></a><a class="tool" href="03-pickups.md" title="This page as plain Markdown (for AI tools)"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5m0 2a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2z" /><path d="M7 15v-6l2 2l2 -2v6" /><path d="M14 13l2 2l2 -2m-2 2v-6" /></svg><span>Markdown</span></a>
+<button type="button" class="tool theme" aria-label="Light or dark"><svg class="icon dark-only" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454z" /></svg><svg class="icon light-only" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 12m-4 0a4 4 0 1 0 8 0a4 4 0 1 0 -8 0" /><path d="M3 12h1m8 -9v1m8 8h1m-9 8v1m-6.4 -15.4l.7 .7m12.1 -.7l-.7 .7m0 11.4l.7 .7m-12.1 -.7l-.7 .7" /></svg></button></div></header>
+<div class="content-wrap"><main id="content"><article class="doc">
+<h1 id="3-script-a-pickup">3. Script a pickup</h1>
+<p>You&#x27;ll scatter coins around the level, collect them by walking into them, and show the score on screen. Then you&#x27;ll see how the <code>player</code> table you use here is made in C++, so you can add your own.</p>
+<h2 id="coins">Coins<a class="anchor" href="#coins" aria-label="Link to this section">#</a></h2>
+<p>Make <code>scripts/coins.lua</code>:</p>
+<div class="code" data-lang="lua"><div class="code-bar"><span>Lua</span><button type="button" class="copy" aria-label="Copy the code"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></svg><span>Copy</span></button></div><pre><code class="language-lua"><span class="t-c">-- coins.lua: walk into a coin to collect it.</span>
+<span class="t-k">local</span> PLACES = {
+  <a class="t-api" href="../reference/lua/Vec.html#vec">Vec</a>(<span class="t-n">0</span>, <span class="t-n">1</span>, <span class="t-n">0</span>), <a class="t-api" href="../reference/lua/Vec.html#vec">Vec</a>(<span class="t-n">3</span>, <span class="t-n">1</span>, <span class="t-n">3</span>), <a class="t-api" href="../reference/lua/Vec.html#vec">Vec</a>(-<span class="t-n">3</span>, <span class="t-n">1</span>, <span class="t-n">3</span>),       <span class="t-c">-- near the start</span>
+  <a class="t-api" href="../reference/lua/Vec.html#vec">Vec</a>(-<span class="t-n">6</span>, <span class="t-n">2.9</span>, -<span class="t-n">6.2</span>),                              <span class="t-c">-- on the platform</span>
+  <a class="t-api" href="../reference/lua/Vec.html#vec">Vec</a>(<span class="t-n">4</span>, <span class="t-n">2.3</span>, -<span class="t-n">8</span>),                                 <span class="t-c">-- on the block</span>
+  <a class="t-api" href="../reference/lua/Vec.html#vec">Vec</a>(<span class="t-n">9</span>, <span class="t-n">1</span>, <span class="t-n">2</span>),                                    <span class="t-c">-- by the crates</span>
+}
+<span class="t-k">local</span> PICKUP_DISTANCE = <span class="t-n">0.9</span> <span class="t-c">-- metres from the character's middle</span>
+
+<span class="t-k">local</span> coins = {}  <span class="t-c">-- body id -&gt; position</span>
+<span class="t-k">local</span> score, total = <span class="t-n">0</span>, #PLACES
+
+<span class="t-k">for</span> _, pos <span class="t-k">in</span> <span class="t-bi">ipairs</span>(PLACES) <span class="t-k">do</span>
+  <span class="t-k">local</span> id = <a class="t-api" href="../reference/lua/physics.html#sphere" title="Engine function: open its page">physics.sphere</a> { pos = pos, radius = <span class="t-n">0.2</span>, color = <a class="t-api" href="../reference/lua/Vec.html#vec">Vec</a>(<span class="t-n">1.0</span>, <span class="t-n">0.8</span>, <span class="t-n">0.2</span>), static = <span class="t-k">true</span> }
+  coins[id] = pos
+<span class="t-k">end</span>
+
+<a class="t-api" href="../reference/lua/hook.html#add" title="Engine function: open its page">hook.Add</a>(<span class="t-s">"Think"</span>, <span class="t-s">"coins.collect"</span>, <span class="t-k">function</span>()
+  <span class="t-k">local</span> middle = <a class="t-api" href="../reference/lua/player.html#position" title="Engine function: open its page">player.position</a>() + <a class="t-api" href="../reference/lua/Vec.html#vec">Vec</a>(<span class="t-n">0</span>, <span class="t-n">0.9</span>, <span class="t-n">0</span>)
+  <span class="t-k">for</span> id, pos <span class="t-k">in</span> <span class="t-bi">pairs</span>(coins) <span class="t-k">do</span>
+    <span class="t-k">if</span> (pos - middle):<span class="t-f">length</span>() &lt; PICKUP_DISTANCE <span class="t-k">then</span>
+      <a class="t-api" href="../reference/lua/physics.html#remove" title="Engine function: open its page">physics.remove</a>(id)
+      coins[id] = <span class="t-k">nil</span>
+      score = score + <span class="t-n">1</span>
+      <span class="t-bi">print</span>(<span class="t-bi">string.format</span>(<span class="t-s">"Coin! %d of %d"</span>, score, total))
+    <span class="t-k">end</span>
+  <span class="t-k">end</span>
+<span class="t-k">end</span>)</code></pre></div>
+<p>Save, and walk into the coins. Each one is a static sphere, and the <code>Think</code> hook checks every frame how far the character is from each. They disappear before you&#x27;d bump into them.</p>
+<p><code>player.position()</code> is where the character&#x27;s feet are, so <code>Vec(0, 0.9, 0)</code> above it is the middle of the body.</p>
+<h2 id="a-score-on-screen">A score on screen<a class="anchor" href="#a-score-on-screen" aria-label="Link to this section">#</a></h2>
+<p>The HUD is an RmlUi document: HTML-like markup with CSS-like styles. Add this to <code>coins.lua</code>, before the <code>hook.Add</code>:</p>
+<div class="code" data-lang="lua"><div class="code-bar"><span>Lua</span><button type="button" class="copy" aria-label="Copy the code"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></svg><span>Copy</span></button></div><pre><code class="language-lua"><span class="t-k">local</span> hud = ui <span class="t-k">and</span> <a class="t-api" href="../reference/lua/ui.html#open" title="Engine function: open its page">ui.open</a>(<span class="t-s">[[
+&lt;rml&gt;&lt;head&gt;&lt;style&gt;
+  body { width: 100%; height: 100%; font-family: Noto Sans; color: #ffffff; pointer-events: none; }
+  #panel { position: absolute; right: 20dp; top: 20dp; padding: 8dp 16dp;
+           background-color: #10131ecc; border-radius: 8dp; font-size: 22dp; }
+  #count { color: #ffd166; }
+&lt;/style&gt;&lt;/head&gt;
+&lt;body&gt;&lt;div id="panel"&gt;Coins &lt;span id="count"&gt;0&lt;/span&gt;&lt;/div&gt;&lt;/body&gt;&lt;/rml&gt;
+]]</span>)
+
+<span class="t-k">local</span> <span class="t-k">function</span> <span class="t-f">showScore</span>()
+  <span class="t-k">if</span> hud <span class="t-k">then</span> <a class="t-api" href="../reference/lua/ui.html#text" title="Engine function: open its page">ui.text</a>(hud, <span class="t-s">"count"</span>, score .. <span class="t-s">" / "</span> .. total) <span class="t-k">end</span>
+<span class="t-k">end</span>
+<span class="t-f">showScore</span>()</code></pre></div>
+<p>and call <code>showScore()</code> right after <code>score = score + 1</code>. When the last coin goes, say so:</p>
+<div class="code" data-lang="lua"><div class="code-bar"><span>Lua</span><button type="button" class="copy" aria-label="Copy the code"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></svg><span>Copy</span></button></div><pre><code class="language-lua">      <span class="t-k">if</span> score == total <span class="t-k">and</span> hud <span class="t-k">then</span> <a class="t-api" href="../reference/lua/ui.html#text" title="Engine function: open its page">ui.text</a>(hud, <span class="t-s">"count"</span>, <span class="t-s">"all "</span> .. total .. <span class="t-s">"!"</span>) <span class="t-k">end</span></code></pre></div>
+<h2 id="your-own-lua-binding">Your own Lua binding<a class="anchor" href="#your-own-lua-binding" aria-label="Link to this section">#</a></h2>
+<p>The engine has no <code>player</code> table: the starter game adds it, in <code>PlayerModule::registerLua()</code>:</p>
+<div class="code" data-lang="cpp"><div class="code-bar"><span>C++</span><button type="button" class="copy" aria-label="Copy the code"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></svg><span>Copy</span></button></div><pre><code class="language-cpp">vm.<span class="t-f">registerFunction</span>(<span class="t-s">"player"</span>, <span class="t-s">"position"</span>, [<span class="t-k">this</span>](lua_State* <span class="t-ty">L</span>) {
+    <span class="t-ty">khy::ScriptVM::pushVec3</span>(<span class="t-ty">L</span>, m_rigid-&gt;<span class="t-f">world</span>().<span class="t-f">characterPosition</span>(m_player));
+    <span class="t-k">return</span> <span class="t-n">1</span>;
+});</code></pre></div>
+<p>A binding is a table name, a function name and a C++ function. It reads its arguments from the Lua stack (<code>khy::ScriptVM::toVec3(L, 1)</code> is the first one, as a vector) and pushes what it returns, then says how many. <code>player.teleport</code> and <code>player.facing</code> next to it are two more examples.</p>
+<p>Try adding <code>player.speed()</code>: in <code>registerLua()</code>,</p>
+<div class="code" data-lang="cpp"><div class="code-bar"><span>C++</span><button type="button" class="copy" aria-label="Copy the code"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></svg><span>Copy</span></button></div><pre><code class="language-cpp">vm.<span class="t-f">registerFunction</span>(<span class="t-s">"player"</span>, <span class="t-s">"speed"</span>, [<span class="t-k">this</span>](lua_State* <span class="t-ty">L</span>) {
+    <span class="t-f">lua_pushnumber</span>(<span class="t-ty">L</span>, m_loco-&gt;<span class="t-f">groundSpeed</span>()); <span class="t-c">// metres per second</span>
+    <span class="t-k">return</span> <span class="t-n">1</span>;
+});</code></pre></div>
+<p>rebuild, run, and type <code>print(player.speed())</code> in the Scripts panel&#x27;s console (<kbd>F1</kbd>) while running. The <a href="../reference/lua-api.html">Lua API reference</a> lists every engine binding the same way.</p>
+<h2 id="what-you-have">What you have<a class="anchor" href="#what-you-have" aria-label="Link to this section">#</a></h2>
+<p>A goal, a score and a HUD, all in a script that reloads as you save. Next: <a href="04-sound.html">add sound</a>.</p>
+</article><nav class="pager" aria-label="Previous and next"><a class="prev" href="02-break-things.html"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l14 0" /><path d="M5 12l6 6" /><path d="M5 12l6 -6" /></svg><span><small>Previous</small>2. Break things</span></a><a class="next" href="04-sound.html"><span><small>Next</small>4. Add sound</span><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l14 0" /><path d="M13 18l6 -6" /><path d="M13 6l6 6" /></svg></a></nav><section class="backlinks"><h2>Pages that link here</h2><ul><li><a href="02-break-things.html">2. Break things</a></li><li><a href="../cookbook/gameplay.html">Gameplay</a></li><li><a href="../manual/SUMMARY.html">The book&#x27;s contents (SUMMARY.md)</a></li><li><a href="index.html">Tutorials</a></li></ul></section>
+<footer class="foot"><a href="https://kreative-kompas.com/"><img class="kk-sig on-light" src="../_static/kk-signature-light.png" alt="A product of Kreative Kompas"><img class="kk-sig on-dark" src="../_static/kk-signature-dark.png" alt="A product of Kreative Kompas"></a><p>Khymera Engine manual · built 2026-12-26 from <code>docs/</code> by <code>tools/docs_site/book.py</code> ·
+MIT licence · <a href="../contents.html">Contents</a> · <a href="../llms.txt">llms.txt</a></p></footer></main>
+<aside class="toc" aria-label="On this page"><p>On this page</p><ul><li class="l2"><a href="#coins">Coins</a></li><li class="l2"><a href="#a-score-on-screen">A score on screen</a></li><li class="l2"><a href="#your-own-lua-binding">Your own Lua binding</a></li><li class="l2"><a href="#what-you-have">What you have</a></li></ul></aside></div></div></div>
+<script src="../nav.js"></script><script src="../_static/book.js"></script>
+</body></html>

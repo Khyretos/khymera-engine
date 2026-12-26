@@ -1,0 +1,81 @@
+# khy/ai/AiWorld.h
+
+Credit: see khy/ai/Utility.h.
+
+- `enum class Attitude : uint8_t`: How one agent feels about another.
+- `const char* attitudeName(Attitude a)`: The attitude's name.
+- `bool attitudeFromName(const std::string& name, Attitude& out)`: Finds an attitude from its name; false when unknown.
+- `struct Temperament`: How an animal tends to act: bold, curious, aggressive, social.
+- `struct NeedDef`: A need rises by `perSecond` (0..1 per second) and is lowered by the action that satisfies it. The built-in ones: hunger (graze), thirst (drink), tiredness (rest). Species can add their own; scripts read and set them (ai.need / ai.setNeed).
+- `enum class Activity : uint8_t`: When a species is up and about (Species::activity): the "awake" input over the day (AiWorld::hour), and the "sleep" action when it is not.
+- `const char* activityName(Activity a)`: The activity's name.
+- `bool activityFromName(const std::string& name, Activity& out)`: Finds an activity from its name; false when unknown.
+- `float activityAwake(Activity a, float hour)`: 0 asleep .. 1 wide awake for that activity at `hour` (0..24).
+- `struct Species`: A kind of animal or enemy: its speeds, size, senses and what it does.
+- `std::vector<UtilityAction> defaultActions(const Species& s)`: The standard action set, from a species' temperament and lists (see docs/AI.md "Actions"): orders, flee, fight, hunt, defend, investigate, watch, graze, drink, rest, regroup, wander, idle.
+- `std::vector<Species> builtinSpecies()`: sheep, cow, pig, chicken, horse, goose, cat, dog, fox, farmer: the farm.
+- `std::vector<Species> forestSpecies()`: The wild (docs/AI.md "Emotions and the day"): deer, moose, boar, wolf, bear, fox (the night fox, hunting rabbits as well as hens), rabbit, raccoon, cougar, squirrel, beaver, and person (a walker the wild keeps clear of; an actor). Each with its day, den, calls and play. Not defined by default: AiWorld::defineSpecies them (the crowd demo's edge does).
+- `bool speciesFromJson(const nlohmann::json& j, Species& out, std::string* error = nullptr)`: From / to JSON (the same shape in YAML). Missing keys keep defaults.
+- `nlohmann::json speciesToJson(const Species& s)`: A species as JSON (what speciesFromJson reads).
+- `struct Order`: A player's (or a script's) instruction. Wins over everything the agent wants on its own while it stands.
+- `enum class Kind : uint8_t`: What the order asks.
+- `const char* orderKindName(Order::Kind k)`: The order kind's name.
+- `bool orderKindFromName(const std::string& name, Order::Kind& out)`: Finds an order kind from its name; false when unknown.
+- `struct Agent`: One thing the AI thinks for: its species, team, position, what it knows and what it does.
+- `struct Crossing`: On a link (a jump, a ladder, a drop): moved by the AI, off the navmesh, first the last steps from `approach` to the link's start `from` (approachTime seconds), then over it until it lands at `to`. anim is "jump", "climb" or "fall".
+- `struct AiEvent`: Something the AI noticed or did: who, to whom, and where.
+- `enum class Kind : uint8_t`: What happened: spotted, lost, heard, scared, calmed or attack.
+- `const char* eventKindName(AiEvent::Kind k)`: The event kind's name.
+- `struct Place`: A place animals use: food, water, a bed, cover.
+- `class AiWorld`: The AI world: it holds the species and agents, and thinks for all of them each update.
+- `void defineSpecies(Species s)`: ---- Species Adds or replaces (by id). Empty `actions` get defaultActions.
+- `const Species* species(const std::string& id) const`: A species by id; null when unknown.
+- `const Species* speciesOf(AgentId id) const`: An agent's species; null for an unknown agent.
+- `std::vector<std::string> speciesIds() const`: Every species' id.
+- `int loadSpecies(const std::filesystem::path& file, std::string* error = nullptr)`: A JSON or YAML file (khy/DataFile.h): one species object, a list of them, or { "species": [ ... ] }. Returns how many were defined.
+- `bool addAgent(AgentId id, const std::string& species, const glm::vec3& position, float yawDegrees = 0.0f)`: ---- Agents False when the id is taken or the species unknown.
+- `bool addActor(AgentId id, const std::string& species, const glm::vec3& position)`: Perceived by agents, never moved or thinking (a player, a car).
+- `bool remove(AgentId id)`: Removes an agent or actor; false for an unknown id.
+- `bool has(AgentId id) const`: True when that agent or actor exists.
+- `Agent* agent(AgentId id)`: An agent by id; null when unknown.
+- `const Agent* agent(AgentId id) const`: The same, read only.
+- `const std::vector<Agent>& agents() const`: Every agent and actor.
+- `void setTransform(AgentId id, const glm::vec3& position, const glm::vec3& velocity, float yawDegrees)`: The game moved it (an actor every frame; an agent after physics).
+- `void setEnabled(AgentId id, bool enabled)`: Off: it stops thinking and moving (ragdolled, asleep, carried) and drops its path.
+- `void setTeam(AgentId id, uint32_t team)`: Nonzero teams: the same team is Friendly, another nonzero team Hostile.
+- `void setAttitude(AgentId who, AgentId towards, Attitude a)`: How `who` treats `towards`, over what its team and species say.
+- `void clearAttitude(AgentId who, AgentId towards)`: Back to the attitude team and species give.
+- `Attitude attitude(AgentId who, AgentId towards) const`: How `who` treats `towards` now (a set one, else team, else species).
+- `void order(AgentId id, const Order& o)`: ---- Orders
+- `void clearOrder(AgentId id)`: Drops the agent's order; it chooses for itself again.
+- `float need(AgentId id, const std::string& name) const`: ---- Needs and mood -1 when unknown
+- `bool setNeed(AgentId id, const std::string& name, float value)`: Sets a need (0..1; a new name adds it); false for an unknown agent.
+- `bool setMood(AgentId id, const Temperament& t)`: Sets the agent's temperament (each 0..1); false for an unknown agent.
+- `bool hurt(AgentId id, float amount)`: Pain (0..1 more), from a bite or a fall: it frightens, angers the aggressive, and fades. The game deals damage; this is how it feels.
+- `bool setInput(AgentId id, const std::string& name, float value)`: A custom input for this agent's considerations (see Agent::inputs).
+- `void setNavMesh(const NavMesh* mesh)`: ---- The world around them
+- `const NavMesh* navMesh() const`: The NavMesh agents walk on (null: none).
+- `uint32_t addPlace(const std::string& kind, const glm::vec3& position, float radius = 1.5f)`: A place agents go to for a need ("grass", "water", "bed"); returns its id.
+- `bool removePlace(uint32_t id)`: Removes a place; false for an unknown id.
+- `const std::vector<Place>& places() const`: Every place.
+- `void addObstacle(const CircleObstacle& o)`: A round obstacle agents steer around.
+- `void clearObstacles()`: Removes every obstacle.
+- `ScentField& scent()`: The scent marks things leave as they move, which agents smell (khy/ai/Perception.h).
+- `const ScentField& scent() const`: The same, read only.
+- `void makeNoise(const Noise& n)`: Heard by every agent in range at the next perception tick.
+- `std::function<bool(const glm::vec3& from, const glm::vec3& to)> lineOfSight`: Clear line of sight between two eye positions (the game casts a ray against its level). Unset = always clear.
+- `std::function<bool(float x, float z, float& y)> groundHeight`: Ground height at x, z (when there's no NavMesh). False = keep y.
+- `bool teach(AgentId id, const std::string& action)`: ---- Teaching by example (khy/ai/Learning.h, docs/AI.md) An example for the agent's species: what it senses right now, and `action` (one of the species' action names) as what it should do. False when the agent or the action is unknown.
+- `LearnedPolicy::Result learn(const std::string& species, int epochs = 400)`: Trains the species on its examples; from then on its agents lean towards what they were taught (learnedWeight).
+- `void unlearn(const std::string& species, bool examples = false)`: Drops the training (and with `examples`, what was shown too).
+- `const LearnedPolicy* policy(const std::string& species) const`: A species' trained policy; null when it has none.
+- `bool setPolicy(const std::string& species, LearnedPolicy policy)`: Replaces a species' policy (one loaded from a file). False when its actions aren't the species' own.
+- `void update(float dt)`: Moves everything forward by dt seconds.
+- `std::vector<AiEvent> takeEvents()`: Events since the last call, oldest first.
+- `double time() const`: Seconds the world has run.
+- `float input(AgentId id, const std::string& name) const`: ---- Why (debug overlays, the node editor, tests) The inputs utility considerations read, for one agent right now.
+- `std::vector<float> actionScores(AgentId id) const`: Each of the species' actions' utility score now, in the species' order.
+- `std::string actionName(AgentId id) const`: The action it is doing now ("idle" for none, "player" for an actor).
+- `Appraisal appraise(const Agent& a) const`: What it makes of its moment right now (the emotions' input).
+- `std::string describe(AgentId id) const`: One line: "sheep 12 flee 0.83 (fear 0.9) from 3".
+- `float random01()`: Random number in [0, 1) from the world's generator.

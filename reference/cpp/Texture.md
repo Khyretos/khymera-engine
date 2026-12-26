@@ -1,0 +1,12 @@
+# khy/Texture.h
+
+A real, general-purpose 2D texture for the 3D rendering pipeline — the first real consumer of stb_image outside RmlUi's own RmlVulkanRenderInterface (which has its own, separate texture creation code; deliberately not shared with this class, to avoid risking a working, already-verified RmlUi code path while building something new — see this class's own git history/README entry for the reasoning). Owns everything needed to bind and sample it: image, view, and a real sampler (LINEAR filtering, REPEAT wrap — standard defaults for a material texture, as opposed to RmlVulkanRenderInterface's own CLAMP_TO_EDGE-appropriate UI textures).
+
+- `class Texture`: Two ways to create one: from a real image file on disk (decoded via stb_image, forcing RGBA8 to match the fixed 8-bit RGBA format this always uses), or from raw in-memory RGBA8 pixels directly (used for a solid-color placeholder texture — see khy::Application's own default 1x1 white texture, the "untextured" stand-in every pipeline sharing cube.frag needs bound regardless of whether that specific object has a real texture of its own).
+- `struct HalfFloatSky`: Linear HDR light as RGBA half floats (rhi::TextureFormat::RGBA16F): one level, wrapping sideways and clamped top and bottom, the way an equirectangular sky is sampled (khy::SkyRenderer).
+- `struct HalfFloatSkyMips`: The same with `levels` mips stored one after another in halfRgba, level 0 first, each half as wide and tall as the one before (khy::EnvMap::toHalfRgba), sampled trilinearly: the prefiltered sky the lit shaders reflect.
+- `static std::string ktx2Source(rhi::Device& device, const std::string& filePath, bool srgb)`: The KTX2 file `filePath` loads from when there is one (the cooked twin, else the texture cache's copy), "" when it decodes the image itself.
+- `struct LinearData`: picks the constructors below: data, not colour (no sRGB decode)
+- `rhi::TextureRef ref() const`: What a bind group names (docs/plans/rhi.md, R1e).
+- `const rhi::Texture& gpu() const`: The backend's texture (the Vulkan backend reads its image view and sampler: vk::view, vk::sampler).
+- `static std::string compressedTwin(const std::string& filePath, bool astc = false)`: The cooked twin khy::Texture loads instead of `filePath`: the same name with .ktx2 (khy_texcook writes it), when it is there and KHY_TEXTURE_KTX2 isn't 0; "" otherwise. A .ktx2 path is its own. `astc`: look for the ASTC twin first (name.astc.ktx2, khy_texcook --astc), for GPUs that sample ASTC (phones).

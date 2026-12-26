@@ -1,0 +1,52 @@
+# khy/modules/UiModule.h
+
+SLICE 2 of the RmlUi integration (slice 1 was init/shutdown lifecycle only — see README/git history). This slice made RmlUi fully visible: real geometry AND real textures through RmlVulkanRenderInterface, a bundled Noto Sans fallback font, and (originally) a small in-memory test document proving the whole pipeline — layout, font shaping, glyph atlas generation, texture upload, Vulkan draw calls — worked end to end.
+
+- `class UiModule : public Module, public ISettingsListener`: Input (mouse/keyboard) IS wired now, via onInput() — see its implementation for the engine-key-to-RmlUi key mapping, which covers common keys (letters, digits, arrows, enter/escape/backspace/tab/delete, F1-F12, shift/ctrl) but isn't exhaustive (no numpad-specific keys, no non-US-layout punctuation beyond period/comma). Extend the mapping table as real need for a specific key comes up rather than trying to cover every key the engine knows speculatively.
+- `void setCrosshair(bool shown)`: The aim mark in the middle of the screen (Kees 2026-11-24): off until a game asks for it (Lua ui.crosshair(true)); its look is the player's, from Settings > Controls > CROSSHAIR (EngineSettings::crosshair: a cross or a dot, its width and line thickness in pixels).
+- `bool loadFont(const std::string& path)`: A game's own typeface for its menus and HUD (a .ttf/.otf file on disk; Lua ui.font), picked in RCSS by its family name (font-family) from then on. Loaded once; false (and a warning) when the file is missing or no font.
+- `bool crosshairShown() const`: Whether the game asked for the crosshair (setCrosshair).
+- `void setCrosshairCovered(bool covered)`: Hides the crosshair for a while without changing what the game asked for (setCrosshair): a tool wheel or other ring in the middle of the screen covers it (task 220).
+- `bool crosshairCovered() const`: Whether something covers it now: a game that draws its own crosshair hides that too.
+- `void setSplitLine(float pixels)`: Split screen (G640 r3): the line between the views, `pixels` wide (0: none; at most 16). 2 by default. Lua ui.splitLine(px). The crosshair shows once in each view's middle on its own.
+- `float splitLine() const`: the width setSplitLine set, in pixels
+- `void* native() const`: The UI library's own context, for the UI backend only (engine/src/backends/rmlui/RmlBackend.h rml::context): every page of every module lives in it. Other code uses load(), loadText() and documents().
+- `ui::Document load(const std::string& path)`: Pages in the engine's words (khy/ui/Element.h): load a .rml file (full path) or markup made in code (`name` is what the log and the editor call it, and where its relative paths start). Empty when the UI isn't running or the markup is broken.
+- `bool running() const`: True once the UI is up (after init, until shutdown); false headless or when it failed to start.
+- `ui::Document loadText(const std::string& markup, const std::string& name)`: A page from markup made in code (see load()); empty when the UI isn't running or the markup is broken.
+- `std::vector<ui::Document> documents() const`: Every page loaded now, back to front.
+- `glm::vec2 size() const`: The UI's size in its pixels (what Element::box measures in).
+- `ui::Element hovered() const`: The element under the pointer, and the one with keyboard or pad focus (empty when none).
+- `ui::Element focused() const`: The element with keyboard or pad focus (empty when none).
+- `void setUiScale(float scale)`: User-facing UI scale multiplier (1.0 = default). The effective density-independent pixel ratio is this times a factor from the window height (see kReferenceHeight in the .cpp), so every document authored in `dp` units scales with the window and with this setting. Author RCSS in dp, not px, to get this for free.
+- `float uiScale() const`: The user-facing UI scale multiplier (1.0 = default).
+- `float dpRatio() const`: The dp-to-pixel ratio now: uiScale() times the window-height factor.
+- `void setTopEdge(float dp)`: A game's HUD up to the screen's top edge (ui.topEdge): the context's top this many dp under the screen's top instead of the safe area's (the system's top inset and the profile's margin); the sides and bottom keep theirs. Below 0: the safe area's top (the default).
+- `float topEdge() const`: The top edge set with setTopEdge, dp; below 0 while the safe area's top is used.
+- `float pixelsPerPoint() const`: The context covers the screen's safe area, not the whole window (Application::uiSafeRect), so a point from the window (window points) and a point in the context (what GetAbsoluteOffset() and RmlUi events give) differ by more than pixelsPerPoint. Convert with these.
+- `int addBeforeLayout(std::function<void()> fn)`: The whole frame in pixels, and where the context (the safe area) starts in it: a point projected from the 3D view (frame pixels) minus frameOrigin() is where it is in the context. Called every frame right before the context lays itself out, after every module's update and the late camera pass: UI pinned to the 3D view (the interaction outline, task 208) is placed here with this frame's camera, not last frame's. Returns an id for removeBeforeLayout.
+- `void removeBeforeLayout(int id)`: Stops a function added with addBeforeLayout(); an unknown id does nothing.
+- `glm::vec2 frameSize() const`: The whole frame's size in pixels.
+- `glm::vec2 frameOrigin() const`: Where the context (the safe area) starts in the frame, in pixels.
+- `glm::vec2 contextSize() const`: The context's size, in pixels (the safe area, its top raised by setTopEdge).
+- `glm::vec2 toContext(glm::vec2 points) const`: A window point (window points) in context pixels.
+- `glm::vec2 fromContext(glm::vec2 context) const`: back: the window's points (ImGui's coordinates)
+- `glm::vec2 toPoints(glm::vec2 contextPixels) const`: Converts pixels of the interface to points.
+- `void setExactScale(bool exact)`: The editor's "Show game UI" (task 158-12): hidden, the context is still laid out (scripts and the editor can read it) but not drawn and it takes no input. The editor's UI tab draws a whole screen scaled down: lay the UI out at exactly that scale, without the readable-size floor a small window gets.
+- `void followGameArea()`: The editor calls this right after it moves the game's area (setGameArea) in its own UI frame: the context is placed there now, not one frame late (G760).
+- `void setHidden(bool hidden)`: Hides the game UI (still laid out, not drawn, takes no input) or shows it again.
+- `bool hidden() const`: Whether the game UI is hidden (setHidden).
+- `void useGameSettings(const std::string& game)`: ---- the player's HUD layout (docs/HUD_LAYOUT.md): elements a page marks with data-hud="name" (and data-hud-label="Score") can be moved, sized and hidden by the player, per screen shape. A game switches it on in game.json ("hud": {"editable": true}), in the editor (The game > HUD) or with Lua ui.hudEditable(true); the game shell then offers Edit HUD layout. Reads game.json "hud" of this game: `game` is its folder, or its name under the program's marketplace folder (a C++ game: "tennis"). KHY_PROJECT_DIR wins. Lua games get it from ScriptModule.
+- `void setHudEditable(bool editable)`: Whether players may change this game's HUD layout.
+- `bool hudEditable() const`: True when the game lets players change its HUD layout (setHudEditable).
+- `void setHudViewBand(const glm::vec2& band)`: On an upright screen the game's own view is this band of the height (0.25..0.75: the middle half); the HUD keeps off it.
+- `glm::vec2 hudViewBand() const`: The band setHudViewBand gave.
+- `HudLayout& hudLayout()`: The layout: where each marked element goes. Changes show on the next frame.
+- `const HudLayout& hudLayout() const`: The layout, to read.
+- `std::vector<std::pair<std::string, std::string>> hudElements() const`: The marked elements on the open pages: (data-hud, its label).
+- `void editHud(bool editing)`: Opens the layout editor over the game (or closes it, saving): drag, size, hide, Reset, Done.
+- `bool editingHud() const`: True while the layout editor is open.
+- `bool saveHudLayout() const`: Writes the layout to hud_layout.json (next to input.json); false when it can't be written.
+- `bool loadHudLayout()`: Reads hud_layout.json over an empty layout; false when there is none or it can't be read.
+- `void reloadStyleSheets()`: Reloads every open document's stylesheet from disk — bound to F5 (and Ctrl+R) so .rcss edits show up without restarting.
+- `void setPathResolver(std::function<std::string(const std::string&)> resolver)`: Files documents reference (style sheets, images, templates) go through this once joined: the game's packs (ENG-G14) put theirs in place of the game's. Empty: the path as joined.

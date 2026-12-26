@@ -1,0 +1,344 @@
+# khy/Gui.h
+
+khy::gui: the immediate-mode tool UI the editor and the developer panels (F1) are built with.
+
+- `TextureId imageFile(const std::string& path)`: / A picture from an image file (png, jpg, ...) as a texture a panel can draw (DrawList::addImage), loaded the first time and kept: the / same id on every call, valid until the program ends. 0 when the file can't be read, or the renderer has no way to show textures / in panels (the GL tier).
+- `void setImageProvider(std::function<TextureId(const std::string&)> provider)`: / Who loads image files for imageFile(). The engine sets it when it starts; a test may set its own (an empty function: none).
+- `TextureId imagePixels(const std::string& key, const uint8_t* rgba, int width, int height)`: / A picture made of pixels (a video's frame: width*height RGBA, top row first) as a texture a panel can draw. `key` names / it; each call makes a new texture of the new pixels, so call it only when they change and keep the id in between (the / last few stay valid while the GPU may still draw them). 0 when the renderer has no panel textures (the GL tier).
+- `void setPixelsProvider(std::function<TextureId(const std::string&, const uint8_t*, int, int)> provider)`: / Who makes the textures for imagePixels(). The engine sets it when it starts.
+- `struct Rect`: A rectangle on screen.
+- `float width() const`: Its width.
+- `float height() const`: Its height.
+- `Vec2 size() const`: Its width and height.
+- `bool contains(Vec2 p) const`: Is the point inside it?
+- `bool overlaps(const Rect& o) const`: Do the two rectangles overlap?
+- `struct Style`: The style values a panel lays itself out with (the theme's sizes, after push/popStyleVar).
+- `const Style& style()`: valid until the next style() call
+- `struct Viewport`: The screen the tool UI covers.
+- `Vec2 center() const`: The middle of the window.
+- `const Viewport* mainViewport()`: The game window as the tool UI sees it: its whole area and the work area panels keep to.
+- `bool hasContext()`: false before the tool UI exists (tests, a server) and after it is gone
+- `Vec2 mousePos()`: Mouse and keyboard as the tool UI saw them this frame.
+- `Vec2 mouseDelta()`: how far the mouse moved since the last frame
+- `float mouseWheel()`: the wheel's turn this frame (up is positive)
+- `Vec2 displaySize()`: the window's size in points
+- `Vec2 displayFramebufferScale()`: pixels per point (2 on a Retina or 200 % screen)
+- `float deltaTime()`: seconds since the last tool UI frame
+- `float framerate()`: frames per second, averaged over the last second
+- `bool keyCtrl()`: Ctrl is held
+- `bool keyShift()`: Shift is held
+- `bool keyAlt()`: Alt is held
+- `bool wantCaptureMouse()`: a tool window is under the mouse or holds it: games ignore the mouse
+- `bool wantTextInput()`: a text field has the keyboard: games ignore typed keys
+- `void injectKey(Key key, bool down)`: as if the key was pressed or let go (tests, a pad driving the editor)
+- `void injectMods(int mods, bool down)`: Mod:: bits
+- `double time()`: Seconds since the tool UI started (counts on also while the panels are hidden).
+- `int frameCount()`: How many tool UI frames have run; changes once per frame (handy to do something only once a frame).
+- `bool begin(const char* name, bool* open = nullptr, int flags = 0)`: Starts a tool window called `name` (the name is its id and its title; "Title###id" keeps the id when the title changes). False when it is collapsed or hidden: skip its contents, but always call end(). `open` shows a close button that sets it to false.
+- `void end()`: always, also when begin() returned false
+- `bool beginChild(const char* id, Vec2 size = Vec2(0.0f), int childFlags = 0, int windowFlags = 0)`: a scrolled part inside a window (size 0: the rest; gui::ChildFlags::Borders...); call endChild() always
+- `bool beginChild(Id id, Vec2 size = Vec2(0.0f), int childFlags = 0, int windowFlags = 0)`: the same, by id
+- `void endChild()`: always, also when beginChild() returned false
+- `bool isWindowAppearing()`: true on the frame the window first shows (or shows again)
+- `bool isWindowFocused(int focusedFlags = 0)`: the window has the keyboard (gui::FocusedFlags::ChildWindows counts its children)
+- `bool isWindowHovered(int hoveredFlags = 0)`: the mouse is over the window (gui::HoveredFlags)
+- `Vec2 windowPos()`: the window's top left corner, in screen points
+- `float windowWidth()`: the window's width
+- `float windowHeight()`: the window's height
+- `void setNextWindowPos(Vec2 pos, int cond = 0, Vec2 pivot = Vec2(0.0f))`: where the next begin() puts its window (pivot 0.5, 0.5: centred on pos); cond 0: every frame, Cond::FirstUseEver: only until moved
+- `void setNextWindowSize(Vec2 size, int cond = 0)`: the size of the next begin()'s window (0 on an axis: fit its contents)
+- `void setNextWindowSizeConstraints(Vec2 min, Vec2 max)`: the smallest and largest size the next window may be resized to (-1: no limit on that axis)
+- `void setNextWindowCollapsed(bool collapsed, int cond = 0)`: folds (or unfolds) the next window
+- `void setNextWindowFocus()`: brings the next window to the front and gives it the keyboard
+- `void setNextWindowBgAlpha(float alpha)`: how see-through the next window's background is (0-1)
+- `void setNextWindowDockId(Id dock, int cond = 0)`: docks the next window into the dock node dock
+- `void setWindowPos(Vec2 pos, int cond = 0)`: moves the current window
+- `void setWindowPos(const char* name, Vec2 pos, int cond = 0)`: moves the window called name
+- `void setWindowSize(Vec2 size, int cond = 0)`: resizes the current window
+- `void setWindowSize(const char* name, Vec2 size, int cond = 0)`: resizes the window called name
+- `void setWindowCollapsed(bool collapsed, int cond = 0)`: folds (or unfolds) the current window
+- `void setWindowCollapsed(const char* name, bool collapsed, int cond = 0)`: folds (or unfolds) the window called name
+- `void setWindowFocus()`: brings the current window to the front
+- `void setWindowFocus(const char* name)`: brings the window called name to the front (nullptr: no window has focus)
+- `float scrollY()`: how far the current window is scrolled down
+- `float scrollMaxY()`: how far it can be scrolled down
+- `void setScrollY(float y)`: scrolls the current window to y
+- `float scrollX()`: how far the current window is scrolled right
+- `float scrollMaxX()`: how far it can be scrolled right (0: everything fits)
+- `void setScrollX(float x)`: scrolls the current window to x
+- `void setScrollHereY(float centerRatio = 0.5f)`: scrolls so the cursor sits at that share of the window's height (0.5: the middle)
+- `bool isItemVisible()`: True when the last item is in its window's visible area (not scrolled away or clipped off).
+- `[[nodiscard]] bool beginViewportSideBar(const char* name, int dir, float size, int windowFlags)`: A bar along one edge of the screen (activity bar, status bar): Dir::Left, Dir::Down... Pair with end().
+- `Id dockSpace(Id id, Vec2 size = Vec2(0.0f), int dockNodeFlags = 0)`: a dock space filling size in the current window: panels dock into it
+- `Id dockSpaceOverViewport(Id id = 0, int dockNodeFlags = 0)`: a dock space over the whole screen (id 0: one made up)
+- `void dockSplitterGrips(uint32_t colour, uint32_t hovered)`: Three dots in the middle of every gap between two docked panels, `hovered` while the mouse is on the gap: where an edge is dragged (call once a frame, after the windows).
+- `[[nodiscard]] std::string guarded(const std::function<void()>& draw)`: Runs `draw`. When it throws, closes every window, child, table and pushed style it left open, so what is drawn after it is drawn as usual, and returns the error's text ("" when it did not throw).
+- `void pushStyleColor(int styleColor, uint32_t colour)`: Draws the widgets after this with the theme colour `styleColor` (gui::StyleColor::Text...) replaced by `colour`. Undo with popStyleColor().
+- `void pushStyleColor(int styleColor, Vec4 colour)`: The same, with a 0-1 RGBA colour.
+- `void popStyleColor(int count = 1)`: Undoes the last `count` pushStyleColor() calls.
+- `void pushStyleVar(int styleVar, float value)`: Draws the widgets after this with the style value `styleVar` (gui::StyleVar::Alpha, FrameRounding...) set to `value`. Undo with popStyleVar().
+- `void pushStyleVar(int styleVar, Vec2 value)`: The same, for the style values that are two numbers (FramePadding, ItemSpacing, WindowPadding...).
+- `void popStyleVar(int count = 1)`: Undoes the last `count` pushStyleVar() calls.
+- `void pushFont(Font* font, float size)`: nullptr: the current font at a new size
+- `void popFont()`: undoes the last pushFont()
+- `Font* font()`: the current font
+- `float fontSize()`: the current font size in points
+- `uint32_t colorU32(int styleColor, float alpha = 1.0f)`: the theme's colour
+- `uint32_t colorU32(uint32_t colour, float alpha = 1.0f)`: with the style's alpha applied
+- `const Vec4& styleColorVec4(int styleColor)`: the theme's colour as 0-1 RGBA
+- `const char* styleColorName(int styleColor)`: the colour's name ("Text", "WindowBg"...)
+- `Vec4 toVec4(uint32_t colour)`: a packed colour as 0-1 RGBA
+- `uint32_t toU32(Vec4 colour)`: 0-1 RGBA packed
+- `void hsvToRgb(float h, float s, float v, float& r, float& g, float& b)`: hue, saturation, value (0-1) to red, green, blue (0-1)
+- `void separator()`: A thin line across the window (or a column in a menu bar): splits a panel into parts.
+- `void separatorText(const char* label)`: A line with a short title in it: the heading of a part of a panel.
+- `void sameLine(float offsetFromStartX = 0.0f, float spacing = -1.0f)`: Puts the next widget on the same line as the last one, `spacing` apart (-1: the style's spacing). `offsetFromStartX` places it that far from the window's left edge instead.
+- `void newLine()`: Ends the line: the next widget starts below, also after sameLine().
+- `void spacing()`: A little empty space before the next widget (the style's item spacing).
+- `void dummy(Vec2 size)`: An empty block of `size`: takes room in the layout and draws nothing.
+- `void indent(float width = 0.0f)`: Moves everything after it right by `width` (0: the style's indent). Undo with unindent().
+- `void unindent(float width = 0.0f)`: Moves everything after it back left by `width` (0: the style's indent).
+- `void beginGroup()`: Starts a group: the widgets until endGroup() count as one item (sameLine after it, isItemHovered over all of them).
+- `void endGroup()`: Ends the group beginGroup() started.
+- `void alignTextToFramePadding()`: Lowers the next text to where text inside a button or field sits, so a label lines up with the widgets beside it.
+- `Vec2 cursorScreenPos()`: Where the next widget will be drawn, in screen points: start custom drawing (DrawList) here.
+- `void setCursorScreenPos(Vec2 pos)`: Moves where the next widget is drawn, in screen points.
+- `float cursorPosX()`: Where the next widget will be drawn, across, from the window's left edge (scrolled with the window).
+- `float cursorPosY()`: Where the next widget will be drawn, down, from the window's top edge (scrolled with the window).
+- `void setCursorPos(Vec2 localPos)`: Moves where the next widget is drawn, measured from the window's top left corner.
+- `void setCursorPosX(float x)`: Moves where the next widget is drawn across, from the window's left edge.
+- `void setCursorPosY(float y)`: Moves where the next widget is drawn down, from the window's top edge.
+- `Vec2 contentRegionAvail()`: The room left in the window from the cursor to its right and bottom edges: size a widget to fill the rest.
+- `float textLineHeight()`: The height of one line of text (the font size).
+- `float textLineHeightWithSpacing()`: The height of one line of text and the gap to the next line.
+- `float frameHeight()`: The height of a button or field (the font size and the frame's padding).
+- `float frameHeightWithSpacing()`: The height of a button or field and the gap to the next one: rows of widgets are this far apart.
+- `void pushTextWrapPos(float wrapLocalPosX = 0.0f)`: Wraps text from here on at `wrapLocalPosX` points from the window's left edge (0: at the window's right edge, below 0: no wrapping). Undo with popTextWrapPos().
+- `void popTextWrapPos()`: Undoes the last pushTextWrapPos().
+- `void pushClipRect(Vec2 min, Vec2 max, bool intersectWithCurrent)`: Draws only inside the screen rectangle `min` to `max` until popClipRect() (inside the current clip too when `intersectWithCurrent`).
+- `void popClipRect()`: Undoes the last pushClipRect().
+- `void setNextItemWidth(float width)`: The width of the next field, slider or combo (above 0: points; below 0: leave that much room on the right; -FLT_MIN: fill the row).
+- `void pushId(const char* id)`: Starts a part of the UI whose widgets get ids of their own: two buttons both called "Delete" in two pushId("rowA")/("rowB") parts no longer clash. Undo with popId().
+- `void pushId(const char* begin, const char* end)`: The same, with the id taken from the text from `begin` up to `end`.
+- `void pushId(const void* id)`: The same, with a pointer as the id (each object in a list).
+- `void pushId(int id)`: The same, with a number as the id (each index in a loop).
+- `void popId()`: Undoes the last pushId().
+- `Id id(const char* name)`: The id a widget called `name` gets here (inside the current pushId parts): to open a popup or ask about a widget by id.
+- `Id id(const void* ptr)`: The id for a pointer, inside the current pushId parts.
+- `Id id(int n)`: The id for a number, inside the current pushId parts.
+- `Id hash(const char* name)`: a window's or dock's id from its name, outside any pushId
+- `void text(const char* fmt, ...) KHY_GUI_FMT(1)`: Text, formatted like printf.
+- `void textColored(Vec4 colour, const char* fmt, ...) KHY_GUI_FMT(2)`: Text in `colour` (0-1 RGBA), formatted like printf.
+- `void textDisabled(const char* fmt, ...) KHY_GUI_FMT(1)`: Text in the theme's dim colour (a hint, a disabled value), formatted like printf.
+- `void textWrapped(const char* fmt, ...) KHY_GUI_FMT(1)`: Text that wraps at the window's right edge, formatted like printf.
+- `void textUnformatted(const char* text, const char* end = nullptr)`: Text as it is, without formatting (fastest; `end` stops it early). Use this for text from files or the user.
+- `void bulletText(const char* fmt, ...) KHY_GUI_FMT(1)`: A bullet point and text, formatted like printf.
+- `void bullet()`: Only a bullet point; put text after it with sameLine().
+- `Vec2 calcTextSize(const char* text, const char* end = nullptr, bool hideAfterDoubleHash = false, float wrapWidth = -1.0f)`: The size `text` takes in the current font (up to `end`, wrapped at `wrapWidth` when above 0; `hideAfterDoubleHash` stops at "##" like a label does).
+- `Vec2 fontTextSize(Font* font, float size, const char* text, const char* end = nullptr, float wrapWidth = 0.0f)`: a font at a size
+- `float fontLoadedSize(Font* font)`: the size the font was made for
+- `const char* renderedTextEnd(const char* text, const char* end = nullptr)`: where "Label##id" stops being shown
+- `bool button(const char* label, Vec2 size = Vec2(0.0f))`: A button; true on the frame it is clicked. `size` 0: fits its label (x below 0: fill the row).
+- `bool smallButton(const char* label)`: A button with no padding around its label: fits in a line of text.
+- `bool invisibleButton(const char* id, Vec2 size, int buttonFlags = 0)`: An area that reacts like a button but draws nothing: draw it yourself (DrawList) and ask isItemHovered/isItemActive. `buttonFlags` picks the mouse buttons (gui::ButtonFlags).
+- `bool checkbox(const char* label, bool* value)`: A tick box for `value`; true on the frame it changes.
+- `bool radioButton(const char* label, bool active)`: A round option button that shows as chosen when `active`; true when clicked.
+- `bool radioButton(const char* label, int* value, int buttonValue)`: A round option button that sets `*value` to `buttonValue` when clicked; shows as chosen while they are equal.
+- `void progressBar(float fraction, Vec2 size = Vec2(-FLT_MIN, 0.0f), const char* overlay = nullptr)`: A bar filled to `fraction` (0-1), with `overlay` text on it (nullptr: the percentage).
+- `TextureId texture(const Texture& texture)`: An engine texture (khy/Texture.h, or the rhi::Texture a module made) as something the panels can draw: the same id every time for the same texture, 0 while the tool UI isn't running or when its renderer can't. Call forgetTexture before the texture is destroyed.
+- `TextureId texture(const rhi::Texture& texture)`: 
+- `void forgetTexture(const Texture& texture)`: 
+- `void forgetTexture(const rhi::Texture& texture)`: 
+- `void image(TextureId texture, Vec2 size, Vec2 uvMin = Vec2(0.0f), Vec2 uvMax = Vec2(1.0f), uint32_t tint = 0xFFFFFFFFu)`: Draws `texture` as a widget `size` points big; `uvMin`/`uvMax` pick a part of it (an atlas cell: Atlas::cellUv), `tint` multiplies it. Nothing but the space when `texture` is 0. Use DrawList::addImage to place one freely.
+- `[[nodiscard]] bool beginCombo(const char* label, const char* preview, int comboFlags = 0)`: Starts a drop-down list showing `preview`; true while it is open: draw its choices (selectable) and call endCombo().
+- `void endCombo()`: Ends the drop-down list beginCombo() opened (only when it returned true).
+- `bool combo(const char* label, int* current, const char* const items[], int count, int maxHeightInItems = -1)`: A drop-down list of `count` names; `*current` is the chosen index. True when the choice changes.
+- `bool combo(const char* label, int* current, const char* itemsSeparatedByZeros, int maxHeightInItems = -1)`: The same, with the names in one string, each ended by a zero ("Low\0Mid\0High\0").
+- `bool combo(const char* label, int* current, const char* (*getter)(void* user, int index), void* user, int count, int maxHeightInItems = -1)`: The same, with each name asked from `getter(user, index)`.
+- `bool dragFloat(const char* label, float* v, float speed = 1.0f, float min = 0.0f, float max = 0.0f, const char* format = "", int sliderFlags = 0)`: A number changed by dragging the mouse across it (`speed` per point) or typed after a double click; clamped to `min`-`max` unless both are 0. True while it changes.
+- `bool dragFloat2(const char* label, float v[2], float speed = 1.0f, float min = 0.0f, float max = 0.0f, const char* format = "", int sliderFlags = 0)`: The same, for two numbers side by side.
+- `bool dragFloat3(const char* label, float v[3], float speed = 1.0f, float min = 0.0f, float max = 0.0f, const char* format = "", int sliderFlags = 0)`: The same, for three numbers side by side (a position, a direction).
+- `bool dragFloat4(const char* label, float v[4], float speed = 1.0f, float min = 0.0f, float max = 0.0f, const char* format = "", int sliderFlags = 0)`: The same, for four numbers side by side.
+- `bool dragInt(const char* label, int* v, float speed = 1.0f, int min = 0, int max = 0, const char* format = "", int sliderFlags = 0)`: The same, for a whole number.
+- `bool sliderFloat(const char* label, float* v, float min, float max, const char* format = "", int sliderFlags = 0)`: A slider from `min` to `max` for `*v`; true while it changes. `format` is how the number is shown ("%.1f m").
+- `bool sliderInt(const char* label, int* v, int min, int max, const char* format = "", int sliderFlags = 0)`: A slider for a whole number from `min` to `max`.
+- `bool inputInt(const char* label, int* v, int step = 1, int stepFast = 100, int inputTextFlags = 0)`: A field to type a whole number in, with - and + buttons (`step`, `stepFast` while Ctrl is held; 0: no buttons). True when it changes.
+- `bool inputDouble(const char* label, double* v, double step = 0.0, double stepFast = 0.0, const char* format = "", int inputTextFlags = 0)`: A field to type a number in, with - and + buttons when `step` is above 0.
+- `bool colorEdit3(const char* label, float rgb[3], int colorEditFlags = 0)`: A colour field (red, green, blue, 0-1) with a swatch that opens a picker. True when it changes.
+- `bool colorEdit4(const char* label, float rgba[4], int colorEditFlags = 0)`: The same, with alpha.
+- `bool colorPicker3(const char* label, float rgb[3], int colorEditFlags = 0)`: A full colour picker (a hue wheel or square) for red, green, blue.
+- `bool colorButton(const char* id, Vec4 colour, int colorEditFlags = 0, Vec2 size = Vec2(0.0f))`: A colour swatch; true when clicked. Shows the colour's numbers as a tooltip.
+- `void plotLines(const char* label, const float* values, int count, int offset = 0, const char* overlay = nullptr, float min = FLT_MAX, float max = FLT_MAX, Vec2 size = Vec2(0.0f), int stride = sizeof(float))`: A line graph of `count` values (starting at `offset`: a ring buffer), from `min` to `max` (FLT_MAX: the values' own range); `size` 0 fits the row, `stride` is the bytes from one value to the next.
+- `bool inputText(const char* label, char* buf, size_t size, int inputTextFlags = 0)`: Text fields. The char-buffer forms are ImGui's; the std::string forms grow the string as the person types.
+- `bool inputTextWithHint(const char* label, const char* hint, char* buf, size_t size, int inputTextFlags = 0)`: the same, showing hint while it is empty
+- `bool inputTextMultiline(const char* label, char* buf, size_t size, Vec2 boxSize = Vec2(0.0f), int inputTextFlags = 0)`: a text box of many lines in buf
+- `bool inputText(const char* label, std::string& text, int inputTextFlags = 0)`: a one-line field for text
+- `bool inputTextWithHint(const char* label, const char* hint, std::string& text, int inputTextFlags = 0)`: the same, showing hint while it is empty
+- `struct TextEdit`: A text box with a hook (InputTextFlags::CallbackAlways / CallbackEdit): the code editor's. The hook sees the text, the cursor and the selection, and can change them.
+- `void deleteChars(int pos, int count)`: Removes `count` bytes of the text from `pos` (in the edit hook only).
+- `void insertChars(int pos, const char* text)`: Inserts `text` at `pos` (in the edit hook only).
+- `bool inputTextMultiline(const char* label, std::string& text, Vec2 boxSize, int inputTextFlags, TextEditHook hook, void* user)`: A text box of many lines editing `text` (it grows as you type), `boxSize` 0: the default size. `hook` (with gui::InputTextFlags::Callback*) is called while editing, with `user` as TextEdit::user. True when the text changes.
+- `struct TextBox`: Where a multi-line text box drew its text (its own scrolled child window): for drawing colours over it.
+- `TextBox textBox(const char* label)`: call right after the inputTextMultiline with that label
+- `void setTextBoxScrollY(const char* label, float y)`: scrolls that text box to y
+- `DrawList textBoxDrawList(const char* label)`: draws inside that text box, scrolled and clipped with its text
+- `void releaseTextBox()`: the text box being typed in lets go, so it takes text changed from outside when clicked again
+- `bool treeNode(const char* label)`: A node of a tree that opens and closes; true while open: draw its children and call treePop().
+- `bool treeNode(const char* id, const char* fmt, ...) KHY_GUI_FMT(2)`: The same, with `id` as its id and a printf-formatted label.
+- `bool treeNode(const void* id, const char* fmt, ...) KHY_GUI_FMT(2)`: The same, with a pointer as its id.
+- `bool treeNodeEx(const char* label, int treeNodeFlags = 0)`: A tree node with gui::TreeNodeFlags (Leaf, DefaultOpen, Selected, SpanAvailWidth...). Call treePop() when it returns true (unless NoTreePushOnOpen).
+- `bool treeNodeEx(const char* id, int treeNodeFlags, const char* fmt, ...) KHY_GUI_FMT(3)`: The same, with `id` as its id and a printf-formatted label.
+- `bool treeNodeEx(const void* id, int treeNodeFlags, const char* fmt, ...) KHY_GUI_FMT(3)`: The same, with a pointer as its id.
+- `void treePop()`: Closes the tree node whose children were just drawn.
+- `void treeLeafLine(const glm::vec2& rowStart)`: A row inside an open tree node that is not a tree node itself (a clip, a file, a material row drawn as a selectable): the node's guide line runs down to it and a dash reaches `rowStart` (the row's icon or text, at its middle height), as the theme's lines reach child nodes (Kees 19 Dec: "everything that is a tree view ... should have the indicator lines"). Nothing outside an open node. tools/ci/check_panel_style.py asks for this (or treeLeafItem) under every tree node that lists rows.
+- `void treeLeafItem()`: The same for the item just drawn: the dash reaches its left edge at its middle height.
+- `void setNextItemOpen(bool open, int cond = 0)`: Opens (or closes) the next tree node or collapsing header; `cond` 0 every frame, gui::Cond::Once only the first time.
+- `bool collapsingHeader(const char* label, int treeNodeFlags = 0)`: A header that folds the part below it; true while open (nothing to close afterwards).
+- `bool collapsingHeader(const char* label, bool* visible, int treeNodeFlags = 0)`: The same, with a close button that sets `*visible` to false.
+- `bool selectable(const char* label, bool selected = false, int selectableFlags = 0, Vec2 size = Vec2(0.0f))`: A row that can be chosen (a list entry, a menu choice); shown highlighted while `selected`. True when clicked.
+- `bool selectable(const char* label, bool* selected, int selectableFlags = 0, Vec2 size = Vec2(0.0f))`: The same, flipping `*selected` when clicked.
+- `class ListClipper`: A list too long to draw whole: only the rows on screen. gui::ListClipper clip; clip.begin(rows, rowHeight); while (clip.step()) for (int r = clip.displayStart; r < clip.displayEnd; ++r) ...
+- `void begin(int count, float itemHeight = -1.0f)`: Starts going over a list of `count` rows each `itemHeight` tall (-1: measured from the first row).
+- `bool step()`: True while there are rows to draw; then draw rows displayStart to displayEnd (only the ones on screen).
+- `void end()`: Ends early (it ends by itself when step() returns false).
+- `void includeItem(int index)`: Draws row `index` too even when it is off screen (call after begin, before step): a row being scrolled to.
+- `[[nodiscard]] bool beginMainMenuBar()`: Starts the menu bar along the top of the screen; true when it is shown: add menus and call endMainMenuBar().
+- `void endMainMenuBar()`: Ends the screen's menu bar (only when beginMainMenuBar() returned true).
+- `[[nodiscard]] bool beginMenu(const char* label, bool enabled = true)`: A menu in a menu bar or a submenu; true while open: add menu items and call endMenu().
+- `void endMenu()`: Ends the menu beginMenu() opened (only when it returned true).
+- `bool menuItem(const char* label, const char* shortcut = nullptr, bool selected = false, bool enabled = true)`: A menu item; true when chosen. `shortcut` is only shown (the keys are handled elsewhere), `selected` shows a tick.
+- `bool menuItem(const char* label, const char* shortcut, bool* selected, bool enabled = true)`: The same, flipping `*selected` when chosen.
+- `void openPopup(const char* id, int popupFlags = 0)`: Opens the popup `id` (shown from the next beginPopup(id) on). Call it once, when the button is clicked, not every frame.
+- `void openPopup(Id id, int popupFlags = 0)`: The same, by id (gui::id).
+- `[[nodiscard]] bool beginPopup(const char* id, int windowFlags = 0)`: Draws the popup `id` while it is open; true while open: draw its contents and call endPopup().
+- `[[nodiscard]] bool beginPopupModal(const char* name, bool* open = nullptr, int windowFlags = 0)`: A popup window that blocks everything behind it (a question, a dialog) with a title; `open` shows a close button.
+- `[[nodiscard]] bool beginPopupContextItem(const char* id = nullptr, int popupFlags = 0)`: Opens a popup on right click of the last widget and draws it while open; true while open (call endPopup()).
+- `[[nodiscard]] bool beginPopupContextWindow(const char* id = nullptr, int popupFlags = 0)`: Opens a popup on right click in the window's empty space and draws it while open; true while open (call endPopup()).
+- `void endPopup()`: Ends a popup (only when its begin returned true).
+- `void closeCurrentPopup()`: Closes the popup being drawn (after a choice in it).
+- `bool isPopupOpen(const char* id, int popupFlags = 0)`: True while the popup `id` is open.
+- `float tooltipTextWidth(float wanted)`: The widest a tooltip's text may run (G618): `wanted`, or less when the panel being drawn is narrower, so the tooltip stays over its own panel (never under 12 font sizes). Call it before the tooltip begins.
+- `bool beginTooltip()`: Starts a tooltip next to the mouse: draw any widgets in it, then endTooltip(). True when it is shown.
+- `[[nodiscard]] bool beginItemTooltip()`: A tooltip for the last widget, only while it is hovered long enough; true then (call endTooltip()).
+- `void endTooltip()`: Ends a tooltip (only when its begin returned true).
+- `void setTooltip(const char* fmt, ...) KHY_GUI_FMT(1)`: A text tooltip next to the mouse this frame, formatted like printf.
+- `void setItemTooltip(const char* fmt, ...) KHY_GUI_FMT(1)`: A text tooltip for the last widget while it is hovered, formatted like printf.
+- `[[nodiscard]] bool beginTabBar(const char* id, int tabBarFlags = 0)`: Starts a row of tabs; true when shown: add tabs (beginTabItem) and call endTabBar().
+- `void endTabBar()`: Ends the row of tabs (only when beginTabBar() returned true).
+- `[[nodiscard]] bool beginTabItem(const char* label, bool* open = nullptr, int tabItemFlags = 0)`: A tab; true while it is the chosen one: draw its page and call endTabItem(). `open` shows a close button.
+- `void endTabItem()`: Ends the chosen tab's page (only when beginTabItem() returned true).
+- `bool tabItemButton(const char* label, int tabItemFlags = 0)`: A tab that acts as a button (a "+" tab); true when clicked.
+- `[[nodiscard]] bool beginTable(const char* id, int columns, int tableFlags = 0, Vec2 outerSize = Vec2(0.0f), float innerWidth = 0.0f)`: Starts a table of `columns` columns (gui::TableFlags: borders, resizing, sorting, scrolling); true when shown: add rows and call endTable().
+- `void endTable()`: Ends the table (only when beginTable() returned true).
+- `void tableSetupColumn(const char* label, int tableColumnFlags = 0, float widthOrWeight = 0.0f, Id user = 0)`: Names a column and sets how it sizes (fixed width in points, or a weight of the rest); call once per column after beginTable().
+- `void tableSetupScrollFreeze(int columns, int rows)`: Keeps the first `columns` columns and `rows` rows in place while the table scrolls.
+- `void tableHeadersRow()`: A header row with the names given to tableSetupColumn().
+- `void tableHeader(const char* label)`: One header cell of your own (after tableSetColumnIndex).
+- `void tableNextRow(int tableRowFlags = 0, float minHeight = 0.0f)`: Starts the next row, at least `minHeight` tall.
+- `bool tableNextColumn()`: Moves to the next cell of the row (the first cell of a new row after the last); false when that column is hidden or scrolled away.
+- `bool tableSetColumnIndex(int column)`: Moves to cell `column` of the row; false when that column is hidden.
+- `void tableSetBgColor(int tableBgTarget, uint32_t colour, int column = -1)`: Paints a row's or a cell's background `colour` (gui::TableBgTarget::RowBg0, CellBg...; `column` -1: the current one).
+- `bool isItemHovered(int hoveredFlags = 0)`: True while the mouse is over the last widget (gui::HoveredFlags: ForTooltip waits a little, AllowWhenBlockedByActiveItem...).
+- `bool isItemActive()`: True while the last widget is held (a button pressed, a slider dragged, a field typed in).
+- `bool isItemActivated()`: True on the frame the last widget started being held or typed in.
+- `bool isItemDeactivated()`: True on the frame the last widget stopped being held or typed in.
+- `bool isItemDeactivatedAfterEdit()`: True on the frame the last widget stopped being edited and its value changed while it was: make one undo step here.
+- `bool isItemEdited()`: True on the frame the last widget changed its value.
+- `bool isItemClicked(MouseButton button = MouseButton::Left)`: True on the frame the last widget was clicked with `button` (also for widgets that have no click of their own, like text).
+- `bool isItemToggledOpen()`: True on the frame the last tree node was opened or closed.
+- `bool isAnyItemActive()`: True while any widget is held or typed in.
+- `Vec2 itemRectMin()`: The top left corner of the last widget, in screen points.
+- `Vec2 itemRectMax()`: The bottom right corner of the last widget, in screen points.
+- `Vec2 itemRectSize()`: The size of the last widget.
+- `Id itemId()`: The id of the last widget.
+- `void setItemDefaultFocus()`: Makes the last widget the one the keyboard starts on when its window or popup appears.
+- `void setKeyboardFocusHere(int offset = 0)`: Gives the keyboard to the next widget (`offset` -1: the last one), so you can type in a field right away.
+- `void beginDisabled(bool disabled = true)`: Greys out the widgets after it and ignores clicks on them while `disabled`, until endDisabled().
+- `void endDisabled()`: Ends beginDisabled().
+- `bool isMouseDown(MouseButton button)`: True while `button` is held.
+- `bool isMouseClicked(MouseButton button, bool repeat = false)`: True on the frame `button` was pressed (and again as it repeats while held, with `repeat`).
+- `bool isMouseDoubleClicked(MouseButton button)`: True on the frame `button` was pressed for the second time quickly.
+- `bool isMouseReleased(MouseButton button)`: True on the frame `button` was let go.
+- `bool isMouseDragging(MouseButton button, float threshold = -1.0f)`: True while `button` is held and the mouse moved more than `threshold` points (-1: the default) since the press.
+- `bool isMouseHoveringRect(Vec2 min, Vec2 max, bool clip = true)`: True when the mouse is inside the screen rectangle `min` to `max` (inside the current clip too when `clip`).
+- `void setMouseCursor(int cursor)`: Cursor::
+- `bool isKeyPressed(Key key, bool repeat = true)`: true on the frame key was pressed (and as it repeats while held, with repeat)
+- `bool shortcut(Key key, int mods = Mod::None, bool global = true)`: the key with exactly those modifiers, this frame
+- `void setClipboardText(const char* text)`: puts text on the system clipboard
+- `[[nodiscard]] bool beginDragDropSource(int dragDropFlags = 0)`: Starts dragging from the last widget once the mouse is dragged off it; true while dragging: call setDragDropPayload(), draw a preview, then endDragDropSource().
+- `bool setDragDropPayload(const char* type, const void* data, size_t size, int cond = 0)`: What is dragged: `size` bytes copied from `data`, of `type` (a name of up to 32 letters that targets accept). Call inside beginDragDropSource().
+- `void endDragDropSource()`: Ends the drag source (only when beginDragDropSource() returned true).
+- `[[nodiscard]] bool beginDragDropTarget()`: Makes the last widget a place things can be dropped on; true while something is dragged over it: call acceptDragDropPayload(), then endDragDropTarget().
+- `void endDragDropTarget()`: Ends the drop target (only when beginDragDropTarget() returned true).
+- `struct Payload`: What is being dragged, as acceptDragDropPayload()/dragDropPayload() give it.
+- `[[nodiscard]] bool acceptDragDropPayload(const char* type, Payload& out, int dragDropFlags = 0)`: dropped here this frame
+- `bool dragDropPayload(const char* type, Payload* out = nullptr)`: something of that type is being dragged now
+- `class DrawList`: Shapes and text drawn into one layer: a window's (windowDrawList), over everything (foregroundDrawList) or under every window (backgroundDrawList). A value; cheap to copy. Points are window points.
+- `void* impl() const`: The backend's own draw list (backends only).
+- `void addLine(Vec2 a, Vec2 b, uint32_t colour, float thickness = 1.0f) const`: A line from `a` to `b`.
+- `void addRect(Vec2 min, Vec2 max, uint32_t colour, float rounding = 0.0f, float thickness = 1.0f, int drawFlags = 0) const`: A rectangle's outline from `min` to `max`, corners rounded by `rounding` (gui::DrawFlags::RoundCornersTop... picks which).
+- `void addRectFilled(Vec2 min, Vec2 max, uint32_t colour, float rounding = 0.0f, int drawFlags = 0) const`: A filled rectangle from `min` to `max`, corners rounded by `rounding`.
+- `void addQuad(Vec2 a, Vec2 b, Vec2 c, Vec2 d, uint32_t colour, float thickness = 1.0f) const`: The outline of a four-cornered shape through a, b, c, d.
+- `void addQuadFilled(Vec2 a, Vec2 b, Vec2 c, Vec2 d, uint32_t colour) const`: A filled four-cornered shape (convex) through a, b, c, d.
+- `void addTriangle(Vec2 a, Vec2 b, Vec2 c, uint32_t colour, float thickness = 1.0f) const`: A triangle's outline.
+- `void addTriangleFilled(Vec2 a, Vec2 b, Vec2 c, uint32_t colour) const`: A filled triangle.
+- `void addCircle(Vec2 center, float radius, uint32_t colour, int segments = 0, float thickness = 1.0f) const`: A circle's outline (`segments` 0: as many as its size needs).
+- `void addCircleFilled(Vec2 center, float radius, uint32_t colour, int segments = 0) const`: A filled circle (`segments` 0: as many as its size needs).
+- `void addEllipse(Vec2 center, Vec2 radius, uint32_t colour, float rotation = 0.0f, int segments = 0, float thickness = 1.0f) const`: An ellipse's outline: `radius` across and down, turned by `rotation` radians (`segments` 0: as many as its size needs).
+- `void addEllipseFilled(Vec2 center, Vec2 radius, uint32_t colour, float rotation = 0.0f, int segments = 0) const`: A filled ellipse: `radius` across and down, turned by `rotation` radians.
+- `void addText(Vec2 pos, uint32_t colour, const char* text, const char* end = nullptr) const`: Text in the current font at its current size, its top left corner at `pos`.
+- `void addText(Font* font, float size, Vec2 pos, uint32_t colour, const char* text, const char* end = nullptr, float wrapWidth = 0.0f) const`: Text in `font` at `size` (nullptr, 0: the current ones), wrapped at `wrapWidth` when above 0.
+- `void addPolyline(const Vec2* points, int count, uint32_t colour, float thickness, int drawFlags = 0) const`: A line through `count` points (gui::DrawFlags::Closed joins the last to the first).
+- `void addConvexPolyFilled(const Vec2* points, int count, uint32_t colour) const`: A filled shape through `count` points that has no dents (convex).
+- `void addConcavePolyFilled(const Vec2* points, int count, uint32_t colour) const`: A filled shape through `count` points, also one with dents (concave); slower than addConvexPolyFilled.
+- `void addBezierCubic(Vec2 p1, Vec2 p2, Vec2 p3, Vec2 p4, uint32_t colour, float thickness, int segments = 0) const`: A smooth curve from p1 to p4, bent towards p2 and p3 (`segments` 0: as many as it needs).
+- `void addBezierQuadratic(Vec2 p1, Vec2 p2, Vec2 p3, uint32_t colour, float thickness, int segments = 0) const`: A smooth curve from p1 to p3, bent towards p2.
+- `void addImage(TextureId texture, Vec2 min, Vec2 max, Vec2 uvMin = Vec2(0.0f), Vec2 uvMax = Vec2(1.0f), uint32_t colour = 0xFFFFFFFFu) const`: A picture (gui::texture) stretched over `min` to `max`; `uvMin`/`uvMax` pick a part of it, `colour` tints it.
+- `void addLineH(float x0, float x1, float y, uint32_t colour, float thickness, int drawFlags = 0) const`: An axis-aligned line drawn on whole pixels (khy::ui::line).
+- `void addLineV(float x, float y0, float y1, uint32_t colour, float thickness, int drawFlags = 0) const`: 
+- `void addArrow(Vec2 pos, uint32_t colour, int dir, float scale = 1.0f) const`: A right-pointing (Dir::Right) or other triangle arrow, as tree nodes draw it.
+- `void pathLineTo(Vec2 p) const`: 
+- `void pathFillConvex(uint32_t colour) const`: 
+- `void pushClipRect(Vec2 min, Vec2 max, bool intersectWithCurrent = false) const`: 
+- `void pushClipRectFullScreen() const`: 
+- `void popClipRect() const`: 
+- `void pushDrawFlag(int drawFlag, bool on) const`: DrawFlags:: for everything drawn until popDrawFlag (StrokeLegacy, ...)
+- `void popDrawFlag() const`: 
+- `void channelsSplit(int count) const`: 
+- `void channelsSetCurrent(int channel) const`: 
+- `void channelsMerge() const`: 
+- `DrawList windowDrawList()`: The current window's drawing list: shapes here are drawn with the window, under its later widgets and clipped to it.
+- `DrawList foregroundDrawList()`: A drawing list over every window (markers, drag previews).
+- `DrawList backgroundDrawList()`: A drawing list under every window (over the game).
+- `struct Node`: A dock node: one part of a docked layout. A split node has two children; a leaf node holds tabbed windows.
+- `struct Window`: What the layout code needs to know about one tool window.
+- `void clear(Id dockspace)`: removes every split under it
+- `Id split(Id node, int dir, float ratio, Id* rest)`: a new node at dir taking ratio; *rest gets the remainder
+- `void put(const char* window, Id node)`: docks a window into a node
+- `void finish(Id dockspace)`: ends a layout built with clear/split/put
+- `void setSize(Id node, Vec2 size)`: sets a node's size (before finish)
+- `bool node(Id id, Node& out)`: the node with that id; false when there is none
+- `bool centralNode(Id dockspace, Node& out)`: the dock space's middle node (the game in the editor); false when there is none
+- `bool window(Id id, Window& out)`: by gui::hash(name); false when it was never drawn
+- `bool window(const char* name, Window& out)`: the same, by name
+- `int windowCount()`: how many windows the tool UI knows
+- `bool windowAt(int index, Window& out)`: every window the tool UI knows, back to front
+- `bool hasSettings(Id window)`: the window was saved in the layout file
+- `bool nodeHolds(Id node, Id inside)`: inside is that node or one of its children
+- `bool tabs(Id node, std::vector<Id>& order, Id& shown)`: A node's tabs left to right (the windows' ids) and the one shown; false when it has no tabs now.
+- `void setTabs(Id node, const std::vector<Id>& order, Id shown)`: Puts a node's tabs in that order (windows not named keep their place after them) and shows `shown` (0: leaves it).
+- `void passMouseThrough(Id dockspace, Vec2 min, Vec2 max)`: Lets the mouse through the dock space to what is under it (the game's picture) in [min, max) for the next frame: a panel docked in the middle (the Scene view) otherwise holds the mouse there. Call it every frame.
+- `const char* saveIniSettings(size_t* size = nullptr)`: The layout file's text (window places and docks).
+- `void loadIniSettings(const char* text, size_t size = 0)`: replaces the window places and docks with a saved layout (size 0: up to the ending zero)
+- `enum class Space`: Local: turn and move along the model's own axes; World: along the world's.
+- `void beginFrame()`: Starts the move handles' frame; call once per frame after the tool UI frame began.
+- `void setDrawList(DrawList dl)`: Draws the handles into `dl` (a window's drawing list: the scene view's).
+- `void setRect(float x, float y, float width, float height)`: The screen rectangle the view's camera fills (the handles' viewport).
+- `void setOrthographic(bool ortho)`: True when the camera is orthographic (a top or side view).
+- `void setSize(float clipSpace)`: the handles' size as a share of the view
+- `void pushId(int id)`: keeps the handles of each model apart (one id each)
+- `void popId()`: undoes pushId()
+- `bool manipulate(const float* view, const float* projection, unsigned operation, Space space, float* matrix, float* delta = nullptr, const float* snap = nullptr)`: Moves *matrix (column-major 4x4) by what the mouse does on the handles; true when it changed. projection is OpenGL's (y up).
+- `bool isUsing()`: the handles are being dragged
+- `bool isOver()`: the mouse is over a handle
+- `void showDemoWindow(bool* open = nullptr)`: A window that shows every widget the tool UI has, with code for each (Dear ImGui's own demo window).

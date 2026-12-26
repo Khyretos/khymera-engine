@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>window · Khymera manual</title><meta name="description" content="The game&#x27;s window - which monitor it is on, and fullscreen."><link rel="canonical" href="https://khyretos.github.io/khymera-engine/reference/lua/window.html">
+<meta property="og:site_name" content="Khymera Engine"><meta property="og:title" content="window · Khymera manual"><meta property="og:description" content="The game&#x27;s window - which monitor it is on, and fullscreen."><meta property="og:image" content="https://khyretos.github.io/khymera-engine/_static/og-image.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<link rel="alternate" type="text/markdown" href="window.md" title="This page as Markdown">
+<link rel="icon" href="../../_static/favicon.ico" sizes="48x48"><link rel="icon" href="../../_static/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../../_static/apple-touch-icon.png"><meta name="theme-color" content="#0A0A0A">
+<link rel="stylesheet" href="../../_static/book.css">
+<script src="../../_static/theme.js"></script>
+</head><body class="kind-gen page-window">
+<a class="skip" href="#content">Skip to the text</a>
+<div class="layout">
+<aside class="sidebar" id="sidebar" aria-label="The manual">
+<a class="brand" href="../../index.html"><img class="on-dark" src="../../_static/logo.png" alt=""><img class="on-light" src="../../_static/mark-light.svg" alt=""><span>Khymera Engine<small>Manual</small></span></a>
+<form class="search" action="../../search.html" role="search"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 10m-7 0a7 7 0 1 0 14 0a7 7 0 1 0 -14 0" /><path d="M21 21l-6 -6" /></svg><input name="q" type="search" autocomplete="off" placeholder="Search the manual" aria-label="Search the manual"><kbd>/</kbd><div class="results" hidden></div></form>
+<nav class="tree" data-up="../.." data-here="reference/lua/window.html" aria-label="Chapters"><a href="../../contents.html">Contents</a></nav>
+</aside>
+<div class="main">
+<header class="topbar"><button type="button" class="menu" aria-label="Chapters" aria-controls="sidebar"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l16 0" /><path d="M4 12l16 0" /><path d="M4 18l16 0" /></svg></button><ol class="crumbs"><li><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l-2 0l9 -9l9 9l-2 0" /><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-7" /><path d="M9 21v-6a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v6" /></svg><span class="sr">Home</span></a></li><li><a href="../../parts/reference.html">Reference</a></li><li><a href="../lua-api.html">Lua API</a></li><li aria-current="page">window</li></ol>
+<div class="tools"><a class="tool" href="window.md" title="This page as plain Markdown (for AI tools)"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5m0 2a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2z" /><path d="M7 15v-6l2 2l2 -2v6" /><path d="M14 13l2 2l2 -2m-2 2v-6" /></svg><span>Markdown</span></a>
+<button type="button" class="tool theme" aria-label="Light or dark"><svg class="icon dark-only" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454z" /></svg><svg class="icon light-only" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 12m-4 0a4 4 0 1 0 8 0a4 4 0 1 0 -8 0" /><path d="M3 12h1m8 -9v1m8 8h1m-9 8v1m-6.4 -15.4l.7 .7m12.1 -.7l-.7 .7m0 11.4l.7 .7m-12.1 -.7l-.7 .7" /></svg></button></div></header>
+<div class="content-wrap"><main id="content"><article class="doc">
+<p class="kicker">Lua table · module ScriptModule</p>
+<h1 id="window"><code>window</code></h1>
+<p class="lead">The game&#x27;s window - which monitor it is on, and fullscreen.</p>
+<h2 id="description">Description<a class="anchor" href="#description">#</a></h2>
+<p>The game window (khy::Window). The player&#x27;s own choices live in the Settings menu; a game rarely needs these.</p>
+<h2 id="functions">Functions<a class="anchor" href="#functions">#</a></h2>
+<div class="table-wrap"><table class="summary"><thead><tr><th>Returns</th><th>Function</th><th>What it does</th></tr></thead><tbody>
+<tr><td><code class="type">nothing</code></td><td><a href="#close"><code>window.close(id)</code></a></td><td>Closes a window window.open gave (before the next frame); not the main one.</td></tr>
+<tr><td><code class="type">integer</code></td><td><a href="#display"><code>window.display(n?)</code></a></td><td>Which monitor the game is on (1 = first); give n to move it there.</td></tr>
+<tr><td><code class="type">table[]</code></td><td><a href="#displays"><code>window.displays()</code></a></td><td>Every monitor - {name, width, height, refresh, scale, primary} each.</td></tr>
+<tr><td><code class="type">boolean</code></td><td><a href="#fullscreen"><code>window.fullscreen(on?)</code></a></td><td>Whether the game is fullscreen; pass true or false to switch.</td></tr>
+<tr><td><code class="type">table</code></td><td><a href="#list"><code>window.list()</code></a></td><td>The extra windows open now, oldest first (not the main one).</td></tr>
+<tr><td><code class="type">integer, string</code></td><td><a href="#open"><code>window.open(title, w, h, monitor?)</code></a></td><td>Opens another window of this game (a local player&#x27;s own); its id, or nil, why.</td></tr>
+<tr><td><code class="type">number, number, number, number</code></td><td><a href="#place"><code>window.place(id)</code></a></td><td>Where a window sits beside the main one, in its fractions (x from 1), for the UI.</td></tr>
+<tr><td><code class="type">integer, integer</code></td><td><a href="#size"><code>window.size(id?)</code></a></td><td>A window&#x27;s size in pixels (none or 0 = the main one); 0, 0 when it is not open.</td></tr>
+</tbody></table></div>
+<h2 id="function-descriptions">Function descriptions<a class="anchor" href="#function-descriptions">#</a></h2>
+<section class="api-fn" id="close"><h3><code>window.close(id)</code><a class="anchor" href="#close">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Closes a window window.open gave (before the next frame); not the main one.</p>
+<p>The game goes on in the main window. Hook WindowClosed runs only when the player closes one.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>id</code></td><td><code>integer</code></td><td></td><td>The window&#x27;s id</td></tr></tbody></table></div>
+<p class="api-label">Errors</p><ul class="errors"><li>is not an extra window</li></ul>
+<div class="code" data-lang="lua"><div class="code-bar"><span>Example</span><button type="button" class="copy" aria-label="Copy the code"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></svg><span>Copy</span></button></div><pre><code class="language-lua"><span class="t-k">for</span> _, id <span class="t-k">in</span> <span class="t-bi">ipairs</span>(<a class="t-api" href="window.html#list" title="Engine function: open its page">window.list</a>()) <span class="t-k">do</span> <a class="t-api" href="window.html#close" title="Engine function: open its page">window.close</a>(id) <span class="t-k">end</span></code></pre></div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/modules/ScriptBindings.cpp#L4617">engine/src/modules/ScriptBindings.cpp:4617</a></p>
+</section>
+<section class="api-fn" id="display"><h3><code>window.display(n?) -&gt; n</code><a class="anchor" href="#display">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Which monitor the game is on (1 = first); give n to move it there.</p>
+<p>The number of the monitor the window is on, counting from 1. With n, moves the window to that monitor first.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>n</code> <span class="badge">optional</span></td><td><code>integer</code></td><td></td><td>Monitor to move to, 1..#window.displays()</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>n</code> <code>integer</code>: The monitor it is on now</li></ul>
+<p class="api-label">Errors</p><ul class="errors"><li>there is no monitor n</li></ul>
+<p class="api-label">Used in these recipes</p><div class="recipe-strip">
+<a class="recipe" href="../../cookbook/systems.html"><span>The game&#x27;s window</span></a>
+</div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/modules/ScriptBindings.cpp#L4174">engine/src/modules/ScriptBindings.cpp:4174</a></p>
+</section>
+<section class="api-fn" id="displays"><h3><code>window.displays() -&gt; monitors</code><a class="anchor" href="#displays">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Every monitor - {name, width, height, refresh, scale, primary} each.</p>
+<p>A list of the connected monitors, in the order window.display counts them.</p>
+
+<p class="api-label">Gives back</p><ul class="returns"><li><code>monitors</code> <code>table[]</code>: Each {name = string, width = integer, height = integer (pixels), refresh = number (Hz), scale = number (desktop scaling, 1 = 100%), primary = boolean}</li></ul>
+<div class="code" data-lang="lua"><div class="code-bar"><span>Example</span><button type="button" class="copy" aria-label="Copy the code"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></svg><span>Copy</span></button></div><pre><code class="language-lua"><span class="t-k">for</span> i, d <span class="t-k">in</span> <span class="t-bi">ipairs</span>(<a class="t-api" href="window.html#displays" title="Engine function: open its page">window.displays</a>()) <span class="t-k">do</span>
+  <span class="t-bi">print</span>(i, d.name, d.width .. <span class="t-s">"x"</span> .. d.height, d.refresh .. <span class="t-s">" Hz"</span>, d.primary <span class="t-k">and</span> <span class="t-s">"(primary)"</span> <span class="t-k">or</span> <span class="t-s">""</span>)
+<span class="t-k">end</span></code></pre></div>
+<p class="api-label">Used in these recipes</p><div class="recipe-strip">
+<a class="recipe" href="../../cookbook/systems.html"><span>The game&#x27;s window</span></a>
+</div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/modules/ScriptBindings.cpp#L4151">engine/src/modules/ScriptBindings.cpp:4151</a></p>
+</section>
+<section class="api-fn" id="fullscreen"><h3><code>window.fullscreen(on?) -&gt; on</code><a class="anchor" href="#fullscreen">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Whether the game is fullscreen; pass true or false to switch.</p>
+<p>With a boolean, switches fullscreen on or off. Returns whether it is fullscreen now.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>on</code> <span class="badge">optional</span></td><td><code>boolean</code></td><td></td><td>true = fullscreen, false = a window</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>on</code> <code>boolean</code>: Fullscreen now</li></ul>
+<p class="api-label">Used in these recipes</p><div class="recipe-strip">
+<a class="recipe" href="../../cookbook/systems.html"><span>The game&#x27;s window</span></a>
+</div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/modules/ScriptBindings.cpp#L4587">engine/src/modules/ScriptBindings.cpp:4587</a></p>
+</section>
+<section class="api-fn" id="list"><h3><code>window.list() -&gt; ids</code><a class="anchor" href="#list">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">The extra windows open now, oldest first (not the main one).</p>
+<p>Their ids, as window.open and players.window give them.</p>
+
+<p class="api-label">Gives back</p><ul class="returns"><li><code>ids</code> <code>table</code>: {id, ...}</li></ul>
+<div class="code" data-lang="lua"><div class="code-bar"><span>Example</span><button type="button" class="copy" aria-label="Copy the code"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></svg><span>Copy</span></button></div><pre><code class="language-lua"><span class="t-bi">print</span>(#<a class="t-api" href="window.html#list" title="Engine function: open its page">window.list</a>() .. <span class="t-s">" extra windows"</span>)</code></pre></div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/modules/ScriptBindings.cpp#L4624">engine/src/modules/ScriptBindings.cpp:4624</a></p>
+</section>
+<section class="api-fn" id="open"><h3><code>window.open(title, w, h, monitor?) -&gt; id, why</code><a class="anchor" href="#open">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Opens another window of this game (a local player&#x27;s own); its id, or nil, why.</p>
+<p>G640: an OS window beside the main one, with a swapchain of its own; every window is drawn in the same frame. <code>monitor</code> puts it on that screen (default: the screen after the main window&#x27;s). Local players get theirs from players.windows; the UI is drawn over it from window.place(id). nil on the OpenGL tier or a VR headset.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>title</code></td><td><code>string</code></td><td></td><td>Its title bar</td></tr><tr><td><code>w</code></td><td><code>integer</code></td><td></td><td>Width in points, 64..16384</td></tr><tr><td><code>h</code></td><td><code>integer</code></td><td></td><td>Height in points, 64..16384</td></tr><tr><td><code>monitor</code> <span class="badge">optional</span></td><td><code>integer</code></td><td></td><td>1..#window.displays()</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>id</code> <code>integer</code>: The window&#x27;s id (1 and up), or nil</li><li><code>why</code> <code>string</code>: Why it did not open</li></ul>
+<p class="api-label">Errors</p><ul class="errors"><li>is outside 64..16384 points</li><li>there is no monitor n</li></ul>
+<div class="code" data-lang="lua"><div class="code-bar"><span>Example</span><button type="button" class="copy" aria-label="Copy the code"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></svg><span>Copy</span></button></div><pre><code class="language-lua"><span class="t-k">local</span> id, why = <a class="t-api" href="window.html#open" title="Engine function: open its page">window.open</a>(<span class="t-s">"Map"</span>, <span class="t-n">800</span>, <span class="t-n">600</span>)</code></pre></div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/modules/ScriptBindings.cpp#L4596">engine/src/modules/ScriptBindings.cpp:4596</a></p>
+</section>
+<section class="api-fn" id="place"><h3><code>window.place(id) -&gt; x, y, w, h</code><a class="anchor" href="#place">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Where a window sits beside the main one, in its fractions (x from 1), for the UI.</p>
+<p>The windows sit side by side (the main one at 0, 0, 1, 1); the UI is drawn over every window from there, so an element placed at this rect (ui.property left/top/width/height in %) shows in that window. 0, 0, 0, 0 for a window that is not open or is minimised.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>id</code></td><td><code>integer</code></td><td></td><td>The window&#x27;s id</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>x</code> <code>number</code>: Left</li><li><code>y</code> <code>number</code>: Top</li><li><code>w</code> <code>number</code>: Width</li><li><code>h</code> <code>number</code>: Height</li></ul>
+<div class="code" data-lang="lua"><div class="code-bar"><span>Example</span><button type="button" class="copy" aria-label="Copy the code"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></svg><span>Copy</span></button></div><pre><code class="language-lua"><span class="t-k">local</span> x, y, w, h = <a class="t-api" href="window.html#place" title="Engine function: open its page">window.place</a>(<a class="t-api" href="players.html#window" title="Engine function: open its page">players.window</a>(<span class="t-n">2</span>))</code></pre></div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/modules/ScriptBindings.cpp#L4642">engine/src/modules/ScriptBindings.cpp:4642</a></p>
+</section>
+<section class="api-fn" id="size"><h3><code>window.size(id?) -&gt; w, h</code><a class="anchor" href="#size">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">A window&#x27;s size in pixels (none or 0 = the main one); 0, 0 when it is not open.</p>
+<p>The drawing area, as its swapchain has it.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>id</code> <span class="badge">optional</span></td><td><code>integer</code></td><td></td><td>The window&#x27;s id (default 0, the main window)</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>w</code> <code>integer</code>: Width in pixels</li><li><code>h</code> <code>integer</code>: Height in pixels</li></ul>
+<div class="code" data-lang="lua"><div class="code-bar"><span>Example</span><button type="button" class="copy" aria-label="Copy the code"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></svg><span>Copy</span></button></div><pre><code class="language-lua"><span class="t-k">local</span> w, h = <a class="t-api" href="window.html#size" title="Engine function: open its page">window.size</a>()</code></pre></div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/modules/ScriptBindings.cpp#L4634">engine/src/modules/ScriptBindings.cpp:4634</a></p>
+</section>
+</article><nav class="pager" aria-label="Previous and next"><a class="prev" href="wfc.html"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l14 0" /><path d="M5 12l6 6" /><path d="M5 12l6 -6" /></svg><span><small>Previous</small>wfc</span></a><a class="next" href="wire.html"><span><small>Next</small>wire</span><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l14 0" /><path d="M13 18l6 -6" /><path d="M13 6l6 6" /></svg></a></nav>
+<footer class="foot"><a href="https://kreative-kompas.com/"><img class="kk-sig on-light" src="../../_static/kk-signature-light.png" alt="A product of Kreative Kompas"><img class="kk-sig on-dark" src="../../_static/kk-signature-dark.png" alt="A product of Kreative Kompas"></a><p>Khymera Engine manual · built 2026-12-26 from <code>docs/</code> by <code>tools/docs_site/book.py</code> ·
+MIT licence · <a href="../../contents.html">Contents</a> · <a href="../../llms.txt">llms.txt</a></p></footer></main>
+<aside class="toc" aria-label="On this page"><p>On this page</p><ul><li class="l2"><a href="#description">Description</a></li><li class="l2"><a href="#functions">Functions</a></li><li class="l2"><a href="#function-descriptions">Function descriptions</a></li><li class="l3"><a href="#close">window.close</a></li><li class="l3"><a href="#display">window.display</a></li><li class="l3"><a href="#displays">window.displays</a></li><li class="l3"><a href="#fullscreen">window.fullscreen</a></li><li class="l3"><a href="#list">window.list</a></li><li class="l3"><a href="#open">window.open</a></li><li class="l3"><a href="#place">window.place</a></li><li class="l3"><a href="#size">window.size</a></li></ul></aside></div></div></div>
+<script src="../../nav.js"></script><script src="../../_static/book.js"></script>
+</body></html>

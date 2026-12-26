@@ -1,0 +1,9 @@
+# khy/Occlusion.h
+
+Credit: the test is conservative hierarchical-depth occlusion: Greene, Kass and Miller 1993, "Hierarchical Z-Buffer Visibility" (SIGGRAPH 1993, https://www.cs.princeton.edu/courses/archive/spring01/cs598b/papers/greene93.pdf). Idea only, nothing copied; ours keeps one level (the farthest depth of each 8x8 block) and reads it on the CPU two frames late.
+
+- `struct DepthMap`: Occlusion culling (ENG-F13): models hidden behind others are neither skinned, uploaded nor drawn. The usual way (a hierarchical depth buffer and GPU-driven indirect draws) needs every renderer rebuilt around indirect buffers. Ours keeps the CPU's batching: after each frame one compute dispatch shrinks its depth to a small map, each cell the farthest depth of an 8x8 block, straight into memory the CPU reads two frames later (no copy, no stall). A model's box is hidden when its nearest corner is farther than everything the map saw over the box's rectangle on screen, tested with the camera the map was made with. The two frames of delay show when the camera moves fast: something coming out from behind a wall can appear a frame or two late. Off by default (graphics setting "occlusionCulling"): it keeps the depth (memory bandwidth every frame) and pays off where many models hide behind others.
+- `bool valid() const`: True when the depth map is usable.
+- `glm::uvec2 depthMapSize(uint32_t w, uint32_t h)`: The map's size for a `w` x `h` depth image.
+- `DepthMap buildDepthMap(const float* depth, uint32_t w, uint32_t h, const glm::mat4& viewProj)`: The map of a `w` x `h` depth image (NDC depth, larger farther), on the CPU: the tests' reference for engine/shaders/depth_map.comp.
+- `bool occludedBy(const DepthMap& map, const glm::vec3& mn, const glm::vec3& mx)`: True when the world box `mn`..`mx` is certainly hidden behind what the map saw. Conservative: a box crossing the camera's plane, off the map's screen or over more than kMaxCells cells counts as visible.

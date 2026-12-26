@@ -1,0 +1,46 @@
+# khy/MpmWater.h
+
+The water's settings: the tank box, particle size and the physics.
+
+- `struct MpmWaterParams`: The water's settings: the tank box, particle size and the physics.
+- `struct MpmSpawn`: What a new particle is (MpmWaterParams::thermal): its temperature and whether it starts solid. Without thermal it is water at the air's temperature whatever this says.
+- `struct MpmHeatZone`: A region that heats or cools the water inside it (a hob under a pan, a freezer, a lava vent): particles in the box drift to `temperature` at `rate` (1/s).
+- `struct MpmWaterBody`: A body in the water: boxes and spheres the water pushes and is pushed by (crates, barrels, a boat's hull as a box, the tank's pillars). The caller fills these in before step() (khy::WaterBodyLink copies them from a RigidWorld) and reads deltaVelocity after it.
+- `class MpmWater`: On the CPU every pass is split over a TaskPool and the result does not depend on the thread count (particles write the grid in blocks, four colours of them one after another). On the GPU (setGpu; khy::MpmWaterGpu) the particles stay on the GPU and each step reads back positions and velocities. Pure C++ without a GPU: tests/test_mpm_water.cpp.
+- `const Params& params() const`: The settings.
+- `void setSoundSpeed(float c)`: Changing the tank or the cell size needs a new MpmWater; these can change any time.
+- `void setViscosity(float nu)`: Viscosity (Params::viscosity).
+- `void setTension(float t)`: Surface tension (Params::tension).
+- `void setThermalDiffusivity(float d)`: Params::thermal: how fast heat spreads
+- `void setGravity(const glm::vec3& g)`: Gravity in m/s^2.
+- `void add(const glm::vec3& position, const glm::vec3& velocity = glm::vec3(0.0f))`: One particle (clamped into the tank).
+- `void add(const glm::vec3& position, const glm::vec3& velocity, const Spawn& spawn)`: The same with a Spawn (its start temperature, solid or liquid).
+- `size_t fill(const glm::vec3& min, const glm::vec3& max, const glm::vec3& velocity = glm::vec3(0.0f))`: Water filling min..max: 2 x 2 x 2 particles a cell, jittered a little so they don't line up. Returns how many it added.
+- `size_t fill(const glm::vec3& min, const glm::vec3& max, const glm::vec3& velocity, const Spawn& spawn)`: The same with a Spawn.
+- `size_t fillMesh(const std::vector<glm::vec3>& vertices, const std::vector<uint32_t>& indices, const glm::mat4& transform, const Spawn& spawn = Spawn{}, const glm::vec3& velocity = glm::vec3(0.0f))`: The inside of a closed triangle mesh (an ice statue, a wax candle, a chocolate bunny), placed by `transform`, filled the same way (a point is inside when a ray from it crosses the surface an odd number of times). Returns how many it added.
+- `void clear()`: Removes every particle.
+- `void removeIf(const std::function<bool(size_t)>& pred)`: Removes particles for which pred(index) is true (order not kept).
+- `std::vector<MpmHeatZone>& heatZones()`: The heat zones, to change.
+- `void setAmbient(float temperature, float rate)`: Sets the air temperature and how fast the water follows it.
+- `std::vector<Body>& bodies()`: The solid bodies the water touches, to change.
+- `const std::vector<Body>& bodies() const`: The solid bodies.
+- `void setTaskPool(TaskPool* pool)`: Sets the thread pool the water uses.
+- `void setGpu(std::shared_ptr<MpmWaterGpu> gpu)`: Steps on the GPU from now on (null: the CPU). The particles move to the GPU at the next step; setGpu(nullptr) brings them back first.
+- `bool onGpu() const`: Whether a GPU stepper is set.
+- `void step(float dt)`: Moves the water forward by dt seconds.
+- `size_t size() const`: How many particles there are.
+- `float particleMass() const`: kg
+- `const std::vector<glm::vec3>& positions() const`: Each particle's position.
+- `const std::vector<glm::vec3>& velocities() const`: Each particle's velocity.
+- `const std::vector<float>& volumes() const`: Each particle's volume against its rest volume (< 1: squeezed). On the GPU: as of the last download (stepOnCpu, removeIf, setGpu).
+- `const std::vector<float>& temperatures() const`: Params::thermal: each particle's temperature (degrees C), whether it is solid (1) or liquid (0), and how far its latent heat has gone (0 = all solid .. 1 = all liquid; in between while melting or setting).
+- `const std::vector<uint8_t>& solids() const`: Each particle: 1 solid, 0 liquid.
+- `const std::vector<float>& meltFractions() const`: Each particle's melt fraction (0 solid .. 1 liquid).
+- `size_t solidCount() const`: How many particles are solid.
+- `struct Stats`: Counts of the last steps: sub-steps, time, speed and GPU use.
+- `const Stats& stats() const`: The counts.
+- `glm::ivec3 gridSize() const`: The grid this water uses (for the GPU and tests).
+- `glm::vec3 gridOrigin() const`: The grid's corner in the world.
+- `void stepOnCpu(float dt)`: One step on the CPU whatever setGpu says, from the GPU's state if that has it (KHY_MPM_GPU_CHECK compares the two). The GPU gets the result at its next step.
+- `struct GpuCheck`: KHY_MPM_GPU_CHECK: one step on both, from the same state, keeping the GPU's. How far apart the particles end up (float rounding and the GPU's fixed-point sums: well under a millimetre a step).
+- `GpuCheck checkGpuStep(float dt)`: Runs one step on the GPU and the CPU and compares them.

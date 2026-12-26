@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lua API · Khymera manual</title><meta name="description" content="Every function a game script can call."><link rel="canonical" href="https://khyretos.github.io/khymera-engine/reference/lua-api.html">
+<meta property="og:site_name" content="Khymera Engine"><meta property="og:title" content="Lua API · Khymera manual"><meta property="og:description" content="Every function a game script can call."><meta property="og:image" content="https://khyretos.github.io/khymera-engine/_static/og-image.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<link rel="alternate" type="text/markdown" href="lua-api.md" title="This page as Markdown">
+<link rel="icon" href="../_static/favicon.ico" sizes="48x48"><link rel="icon" href="../_static/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../_static/apple-touch-icon.png"><meta name="theme-color" content="#0A0A0A">
+<link rel="stylesheet" href="../_static/book.css">
+<script src="../_static/theme.js"></script>
+</head><body class="kind-gen page-lua-api">
+<a class="skip" href="#content">Skip to the text</a>
+<div class="layout">
+<aside class="sidebar" id="sidebar" aria-label="The manual">
+<a class="brand" href="../index.html"><img class="on-dark" src="../_static/logo.png" alt=""><img class="on-light" src="../_static/mark-light.svg" alt=""><span>Khymera Engine<small>Manual</small></span></a>
+<form class="search" action="../search.html" role="search"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 10m-7 0a7 7 0 1 0 14 0a7 7 0 1 0 -14 0" /><path d="M21 21l-6 -6" /></svg><input name="q" type="search" autocomplete="off" placeholder="Search the manual" aria-label="Search the manual"><kbd>/</kbd><div class="results" hidden></div></form>
+<nav class="tree" data-up=".." data-here="reference/lua-api.html" aria-label="Chapters"><a href="../contents.html">Contents</a></nav>
+</aside>
+<div class="main">
+<header class="topbar"><button type="button" class="menu" aria-label="Chapters" aria-controls="sidebar"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l16 0" /><path d="M4 12l16 0" /><path d="M4 18l16 0" /></svg></button><ol class="crumbs"><li><a href="../index.html"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l-2 0l9 -9l9 9l-2 0" /><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-7" /><path d="M9 21v-6a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v6" /></svg><span class="sr">Home</span></a></li><li><a href="../parts/reference.html">Reference</a></li><li aria-current="page">Lua API</li></ol>
+<div class="tools"><a class="tool" href="lua-api.md" title="This page as plain Markdown (for AI tools)"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5m0 2a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2z" /><path d="M7 15v-6l2 2l2 -2v6" /><path d="M14 13l2 2l2 -2m-2 2v-6" /></svg><span>Markdown</span></a>
+<button type="button" class="tool theme" aria-label="Light or dark"><svg class="icon dark-only" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454z" /></svg><svg class="icon light-only" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 12m-4 0a4 4 0 1 0 8 0a4 4 0 1 0 -8 0" /><path d="M3 12h1m8 -9v1m8 8h1m-9 8v1m-6.4 -15.4l.7 .7m12.1 -.7l-.7 .7m0 11.4l.7 .7m-12.1 -.7l-.7 .7" /></svg></button></div></header>
+<div class="content-wrap"><main id="content"><article class="doc">
+<h1 id="lua-api">Lua API</h1>
+<p class="lead">Every function a game script can call: 1349 functions in 112 tables, 80 events and 11 value types. Made from the engine's own bindings and <code>docs/api/lua/*.yaml</code> on every build, so it is never out of date.</p>
+<aside class="callout tip" role="note"><p class="callout-title"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h1m8 -9v1m8 8h1m-15.4 -6.4l.7 .7m12.1 -.7l-.7 .7" /><path d="M9 16a5 5 0 1 1 6 0a3.5 3.5 0 0 0 -1 3a2 2 0 0 1 -4 0a3.5 3.5 0 0 0 -1 -3" /><path d="M9.7 17l4.6 0" /></svg><span>How to read a function</span></p><p><code>audio.play(sound, opts?) -&gt; voice, reason</code>: a name with <code>?</code> may be left out; after <code>-&gt;</code> come the values it gives back. Click a name in any Lua example in this manual to land on its entry here.</p></aside>
+<div class="filter"><input type="search" placeholder="Filter the tables (physics, ui, sound...)" data-filter=".api-cards > a"></div>
+<div class="api-cards">
+<a class="api-card" href="lua/accessibility.html"><code>accessibility</code><span>What the player turned on in Accessibility settings, for the game to respect.</span><small>5 functions</small></a>
+<a class="api-card" href="lua/ai.html"><code>ai</code><span>Creature minds - senses, needs, moods and actions; orders; learning from examples.</span><small>25 functions</small></a>
+<a class="api-card" href="lua/anim.html"><code>anim</code><span>Animation played from code - clips with fades, layers, mixers (blend spaces) and events.</span><small>20 functions</small></a>
+<a class="api-card" href="lua/asset.html"><code>asset</code><span>The project&#x27;s assets by UUID - find one by its id, ask a path for its id, list them.</span><small>3 functions</small></a>
+<a class="api-card" href="lua/audio.html"><code>audio</code><span>Sounds - play files in 3D or flat, music, mixing buses, ducking and reverb.</span><small>21 functions</small></a>
+<a class="api-card" href="lua/blockout.html"><code>blockout</code><span>Blockout levels - read a level file, list what is wrong with it, bake it to a mesh, import a TrenchBroom .map.</span><small>6 functions</small></a>
+<a class="api-card" href="lua/breakable.html"><code>breakable</code><span>Objects that really break - stone, glass, wood, ice and iron boxes and balls.</span><small>43 functions</small></a>
+<a class="api-card" href="lua/bt.html"><code>bt</code><span>Behaviour trees - sequences, selectors, decorators and leaves that tick once a frame.</span><small>11 functions</small></a>
+<a class="api-card" href="lua/bullet.html"><code>bullet</code><span>Bullets that go through what they hit by what it is made of.</span><small>2 functions</small></a>
+<a class="api-card" href="lua/button.html"><code>button</code><span>Buttons in the world - walk up to one and press E (Y on a controller) to start or stop something.</span><small>8 functions</small></a>
+<a class="api-card" href="lua/callout.html"><code>callout</code><span>The pickup callout - a dot on a thing, a line to a label beside the crosshair with its name, condition and key.</span><small>3 functions</small></a>
+<a class="api-card" href="lua/camera.html"><code>camera</code><span>What the player sees - read the view, run cutscene paths, hold shots, shake.</span><small>14 functions</small></a>
+<a class="api-card" href="lua/carry.html"><code>carry</code><span>What the hands hold in Kreative Destruction</span><small>17 functions</small></a>
+<a class="api-card" href="lua/cart.html"><code>cart</code><span>Carts you push in Kreative Destruction (the wheelbarrow)</span><small>7 functions</small></a>
+<a class="api-card" href="lua/cb.html"><code>cb</code><span>Chaos Buddies match data and restart</span><small>4 functions</small></a>
+<a class="api-card" href="lua/cblobby.html"><code>cblobby</code><span>The Chaos Buddies lobby&#x27;s players and its walk-out</span><small>15 functions</small></a>
+<a class="api-card" href="lua/cbnet.html"><code>cbnet</code><span>Online play of Chaos Buddies</span><small>12 functions</small></a>
+<a class="api-card" href="lua/cbplayers.html"><code>cbplayers</code><span>Chaos Buddies&#x27; players on this screen: teams and cameras</span><small>2 functions</small></a>
+<a class="api-card" href="lua/character.html"><code>character</code><span>A walking character a script steers - the capsule players use, over the level&#x27;s bodies and a loaded scene.</span><small>11 functions</small></a>
+<a class="api-card" href="lua/charge.html"><code>charge</code><span>A hold-to-charge strike - the wind-up, the sweet spot, and a force and reach that grow with the charge.</span><small>3 functions</small></a>
+<a class="api-card" href="lua/city.html"><code>city</code><span>Worlds demo town dressing</span><small>4 functions</small></a>
+<a class="api-card" href="lua/clock.html"><code>clock</code><span>Day and night - time passes, the sun and moon move, the light follows.</span><small>17 functions</small></a>
+<a class="api-card" href="lua/codeedit.html"><code>codeedit</code><span>The in-game code editor - open a script of the running game and edit it.</span><small>5 functions</small></a>
+<a class="api-card" href="lua/combat.html"><code>combat</code><span>Melee fighters - weapons with combo tables, directional swings and guards, feints, parries, builds.</span><small>36 functions</small></a>
+<a class="api-card" href="lua/console.html"><code>console</code><span>The developer console (Shift+` in developer builds) - your game&#x27;s own cheat and test commands.</span><small>8 functions</small></a>
+<a class="api-card" href="lua/controls.html"><code>controls</code><span>A Lua demo&#x27;s buttons on the shared controls bar, and its presses.</span><small>3 functions</small></a>
+<a class="api-card" href="lua/coop.html"><code>coop</code><span>The second player of the dungeon demo</span><small>8 functions</small></a>
+<a class="api-card" href="lua/crowd.html"><code>crowd</code><span>Crowds on the navmesh - up to 1,024 agents that walk, steer and keep out of each other&#x27;s way.</span><small>11 functions</small></a>
+<a class="api-card" href="lua/data.html"><code>data</code><span>Game data - a game&#x27;s tools, vehicles, prices and other content in data/&lt;name&gt;.json, read as tables and kept up to date.</span><small>4 functions</small></a>
+<a class="api-card" href="lua/decal.html"><code>decal</code><span>Marks laid onto surfaces - scorches, splats, cracks, holes, puddles, footprints.</span><small>6 functions</small></a>
+<a class="api-card" href="lua/dep.html"><code>dep</code><span>Dependency graphs - can a game be finished? Soft locks, keys behind their doors, acts and diamonds.</span><small>6 functions</small></a>
+<a class="api-card" href="lua/door.html"><code>door</code><span>Doors you open on purpose - hold, push or pull with the stick; locked, rusty and barred doors.</span><small>7 functions</small></a>
+<a class="api-card" href="lua/dormancy.html"><code>dormancy</code><span>Buildings that stay one static mesh until a player is near or something hits them.</span><small>9 functions</small></a>
+<a class="api-card" href="lua/editor.html"><code>editor</code><span>Drive the live editor from a script - place, relight, tweak the mood, undo, save.</span><small>37 functions</small></a>
+<a class="api-card" href="lua/face.html"><code>face</code><span>Faces - expressions, lip sync from text or a voice&#x27;s loudness, and blinking.</span><small>9 functions</small></a>
+<a class="api-card" href="lua/fastener.html"><code>fastener</code><span>Nails, screws, bolts, straps and glue that hold breakable pieces and give.</span><small>6 functions</small></a>
+<a class="api-card" href="lua/felling.html"><code>felling</code><span>Trees cut where an axe hits them, that fall on the wood left, as the same model.</span><small>4 functions</small></a>
+<a class="api-card" href="lua/fsm.html"><code>fsm</code><span>State machines - flat, nested, pushdown, parallel and history states, from Lua or data.</span><small>20 functions</small></a>
+<a class="api-card" href="lua/fx.html"><code>fx</code><span>Particle effects by name - sparks, smoke, rain, dust; one-shots or running ones.</span><small>10 functions</small></a>
+<a class="api-card" href="lua/gen.html"><code>gen</code><span>World generators - one call makes a dungeon, a WFC level or (in the crowd demo&#x27;s tools) a town.</span><small>12 functions</small></a>
+<a class="api-card" href="lua/graph.html"><code>graph</code><span>Node graph tracing</span><small>2 functions</small></a>
+<a class="api-card" href="lua/hearing.html"><code>hearing</code><span>Noise that travels only through open ways - who hears a sound, how loud, and how alert they get.</span><small>11 functions</small></a>
+<a class="api-card" href="lua/hook.html"><code>hook</code><span>Run your functions when something happens (Think, Contact, Hit, ...); docs list every event.</span><small>4 functions</small></a>
+<a class="api-card" href="lua/house.html"><code>house</code><span>Generates livable Dutch houses (row of rijtjeshuizen, twee-onder-een-kap, villa) as layered pieces</span><small>3 functions</small></a>
+<a class="api-card" href="lua/impact.html"><code>impact</code><span>How a hit feels - shake by force, hit-stop, speed lines, a flash, particles and a sound from one call.</span><small>7 functions</small></a>
+<a class="api-card" href="lua/input.html"><code>input</code><span>Player input - named actions, button prompts, touch gestures and rumble.</span><small>19 functions</small></a>
+<a class="api-card" href="lua/interact.html"><code>interact</code><span>What a thing is for and where a body meets it - tags, grab points, sit areas, use zones.</span><small>24 functions</small></a>
+<a class="api-card" href="lua/khy.html"><code>khy</code><span>The basics every script has - logging, the game clock and run switches.</span><small>13 functions</small></a>
+<a class="api-card" href="lua/kidsmenu.html"><code>kidsmenu</code><span>The kids&#x27; goal menu - pick a goal with a gamepad, get a game process.</span><small>6 functions</small></a>
+<a class="api-card" href="lua/light.html"><code>light</code><span>Lamps a script places - point and spot lights, with or without shadows.</span><small>7 functions</small></a>
+<a class="api-card" href="lua/loc.html"><code>loc</code><span>Translations - the player&#x27;s language, plurals, numbers and right-to-left text.</span><small>12 functions</small></a>
+<a class="api-card" href="lua/materials.html"><code>materials</code><span>The shared materials (stone, brick, wood, steel ...) that structures, breakables and sounds read.</span><small>7 functions</small></a>
+<a class="api-card" href="lua/matgraph.html"><code>matgraph</code><span>Material graphs - a surface&#x27;s look from nodes, baked to texture maps any model can wear.</span><small>2 functions</small></a>
+<a class="api-card" href="lua/mist.html"><code>mist</code><span>Low mist on the ground that parts round whatever moves through it.</span><small>9 functions</small></a>
+<a class="api-card" href="lua/models.html"><code>models</code><span>3D models - load one, place copies of it, move, tint and animate them.</span><small>58 functions</small></a>
+<a class="api-card" href="lua/mood.html"><code>mood</code><span>Sky, sun, fog, colour look and ambience in one go, by name (docs/MOODS.md).</span><small>3 functions</small></a>
+<a class="api-card" href="lua/music.html"><code>music</code><span>Music that follows the game - segments, layers by intensity, beat-timed changes, stingers.</span><small>17 functions</small></a>
+<a class="api-card" href="lua/nav.html"><code>nav</code><span>Pathfinding - a navmesh from the level, paths, area costs, links and moving obstacles.</span><small>12 functions</small></a>
+<a class="api-card" href="lua/net.html"><code>net</code><span>Multiplayer - messages, calls the server answers, synced tables, groups (rooms).</span><small>18 functions</small></a>
+<a class="api-card" href="lua/online.html"><code>online</code><span>Online play of the dungeon demo</span><small>14 functions</small></a>
+<a class="api-card" href="lua/order.html"><code>order</code><span>Orders for units and companions - move, follow, attack, fetch, sit, with formations.</span><small>19 functions</small></a>
+<a class="api-card" href="lua/physics.html"><code>physics</code><span>Rigid bodies a script makes - boxes, balls, capsules, wedges and hulls that fall, bounce and join.</span><small>38 functions</small></a>
+<a class="api-card" href="lua/play.html"><code>play</code><span>Play-to-make blocks - spawn people, props and doors, knock over, push, score.</span><small>24 functions</small></a>
+<a class="api-card" href="lua/player.html"><code>player</code><span>The player character</span><small>91 functions</small></a>
+<a class="api-card" href="lua/players.html"><code>players</code><span>The players on one screen (split screen)</span><small>8 functions</small></a>
+<a class="api-card" href="lua/portal.html"><code>portal</code><span>Light portals - windows that let the sky&#x27;s light into a room (ENG-F17).</span><small>3 functions</small></a>
+<a class="api-card" href="lua/prefab.html"><code>prefab</code><span>Prefabs - a model with its own lights, effects, sounds and named points, placed as one.</span><small>11 functions</small></a>
+<a class="api-card" href="lua/probes.html"><code>probes</code><span>Light probes - bake, keep live, save and load the bounce light of a level (ENG-F15).</span><small>10 functions</small></a>
+<a class="api-card" href="lua/process.html"><code>process</code><span>Game process diagrams - the story of a game as tokens on a checked diagram.</span><small>14 functions</small></a>
+<a class="api-card" href="lua/profile.html"><code>profile</code><span>Profiling - frame times, the slowest modules and GPU passes, allocations, trace captures.</span><small>9 functions</small></a>
+<a class="api-card" href="lua/ragdoll.html"><code>ragdoll</code><span>Powered ragdolls - hits land on the struck part, the balance decides, limp bodies keep muscle tone, fallen ones get up.</span><small>7 functions</small></a>
+<a class="api-card" href="lua/rays.html"><code>rays</code><span>Ray-traced sun and moon shadows - switch modes and read their cost.</span><small>2 functions</small></a>
+<a class="api-card" href="lua/replay.html"><code>replay</code><span>Record, save and check replays of a run; claim a result to verify (ENG-F54).</span><small>6 functions</small></a>
+<a class="api-card" href="lua/rooms.html"><code>rooms</code><span>Fits furniture and other pieces into rooms by their boxes, never into a wall</span><small>3 functions</small></a>
+<a class="api-card" href="lua/rulebook.html"><code>rulebook</code><span>Rule books for generated places - a start, an end, a traced way, staged keys, bombs with a fallback.</span><small>6 functions</small></a>
+<a class="api-card" href="lua/rules.html"><code>rules</code><span>Game rules - facts and the rules they must keep (flying needs fuel), checked anywhere.</span><small>11 functions</small></a>
+<a class="api-card" href="lua/saves.html"><code>saves</code><span>Save slots for a &quot;Load game&quot; menu, with versions and migrations (docs/SAVING.md).</span><small>7 functions</small></a>
+<a class="api-card" href="lua/scene.html"><code>scene</code><span>Load and unload scene files (placed models and bodies), at once or in the background.</span><small>11 functions</small></a>
+<a class="api-card" href="lua/server.html"><code>server</code><span>Dedicated server scripts only - the server&#x27;s name, messages, kicks and leaderboards.</span><small>5 functions</small></a>
+<a class="api-card" href="lua/settings.html"><code>settings</code><span>Every player setting by key, and your game&#x27;s own rows in the shared Settings menu.</span><small>8 functions</small></a>
+<a class="api-card" href="lua/shading.html"><code>shading</code><span>Variable-rate shading - shade less where the eye doesn&#x27;t look (ENG-F06).</span><small>2 functions</small></a>
+<a class="api-card" href="lua/shapes.html"><code>shapes</code><span>A few simple parts that stand in for a model - boxes, cylinders, tapered pieces.</span><small>2 functions</small></a>
+<a class="api-card" href="lua/sight.html"><code>sight</code><span>Line-of-sight reveal - foes your character can&#x27;t see fade out, even through see-through walls.</span><small>6 functions</small></a>
+<a class="api-card" href="lua/sign.html"><code>sign</code><span>Signs in the world - a title and a line of text hanging at a point, facing the camera.</span><small>9 functions</small></a>
+<a class="api-card" href="lua/sky.html"><code>sky</code><span>The living sky&#x27;s knobs - stars, meteors, cloud motion, light, shadows and volume.</span><small>11 functions</small></a>
+<a class="api-card" href="lua/slots.html"><code>slots</code><span>Places on a character&#x27;s body where things are worn or carried.</span><small>6 functions</small></a>
+<a class="api-card" href="lua/spline.html"><code>spline</code><span>Smooth curves through points, and the paths the editor drew in the scene.</span><small>4 functions</small></a>
+<a class="api-card" href="lua/store.html"><code>store</code><span>Keep values between sessions - high scores, unlocks, what a player built.</span><small>5 functions</small></a>
+<a class="api-card" href="lua/subtitles.html"><code>subtitles</code><span>Captions for speech, sounds and notes, translated and shown the player&#x27;s way.</span><small>4 functions</small></a>
+<a class="api-card" href="lua/surf.html"><code>surf</code><span>A surf spot&#x27;s breaking waves - sets, peel, whitewater - the same for every player.</span><small>10 functions</small></a>
+<a class="api-card" href="lua/teams.html"><code>teams</code><span>A game&#x27;s teams and team colours, from data/teams.json; the lobby&#x27;s picks on top.</span><small>7 functions</small></a>
+<a class="api-card" href="lua/terrain.html"><code>terrain</code><span>Terrain - hills from noise or a picture, sculpting, painting, erosion, scatter, grass.</span><small>38 functions</small></a>
+<a class="api-card" href="lua/thing.html"><code>thing</code><span>Things made of parts - add and remove a model, light, trigger area, body or your own state while the game runs, and find things by their parts.</span><small>11 functions</small></a>
+<a class="api-card" href="lua/timeline.html"><code>timeline</code><span>Cutscenes and sequences - keyframe tracks, events, markers, clips on a clock.</span><small>21 functions</small></a>
+<a class="api-card" href="lua/timer.html"><code>timer</code><span>Run a function later, once or again and again, on the game clock.</span><small>4 functions</small></a>
+<a class="api-card" href="lua/tune.html"><code>tune</code><span>Game settings - tick boxes, sliders and text the editor shows for the game (weapons, jump, speed, a tool&#x27;s model), kept in tuning.json.</span><small>6 functions</small></a>
+<a class="api-card" href="lua/twod.html"><code>twod</code><span>2D games - tilemaps, sprites, Tiled/LDtk/Aseprite, platformer and rigid physics, lights.</span><small>48 functions</small></a>
+<a class="api-card" href="lua/ui.html"><code>ui</code><span>Script menus and HUDs - RML documents, text, classes, clicks, drag and drop, animation.</span><small>29 functions</small></a>
+<a class="api-card" href="lua/Vec.html"><code>Vec</code><span>Makes a 3D vector, Vec(x, y, z).</span><small>1 function</small></a>
+<a class="api-card" href="lua/vehicle.html"><code>vehicle</code><span>Drivable bikes and cars made from a model.</span><small>26 functions</small></a>
+<a class="api-card" href="lua/video.html"><code>video</code><span>Films what the window shows</span><small>3 functions</small></a>
+<a class="api-card" href="lua/view.html"><code>view</code><span>Camera views of the cookbook player</span><small>3 functions</small></a>
+<a class="api-card" href="lua/vkeyboard.html"><code>vkeyboard</code><span>An on-screen keyboard - show it, switch its layer, press keys from code.</span><small>6 functions</small></a>
+<a class="api-card" href="lua/voxel.html"><code>voxel</code><span>Voxel worlds for caves, overhangs and ground you can dig into and build on.</span><small>19 functions</small></a>
+<a class="api-card" href="lua/vpad.html"><code>vpad</code><span>The on-screen controller (stick, buttons, look drag) on a computer with a keyboard and mouse.</span><small>2 functions</small></a>
+<a class="api-card" href="lua/water.html"><code>water</code><span>Lakes, ponds, pools and rivers with waves, foam and shallows (ENG-F30, ENG-F87).</span><small>8 functions</small></a>
+<a class="api-card" href="lua/weather.html"><code>weather</code><span>Weather - clear to storm, fog and snow, with wind, wet ground, lightning and hooks.</span><small>17 functions</small></a>
+<a class="api-card" href="lua/wfc.html"><code>wfc</code><span>Wave Function Collapse - fill a grid with pieces that fit their neighbours (dungeons, towns, rooms).</span><small>5 functions</small></a>
+<a class="api-card" href="lua/window.html"><code>window</code><span>The game&#x27;s window - which monitor it is on, and fullscreen.</span><small>8 functions</small></a>
+<a class="api-card" href="lua/wire.html"><code>wire</code><span>Wires - an output of one thing (a button, a zone) drives an input of another (a door), set up in the editor or in Lua.</span><small>6 functions</small></a>
+<a class="api-card" href="lua/world.html"><code>world</code><span>Streamed open worlds - cells near the player load, far ones unload, no loading stops.</span><small>17 functions</small></a>
+<a class="api-card" href="lua/zone.html"><code>zone</code><span>Trigger areas - boxes, spheres and capsules that tell when something goes in, stays in and comes out.</span><small>10 functions</small></a>
+</div>
+<h2 id="events-and-types">Events and value types<a class="anchor" href="#events-and-types">#</a></h2><p><a href="lua-events.html">Events (hooks)</a>: what <code>hook.Add</code> can listen to. <a href="lua-types.html">Value types</a>: <code>Vec</code> and the other values functions take and give.</p>
+</article><nav class="pager" aria-label="Previous and next"><a class="prev" href="../parts/reference.html"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l14 0" /><path d="M5 12l6 6" /><path d="M5 12l6 -6" /></svg><span><small>Previous</small>Reference</span></a><a class="next" href="lua/accessibility.html"><span><small>Next</small>accessibility</span><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l14 0" /><path d="M13 18l6 -6" /><path d="M13 6l6 6" /></svg></a></nav><section class="backlinks"><h2>Pages that link here</h2><ul><li><a href="../tutorials/03-pickups.html">3. Script a pickup</a></li><li><a href="../tutorials/04-sound.html">4. Add sound</a></li><li><a href="../manual/index.html">About this manual</a></li><li><a href="../cookbook/algorithms.html">Algorithms</a></li><li><a href="../manual/demo-anatomy.html">Anatomy of a demo</a></li><li><a href="../cookbook/cpp.html">C++</a></li><li><a href="../manual/howto/declare-a-function.html">Declare a function and hook an event</a></li><li><a href="../EXAMPLES.html">Examples</a></li><li><a href="../manual/layers.html">Layers and backends</a></li><li><a href="../manual/make/scribble_dungeon.html">Make this: a 2D dungeon game seen from the top, isometric or from the side</a></li><li><a href="../manual/make/two_d_demo.html">Make this: a 2D game (platformer, puzzle, lit cave)</a></li><li><a href="../manual/make/dungeon_demo.html">Make this: a dark dungeon crawler lit by a torch (souls-like, horror)</a></li><li><a href="../manual/make/wfc_demo.html">Make this: a dungeon or a town that builds itself from kit pieces (Wave Function Collapse)</a></li><li><a href="../manual/make/rollback_fight.html">Make this: a fighting game or any 1v1 game that must feel instant online</a></li><li><a href="../manual/make/biomes.html">Make this: a fly-through of generated landscapes (meadow, alpine, desert)</a></li><li><a href="../manual/make/break_the_city.html">Make this: a game made as a process diagram (rounds, a timer, a goal, what happens when you fall)</a></li></ul></section>
+<footer class="foot"><a href="https://kreative-kompas.com/"><img class="kk-sig on-light" src="../_static/kk-signature-light.png" alt="A product of Kreative Kompas"><img class="kk-sig on-dark" src="../_static/kk-signature-dark.png" alt="A product of Kreative Kompas"></a><p>Khymera Engine manual · built 2026-12-26 from <code>docs/</code> by <code>tools/docs_site/book.py</code> ·
+MIT licence · <a href="../contents.html">Contents</a> · <a href="../llms.txt">llms.txt</a></p></footer></main>
+</div></div></div>
+<script src="../nav.js"></script><script src="../_static/book.js"></script>
+</body></html>

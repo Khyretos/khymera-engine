@@ -1,0 +1,11 @@
+# khy/AsepriteFile.h
+
+Sprites drawn in Aseprite or LibreSprite (.aseprite / .ase), read as they are saved, with no export step (ENG-F19, docs/TWO_D.md "Aseprite sprites"). Written from the published file format (https://github.com/aseprite/aseprite/blob/main/docs/ase-file-specs.md), every read bounds-checked: a broken or hostile file is refused, never read past. What it gives: each frame flattened (the visible layers blended normally, with layer and cel opacity; hidden layers, hidden groups and reference layers left out), each frame's duration, and the animation tags. RGBA, grayscale and indexed sprites; zlib-compressed and raw cels; linked cels. Not read: tilemap layers, blend modes other than normal (drawn as normal), slices and user data.
+
+- `struct AsepriteFile`: Sprites drawn in Aseprite or LibreSprite (.aseprite / .ase), read as they are saved, with no export step (ENG-F19, docs/TWO_D.md "Aseprite sprites"). Written from the published file format (https://github.com/aseprite/aseprite/blob/main/docs/ase-file-specs.md), every read bounds-checked: a broken or hostile file is refused, never read past. What it gives: each frame flattened (the visible layers blended normally, with layer and cel opacity; hidden layers, hidden groups and reference layers left out), each frame's duration, and the animation tags. RGBA, grayscale and indexed sprites; zlib-compressed and raw cels; linked cels. Not read: tilemap layers, blend modes other than normal (drawn as normal), slices and user data.
+- `struct Frame`: One frame: its pixels and how long it shows.
+- `struct Tag`: A named range of frames and how it plays.
+- `enum class Direction : uint8_t`: How a tag plays: forward, reverse or ping-pong.
+- `std::vector<int> sequence() const`: The frames it plays in order, one loop (a ping-pong goes there and back without repeating its ends).
+- `[[nodiscard]] bool readAseprite(std::span<const uint8_t> bytes, AsepriteFile& out, std::string& error)`: Reads one from its bytes; false with `error` saying what is wrong.
+- `std::vector<uint8_t> asepriteSheet(const AsepriteFile& file, int columns, int& sheetWidth, int& sheetHeight)`: The frames side by side in a sheet (`columns` across, as many rows as it takes), for an atlas: width * columns by height * rows pixels.

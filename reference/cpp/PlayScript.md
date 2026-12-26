@@ -1,0 +1,43 @@
+# khy/PlayScript.h
+
+The play blocks in Lua (docs/PLAY_TO_MAKE.md, "One set of building blocks"): the functions and events the Simple palette, the node graph and plain Lua scripts all use. The game provides the world (IPlayWorld: the sandbox's placed things, ragdolls, sounds); this file binds it as `play.*` and documents every binding, which is where the node graph's library comes from (khy/NodeGraph.h).
+
+- `class IPlayWorld`: Things a script spawns belong to it: they go when it is unloaded or reloaded (like everything else a script makes), so a graph edited while playing doesn't pile up copies.
+- `struct BlockInfo`: kind: "character", "prop", "tool"
+- `virtual std::vector<BlockInfo> blocks() const = 0`: Every block a script may spawn (play.blocks()).
+- `virtual uint32_t spawn(const std::string& block, const glm::vec3& position, float yawDegrees, const std::string& owner) = 0`: 0 when the block is unknown or its assets aren't on disk.
+- `virtual bool remove(uint32_t thing) = 0`: Takes a thing out of the world; false when there is no such thing.
+- `virtual bool exists(uint32_t thing) const = 0`: Whether the thing is still in the world.
+- `virtual bool ragdoll(uint32_t thing, const glm::vec3& push) = 0`: people only
+- `virtual bool standUp(uint32_t thing) = 0`: Gets a fallen person back on their feet; false when it can't.
+- `virtual bool isDown(uint32_t thing) const = 0`: Whether a person is down (fallen over).
+- `virtual bool swingAt(uint32_t thing) = 0`: the bat swings through them
+- `virtual bool stagger(uint32_t thing, const glm::vec3& push)`: A shove a person tries to stay up through (khy::ActiveRagdoll, docs/PROCEDURAL_ANIMATION.md); a big one still knocks them over. Worlds without joint motors just knock them over.
+- `virtual bool lookAt(uint32_t , uint32_t , const glm::vec3& )`: A person keeps turning their head (and a little of the spine) toward `atThing` if not 0, else the place `at` if finite, else you (the camera); lookAway ends it. thingatThingat
+- `virtual bool lookAway(uint32_t )`: Ends lookAt(); false when the thing wasn't looking. thing
+- `virtual void sound(const std::string& name, const glm::vec3& position) = 0`: Plays a sound from playSoundNames() at a place.
+- `virtual void say(const std::string& text) = 0`: Gives the player `text` (the game decides how it shows).
+- `virtual double addScore(double points) = 0`: returns the new score
+- `virtual double score() const = 0`: The score now.
+- `virtual void setScore(double points)`: Sets the score (by default through addScore).
+- `virtual bool push(uint32_t thing, const glm::vec3& push)`: A shove for anything (metres per second): props that move slide and tumble, people stagger. False when it can't be moved.
+- `virtual bool moveTo(uint32_t , const glm::vec3& )`: Straight to a place (its bottom middle). False when it can't be moved. thingposition
+- `virtual bool setOpen(uint32_t , bool )`: Doors (the "door" block): swing open or shut. False for anything else. thingopen
+- `virtual bool isOpen(uint32_t ) const`: Whether a door is open; false for anything else. thing
+- `virtual glm::vec3 position(uint32_t thing) const = 0`: Where the thing is in the world.
+- `virtual glm::vec3 facing(uint32_t ) const`: The way it faces, flat, one metre long (+z turned by its yaw). thing
+- `virtual std::vector<uint32_t> all(const std::string& ) const`: Every thing of `block` in the world now, oldest first. block
+- `virtual std::string blockOf(uint32_t thing) const = 0`: The block a thing was spawned from ("" when unknown).
+- `virtual void removeOwnedBy(const std::string& owner) = 0`: Everything spawned by `owner` (a script's source) goes.
+- `const std::vector<std::string>& playSoundNames()`: Sound names play.sound knows (the audio module's impact materials plus "bonk"), in the order the node editor lists them.
+- `std::vector<ApiFunction> playApiFunctions()`: The play.* functions and events, documented (khy/LuaApi.h). Available without a VM so tools and tests can list them.
+- `std::vector<ApiEvent> playApiEvents()`: The play events ("Hit", "Clicked", ...) with their fields, documented.
+- `void bindPlayBlocks(ScriptVM& vm, IPlayWorld& world)`: Binds play.* on `vm` over `world` and documents the play events. `world` must outlive vm. Unloading a script removes what it spawned (IPlayWorld::removeOwnedBy).
+- `struct PlayHit`: The engine side of the events: the game calls these when they happen.
+- `void firePlayHit(ScriptVM& vm, const PlayHit& hit)`: Fires "Hit" on the scripts' hooks.
+- `void firePlayClicked(ScriptVM& vm, uint32_t thing, const glm::vec3& point, const std::string& block)`: Fires "Clicked": someone tapped `thing` at `point`.
+- `void firePlayPlaced(ScriptVM& vm, uint32_t thing, const glm::vec3& point, const std::string& block)`: Fires "Placed": `thing` was put in the world at `point`.
+- `void firePlayFellOver(ScriptVM& vm, uint32_t thing, const std::string& block)`: Fires "FellOver": a person fell over.
+- `void firePlayStoodUp(ScriptVM& vm, uint32_t thing, const std::string& block)`: Fires "StoodUp": a person got back up.
+- `struct PlayTouch`: `with` is the block of `other`, or "you" when it is the player walking about.
+- `void firePlayTouched(ScriptVM& vm, const PlayTouch& touch)`: Fires "Touched" on the scripts' hooks.

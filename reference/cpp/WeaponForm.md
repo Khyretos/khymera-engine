@@ -1,0 +1,49 @@
+# khy/WeaponForm.h
+
+The weapon form: a weapon style's ready stance and its four basic attacks (thrust, overhead, from the left, from the right) as data, aimed where the fighter points, on the whole body: both hands on the weapon, the chest wound up and unwound, the feet in a fighting stance that steps with the cut.
+
+- `struct WeaponFormKey`: One moment of a form.
+- `inline glm::vec3 formMainElbow()`: The elbows' usual ways (body frame), when a key gives none.
+- `inline glm::vec3 formOffElbow()`: Where the off hand's elbow points, in the body's space.
+- `glm::vec3 formMainElbowFor(const glm::vec3& hand)`: The main elbow's way when a key gives none, by where the hand is (`hand`: the key's, arm lengths from the shoulder, y up): down and a little out as usual, turning up and out as the hand rises above the shoulder (from 0.05 to 0.3 up), the way Kees set the ox guard's by hand (2026-12-04: [0.5, 0.85, -0.1]). A high guard's elbow does not hang under the hilt.
+- `glm::vec3 formOffElbowFor(const glm::vec3& hand)`: The other elbow's: down and in at any height (raised, its forearm crossed the head on a high two-handed guard).
+- `enum class FormStep : uint8_t`: What the feet do with an attack.
+- `const char* toString(FormStep s)`: The step's name, for logs and the form's info.
+- `struct WeaponFormAttack`: One attack of a style: its three keys and its step.
+- `struct WeaponFormStance`: The fighting stance: where the feet stand under the body. Lengths are in leg lengths (thigh + calf).
+- `struct WeaponFormData`: A weapon style: the stance, the guard and the attacks.
+- `bool hasGrip() const`: True when this style moves or turns the weapon in the hand (either value not zero).
+- `const WeaponFormAttack& attack(SwingFrom from) const`: The attack for a swing from this side (the swing's own side, else the one for any side).
+- `std::vector<std::string> check() const`: Everything wrong with it: an attack missing, a strike that doesn't reach out, an edge along its own blade.
+- `WeaponFormData swordFormData()`: The engine's one-handed sword (khy/SwordForm.h's keys) as a style: what Weapon::form "sword" has always been.
+- `[[nodiscard]] bool loadWeaponForm(const std::string& text, WeaponFormData& out, std::string* error = nullptr)`: Reads a style from JSON or YAML (assets/combat/*.form.json). False with the reason in `error`.
+- `[[nodiscard]] bool loadWeaponFormFile(const std::filesystem::path& file, WeaponFormData& out, std::string* error = nullptr)`: Reads a weapon form file; false with why on error.
+- `std::string weaponFormText(const WeaponFormData& data)`: A style as its file's text (JSON, the layout of assets/combat/*.form.json), and written to a file: the comment lines above the file's first brace are kept, the rest is written anew (the editor's Weapon Styles view saves a style this way). False with the reason in `error`.
+- `[[nodiscard]] bool saveWeaponFormFile(const std::filesystem::path& file, const WeaponFormData& data, std::string* error = nullptr)`: Writes a weapon form file; false with why on error.
+- `std::vector<WeaponFormData> loadWeaponForms(const std::filesystem::path& folder, std::vector<std::string>* errors = nullptr)`: Every *.form.json / *.form.yml in a folder.
+- `glm::quat weaponFormGripTurn(const WeaponFormData& data)`: The style's grip turn (WeaponFormData::gripTurn) as a rotation in the blade's axes (yaw, then pitch, then roll, as a hand pose's degrees).
+- `glm::mat3 weaponFormBladeAxes(const glm::vec3& along, const glm::vec3& edge)`: The blade's axes from its way along and its edge: z along, y the edge square to it, x across (x = y cross z).
+- `WeaponFormKey mixFormKeys(const WeaponFormKey& a, const WeaponFormKey& b, float t)`: Between two keys: the hand on an arc about the shoulder, the blade turned, the chest's turn and bow eased.
+- `WeaponFormKey aimFormKey(const WeaponFormKey& k, float yaw, float pitch)`: A key turned to an aim: `yaw` degrees to the right and `pitch` degrees up, about the shoulder.
+- `struct WeaponFormPose`: This frame of a form.
+- `class WeaponForm`: Where a style is: the guard, or an attack's phases.
+- `void setData(std::shared_ptr<const WeaponFormData> data)`: Takes another form's data (nothing: the built-in sword form); the pose starts again from its guard.
+- `const WeaponFormData& data() const`: The form's data as set.
+- `void change(std::shared_ptr<const WeaponFormData> data, float seconds = 0.3f)`: Another style of the same weapon (the high guard to the plough): the blade goes from where it is to the new style's guard over `seconds`; the feet keep the foot they lead with, the weapon stays drawn. A cut under way is given up for it.
+- `void draw(float seconds = 0.4f)`: Takes the weapon up (into the guard) or puts it away, over `seconds`.
+- `void sheathe(float seconds = 0.4f)`: Puts the weapon away over that many seconds.
+- `void start(SwingFrom from, float windup, float active, float recovery, float aimYaw = 0.0f, float aimPitch = 0.0f)`: An attack begins now, from wherever the blade is, aimed `aimYaw` degrees to the right and `aimPitch` up of straight ahead: wind-up to the chamber over `windup` seconds, to the strike over `active`, to the end over the first third of `recovery`, where it stays cocked for the next attack; with none it goes back to the guard.
+- `void toGuard(float seconds = 0.25f)`: Back to the guard from where it is (a block, a stagger, a cancelled attack), over `seconds`.
+- `void update(float dt)`: 
+- `void walk(float ahead, float right, float turn = 0.0f)`: The body is being moved over the floor by the game (walking, strafing, backing off, turning) while the style is up: its speed in stance depths a second in its own frame (`ahead`, `right`) and its turn in radians a second to its right. Set every frame before update(); the feet then stay where they stand on the floor and step after the body one at a time, each on its own side (they never cross), the lead foot first going ahead, the rear one first going back; standing still they step home into the stance. An attack's own step (pass, lunge) takes the feet over while it lasts.
+- `const WeaponFormPose& now() const`: The whole-body pose now, as the last update left it.
+- `bool cutting() const`: True while a cut is under way (a strike has begun and not yet come back to the guard).
+- `float takeAdvance()`: Metres (in stances: times the stance's depth) the body is to go forward since the last call: a passing step carries the body with it. The game moves the body by it along its facing; the feet count on it.
+- `bool leadLeft() const`: A left-handed fighter: the whole form mirrored (applyWeaponForm's `left`); the lead foot with it.
+- `struct WeaponFormRig`: The bones a form moves, found once per rig by their canonical names (canonicalBoneName).
+- `bool valid() const`: True when both arms are found in the rig.
+- `bool hasLegs() const`: True when both legs and the pelvis are found in the rig.
+- `WeaponFormRig weaponFormRig(const ModelData& rig)`: Finds the arms, legs and pelvis of a rig by their bone names, with the lengths the form needs.
+- `struct WeaponFormResult`: What applyWeaponForm did, for the checks (tests, the motion verifier, the proof film's numbers).
+- `struct WeaponFormContactState`: Kept between frames by the caller for applyWeaponForm's body contact: the elbows stay on the side they were swung to.
+- `WeaponFormResult applyWeaponForm(const ModelData& rig, std::vector<glm::mat4>& bones, const WeaponFormRig& parts, const WeaponFormData& data, const WeaponFormPose& pose, const glm::vec3& alongInHand, const glm::vec3& edg`: Puts the body in `pose` on model-space bones (ModelModule's pose modifier): the feet in the stance or stepping, the hips and chest turned, the main arm to the key (two-bone IK, the elbow down and out), the other hand onto the weapon, the head kept on the aim. `alongInHand` and `edgeInHand` are the blade's length and its edge in the main hand bone's frame; `left` a left-handed fighter (everything mirrored); `weight` 0..1 how much of the clip's body it takes over (times pose.drawn). `unitsPerMetre` is how many model-space units a metre is (1 / the instance's scale: a model made in centimetres and drawn at 0.01 has 100), for the lengths a style gives in metres (where the second hand holds the weapon). `self` (khy/BodyContact.h, made once from the same model): the arms are kept out of the fighter's own body; the elbows swing round first, then the weapon or the free hand gives way. Nothing: the pose is the style's as it is.

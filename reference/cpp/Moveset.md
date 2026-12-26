@@ -1,0 +1,45 @@
+# khy/Moveset.h
+
+Movesets (task 175): weapons, their combo tables and the body that swings them, on top of khy/Combat.h. Weight means intention, not slowness: every move has a wind-up you can feint out of, a committed active part and a short recovery that chains into the next move. Light x3 and heavy x2 with switches between them, directional swings (left, right, overhead, thrust) mirrored for a left-handed fighter, and builds that trade speed for power.
+
+- `enum class MoveInput : uint8_t`: The kind of attack input: light or heavy.
+- `const char* toString(MoveInput in)`: The input's name.
+- `enum class Hand : uint8_t`: Which hand: right or left.
+- `struct Build`: A body: mass, strength and agility (Kees: "If you are a lighter built person or character, you should be able to move faster and attack faster with less power"). 1 = an average fighter of 75 kg. - agility scales the clip rate and move speed (wind-up and recovery shrink; the active part keeps most of its length so a hit still reads), - strength scales damage, poise damage, knockback and momentum, - mass scales poise and how far a blow moves you (CombatStats::mass), and slows you a little.
+- `static Build light()`: 60 kg, quick, hits softer
+- `static Build medium()`: 75 kg
+- `static Build heavy()`: 95 kg, slow, hits hard, hard to move
+- `float speed() const`: How much faster than average this body moves and swings (agility against mass). About 1.2 light, 1 medium, 0.85 heavy.
+- `float power() const`: How much harder it hits (strength with a little of the mass behind it).
+- `AttackDesc apply(AttackDesc a) const`: the attack timed by speed() and hitting with power()
+- `CombatStats apply(CombatStats s) const`: the body's mass, poise, stamina and dodge for this build
+- `struct ComboMove`: One move of a weapon's combo table.
+- `std::vector<std::string> clipNames() const`: The names of the clips this move plays.
+- `enum class StrikeKind : uint8_t`: Task 196 (Kees: "you define ... where the actual pain point or the hit point is ... the animation will try to make that part hit the target"): what of a weapon strikes. The weapon's cross-section past the hand has a wide way (a blade's edges, a hammer head's length: face to back) and a thin way (a blade's flats). An edge or a face strikes when the weapon moves along its wide way; moving along its thin way is the flat, which hits for `wrongScale` of the damage and never cuts. A point strikes moving along its length (a thrust always leads with the tip). The hand rolls the weapon about its length (at most `aimDegrees`, a forearm's turn) so the striking side leads the swing, and tilts a thrust's point up to `thrustTilt` degrees onto the target.
+- `const char* toString(StrikeKind k)`: "edge", "face" or "point"
+- `struct StrikeSurface`: What strikes, where along the weapon and how the hand turns it (above).
+- `struct Weapon`: A weapon: its name, grip, shield and the combos it has.
+- `const ComboMove* find(const std::string& id) const`: A combo move by id, or null.
+- `const ComboMove* pick(const ComboMove* current, MoveInput in, SwingFrom dir) const`: The move an input starts: after `current` (its `next` list, then any opener of that input) or, from rest, the first opener of that input. `dir` prefers a move that lists that side. Null = none fits.
+- `std::vector<std::string> check() const`: Everything wrong with the table: links to moves that don't exist, inputs without an opener, a chain window outside 0..1.
+- `[[nodiscard]] bool loadWeapon(const std::string& text, Weapon& out, std::string* error = nullptr)`: Reads a weapon from JSON or YAML (assets/combat/*.combo.json). False with the reason in `error` if it isn't one.
+- `[[nodiscard]] bool loadWeaponFile(const std::filesystem::path& file, Weapon& out, std::string* error = nullptr)`: the same from a file
+- `std::vector<Weapon> loadWeapons(const std::filesystem::path& folder, std::vector<std::string>* errors = nullptr)`: Every *.combo.json / *.combo.yml in a folder, by name.
+- `struct MoveStart`: What a started move asks the game to show.
+- `class ComboRunner`: Turns presses into moves for one fighter: buffers a press for `buffer` seconds, starts it the moment the fighter can (idle or in the current move's chain window), follows the weapon's combo table, applies the build and handedness.
+- `void setWeapon(const Weapon& weapon)`: Sets the weapon.
+- `void setBuild(const Build& build)`: Sets the fighter's build.
+- `void setHand(Hand hand)`: Sets the hand.
+- `const Weapon& weapon() const`: The weapon.
+- `const Build& build() const`: The build.
+- `Hand hand() const`: The hand.
+- `void press(MoveInput in, SwingFrom dir = SwingFrom::Any)`: A press: light or heavy, from a side (Any = the move's own side).
+- `bool feint(Combatant& c)`: Takes back the current move if it is still early in its wind-up.
+- `void update(Combatant& c, float dt)`: Each step, before CombatWorld::step.
+- `const MoveStart* started() const`: The move started by the last update (null if none).
+- `const ComboMove* current() const`: The move going on now (null at rest), and its place in the combo.
+- `float shot() const`: A bow move let its arrow go this update: its speed (m/s), else 0.
+- `const MoveStart& last() const`: the move started most recently
+- `int step() const`: its place in the combo (1 = first; 0 once the combo is over)
+- `bool buffered() const`: a press is waiting for its chance
+- `AttackDesc moveAttack(const ComboMove& m, const Build& build, SwingFrom from)`: The swing's attack with the move's chain window added as a Cancel window (seconds), the side set and the build applied.

@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>play · Khymera manual</title><meta name="description" content="Play-to-make blocks - spawn people, props and doors, knock over, push, score."><link rel="canonical" href="https://khyretos.github.io/khymera-engine/reference/lua/play.html">
+<meta property="og:site_name" content="Khymera Engine"><meta property="og:title" content="play · Khymera manual"><meta property="og:description" content="Play-to-make blocks - spawn people, props and doors, knock over, push, score."><meta property="og:image" content="https://khyretos.github.io/khymera-engine/_static/og-image.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<link rel="alternate" type="text/markdown" href="play.md" title="This page as Markdown">
+<link rel="icon" href="../../_static/favicon.ico" sizes="48x48"><link rel="icon" href="../../_static/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../../_static/apple-touch-icon.png"><meta name="theme-color" content="#0A0A0A">
+<link rel="stylesheet" href="../../_static/book.css">
+<script src="../../_static/theme.js"></script>
+</head><body class="kind-gen page-play">
+<a class="skip" href="#content">Skip to the text</a>
+<div class="layout">
+<aside class="sidebar" id="sidebar" aria-label="The manual">
+<a class="brand" href="../../index.html"><img class="on-dark" src="../../_static/logo.png" alt=""><img class="on-light" src="../../_static/mark-light.svg" alt=""><span>Khymera Engine<small>Manual</small></span></a>
+<form class="search" action="../../search.html" role="search"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 10m-7 0a7 7 0 1 0 14 0a7 7 0 1 0 -14 0" /><path d="M21 21l-6 -6" /></svg><input name="q" type="search" autocomplete="off" placeholder="Search the manual" aria-label="Search the manual"><kbd>/</kbd><div class="results" hidden></div></form>
+<nav class="tree" data-up="../.." data-here="reference/lua/play.html" aria-label="Chapters"><a href="../../contents.html">Contents</a></nav>
+</aside>
+<div class="main">
+<header class="topbar"><button type="button" class="menu" aria-label="Chapters" aria-controls="sidebar"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l16 0" /><path d="M4 12l16 0" /><path d="M4 18l16 0" /></svg></button><ol class="crumbs"><li><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l-2 0l9 -9l9 9l-2 0" /><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-7" /><path d="M9 21v-6a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v6" /></svg><span class="sr">Home</span></a></li><li><a href="../../parts/reference.html">Reference</a></li><li><a href="../lua-api.html">Lua API</a></li><li aria-current="page">play</li></ol>
+<div class="tools"><a class="tool" href="play.md" title="This page as plain Markdown (for AI tools)"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5m0 2a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2z" /><path d="M7 15v-6l2 2l2 -2v6" /><path d="M14 13l2 2l2 -2m-2 2v-6" /></svg><span>Markdown</span></a>
+<button type="button" class="tool theme" aria-label="Light or dark"><svg class="icon dark-only" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454z" /></svg><svg class="icon light-only" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 12m-4 0a4 4 0 1 0 8 0a4 4 0 1 0 -8 0" /><path d="M3 12h1m8 -9v1m8 8h1m-9 8v1m-6.4 -15.4l.7 .7m12.1 -.7l-.7 .7m0 11.4l.7 .7m-12.1 -.7l-.7 .7" /></svg></button></div></header>
+<div class="content-wrap"><main id="content"><article class="doc">
+<p class="kicker">Lua table · module PlayScript</p>
+<h1 id="play"><code>play</code></h1>
+<p class="lead">Play-to-make blocks - spawn people, props and doors, knock over, push, score.</p>
+<h2 id="description">Description<a class="anchor" href="#description">#</a></h2>
+<p>The building blocks of play-to-make (docs/PLAY_TO_MAKE.md), bound wherever a game gives them a world (the sandbox today, where the node graph runs on them). Every other game has a basic one: the score works, play.say shows a line of text on the screen and play.sound plays the sound; it has a person (the mannequin) and a crate, a barrel and a ball to bring out, and they can be removed, moved, pushed and listed; ragdoll, bat and door functions answer false. Things are ids; blocks are palette ids (&quot;person&quot;, &quot;bat&quot;, &quot;box&quot;, ...); sounds are bonk, wood, stone, metal, glass, rubber, dirt and plastic. Every function here is also a node in the node graph. Things a script spawns belong to it and go when it unloads (200 per script).</p>
+<p class="see-guide"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 4v16h-12a2 2 0 0 1 -2 -2v-12a2 2 0 0 1 2 -2h12z" /><path d="M19 16h-12a2 2 0 0 0 -2 2" /><path d="M9 8h6" /></svg> The guide for this part of the engine: <a href="../../PLAY_TO_MAKE.html">docs/PLAY_TO_MAKE.md</a></p>
+<h2 id="functions">Functions<a class="anchor" href="#functions">#</a></h2>
+<div class="table-wrap"><table class="summary"><thead><tr><th>Returns</th><th>Function</th><th>What it does</th></tr></thead><tbody>
+<tr><td><code class="type">number</code></td><td><a href="#addscore"><code>play.addScore(points?)</code></a></td><td>Adds points to the score (minus takes away); returns the new score.</td></tr>
+<tr><td><code class="type">Thing[]</code></td><td><a href="#all"><code>play.all(block)</code></a></td><td>Every thing of one block in the world now.</td></tr>
+<tr><td><code class="type">string|nil</code></td><td><a href="#blockof"><code>play.blockOf(thing)</code></a></td><td>Which block a thing is (&quot;person&quot;, &quot;crate&quot;, ...), or nil.</td></tr>
+<tr><td><code class="type">table[]</code></td><td><a href="#blocks"><code>play.blocks()</code></a></td><td>Every block in the palette - {id, label, kind} each.</td></tr>
+<tr><td><code class="type">boolean</code></td><td><a href="#close"><code>play.close(thing)</code></a></td><td>Swings a door shut (false for anything else). Needs doors.</td></tr>
+<tr><td><code class="type">Vec|nil</code></td><td><a href="#facing"><code>play.facing(thing)</code></a></td><td>The way a thing faces, flat and one metre long (times a number makes a push).</td></tr>
+<tr><td><code class="type">boolean</code></td><td><a href="#isdown"><code>play.isDown(thing)</code></a></td><td>Whether a person has fallen over. Needs people.</td></tr>
+<tr><td><code class="type">boolean</code></td><td><a href="#isopen"><code>play.isOpen(thing)</code></a></td><td>Whether a door is open (or opening). Needs doors.</td></tr>
+<tr><td><code class="type">boolean</code></td><td><a href="#lookat"><code>play.lookAt(thing, at?)</code></a></td><td>A person turns their head toward a thing, a place or you. Needs people.</td></tr>
+<tr><td><code class="type">boolean</code></td><td><a href="#lookaway"><code>play.lookAway(thing)</code></a></td><td>A person looks ahead again. Needs people.</td></tr>
+<tr><td><code class="type">boolean</code></td><td><a href="#moveto"><code>play.moveTo(thing, pos)</code></a></td><td>Puts a thing at a place at once (its bottom middle); false if it can&#x27;t be moved.</td></tr>
+<tr><td><code class="type">boolean</code></td><td><a href="#open"><code>play.open(thing)</code></a></td><td>Swings a door open (false for anything else). Needs doors.</td></tr>
+<tr><td><code class="type">Vec|nil</code></td><td><a href="#position"><code>play.position(thing)</code></a></td><td>Where a thing is (its bottom middle), or nil.</td></tr>
+<tr><td><code class="type">boolean</code></td><td><a href="#push"><code>play.push(thing, push?)</code></a></td><td>Pushes a thing (m/s, at most 20) - a box slides and tumbles, a person staggers.</td></tr>
+<tr><td><code class="type">boolean</code></td><td><a href="#ragdoll"><code>play.ragdoll(thing, push?)</code></a></td><td>Knocks a person over, pushed this way (m/s, 20 at most). Needs people.</td></tr>
+<tr><td><code class="type">boolean</code></td><td><a href="#remove"><code>play.remove(thing)</code></a></td><td>Takes a thing out of the world.</td></tr>
+<tr><td><code class="type">nothing</code></td><td><a href="#say"><code>play.say(text)</code></a></td><td>Shows words on the screen for a few seconds.</td></tr>
+<tr><td><code class="type">number</code></td><td><a href="#score"><code>play.score()</code></a></td><td>The score now.</td></tr>
+<tr><td><code class="type">nothing</code></td><td><a href="#setscore"><code>play.setScore(points?)</code></a></td><td>Makes the score this number (0 starts again).</td></tr>
+<tr><td><code class="type">nothing</code></td><td><a href="#sound"><code>play.sound(name?, pos?)</code></a></td><td>Plays a sound (bonk, wood, stone, metal, ...), at a place if given.</td></tr>
+<tr><td><code class="type">Thing|nil</code></td><td><a href="#spawn"><code>play.spawn(block, pos, yaw?)</code></a></td><td>Brings out a new thing of a block at a place; returns its id.</td></tr>
+<tr><td><code class="type">boolean</code></td><td><a href="#stagger"><code>play.stagger(thing, push?)</code></a></td><td>Shoves a person, who tries to keep their feet. Needs people.</td></tr>
+<tr><td><code class="type">boolean</code></td><td><a href="#standup"><code>play.standUp(thing)</code></a></td><td>Stands a fallen person up again. Needs people.</td></tr>
+<tr><td><code class="type">boolean</code></td><td><a href="#swing"><code>play.swing(thing)</code></a></td><td>The bat swings through someone (a Hit). Needs people.</td></tr>
+</tbody></table></div>
+<h2 id="function-descriptions">Function descriptions<a class="anchor" href="#function-descriptions">#</a></h2>
+<section class="api-fn" id="addscore"><h3><code>play.addScore(points?) -&gt; score</code><a class="anchor" href="#addscore">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Adds points to the score (minus takes away); returns the new score.</p>
+<p>Adds to the score. Whole scores stay whole numbers.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>points</code> <span class="badge">optional</span></td><td><code>number</code></td><td><code>1</code></td><td>Points to add</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>score</code> <code>number</code>: The score now</li></ul>
+<p class="api-label">Used in these recipes</p><div class="recipe-strip">
+<a class="recipe" href="../../cookbook/play-to-make.html"><span>The Lua level of play-to-make, on the same blocks as the pictures and the node graph</span></a>
+</div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/PlayScript.cpp#L63">engine/src/PlayScript.cpp:63</a></p>
+</section>
+<section class="api-fn" id="all"><h3><code>play.all(block) -&gt; things</code><a class="anchor" href="#all">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Every thing of one block in the world now.</p>
+<p>The ids of every thing of that block, e.g. play.all(&quot;ball&quot;).</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>block</code></td><td><code>string</code></td><td></td><td>A block id</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>things</code> <code>Thing[]</code>: Their ids</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/PlayScript.cpp#L86">engine/src/PlayScript.cpp:86</a></p>
+</section>
+<section class="api-fn" id="blockof"><h3><code>play.blockOf(thing) -&gt; block</code><a class="anchor" href="#blockof">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Which block a thing is (&quot;person&quot;, &quot;crate&quot;, ...), or nil.</p>
+<p>The block id of a thing, nil if there is no such thing.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>thing</code></td><td><a href="../lua-types.html#thing"><code>Thing</code></a></td><td></td><td>The thing</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>block</code> <code>string</code>|<code>nil</code>: Its block id</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/PlayScript.cpp#L78">engine/src/PlayScript.cpp:78</a></p>
+</section>
+<section class="api-fn" id="blocks"><h3><code>play.blocks() -&gt; blocks</code><a class="anchor" href="#blocks">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Every block in the palette - {id, label, kind} each.</p>
+<p>The palette, for building menus of your own.</p>
+
+<p class="api-label">Gives back</p><ul class="returns"><li><code>blocks</code> <code>table[]</code>: Each {id = string, label = string, kind = string}</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/PlayScript.cpp#L85">engine/src/PlayScript.cpp:85</a></p>
+</section>
+<section class="api-fn" id="close"><h3><code>play.close(thing) -&gt; ok</code><a class="anchor" href="#close">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Swings a door shut (false for anything else). Needs doors.</p>
+<p>Closes a Door block on its hinge.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>thing</code></td><td><a href="../lua-types.html#thing"><code>Thing</code></a></td><td></td><td>The door</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>ok</code> <code>boolean</code>: False if it isn&#x27;t a door</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/PlayScript.cpp#L73">engine/src/PlayScript.cpp:73</a></p>
+</section>
+<section class="api-fn" id="facing"><h3><code>play.facing(thing) -&gt; dir</code><a class="anchor" href="#facing">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">The way a thing faces, flat and one metre long (times a number makes a push).</p>
+<p>The direction a thing faces, flattened onto the ground and one metre long, or nil if there is no such thing. Times a number it is a push that way (the Launcher&#x27;s shot).</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>thing</code></td><td><a href="../lua-types.html#thing"><code>Thing</code></a></td><td></td><td>The thing</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>dir</code> <a href="../lua-types.html#vec"><code>Vec</code></a>|<code>nil</code>: Unit vector, y = 0</li></ul>
+<div class="code" data-lang="lua"><div class="code-bar"><span>Example</span><button type="button" class="copy" aria-label="Copy the code"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></svg><span>Copy</span></button></div><pre><code class="language-lua"><a class="t-api" href="play.html#push" title="Engine function: open its page">play.push</a>(ball, <a class="t-api" href="play.html#facing" title="Engine function: open its page">play.facing</a>(launcher) * <span class="t-n">12</span>)</code></pre></div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/PlayScript.cpp#L82">engine/src/PlayScript.cpp:82</a></p>
+</section>
+<section class="api-fn" id="isdown"><h3><code>play.isDown(thing) -&gt; down</code><a class="anchor" href="#isdown">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Whether a person has fallen over. Needs people.</p>
+<p>True while a person is down (ragdolled).</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>thing</code></td><td><a href="../lua-types.html#thing"><code>Thing</code></a></td><td></td><td>The person</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>down</code> <code>boolean</code>: Fallen over</li></ul>
+<p class="api-label">Used in these recipes</p><div class="recipe-strip">
+<a class="recipe" href="../../cookbook/play-to-make.html"><span>The Lua level of play-to-make, on the same blocks as the pictures and the node graph</span></a>
+</div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/PlayScript.cpp#L80">engine/src/PlayScript.cpp:80</a></p>
+</section>
+<section class="api-fn" id="isopen"><h3><code>play.isOpen(thing) -&gt; open</code><a class="anchor" href="#isopen">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Whether a door is open (or opening). Needs doors.</p>
+<p>True when a door is open or swinging open.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>thing</code></td><td><a href="../lua-types.html#thing"><code>Thing</code></a></td><td></td><td>The door</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>open</code> <code>boolean</code>: Open</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/PlayScript.cpp#L74">engine/src/PlayScript.cpp:74</a></p>
+</section>
+<section class="api-fn" id="lookat"><h3><code>play.lookAt(thing, at?) -&gt; ok</code><a class="anchor" href="#lookat">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">A person turns their head toward a thing, a place or you. Needs people.</p>
+<p>The person keeps looking at at (a thing, a Vec place, or you when left out), on top of whatever they play, until play.lookAway.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>thing</code></td><td><a href="../lua-types.html#thing"><code>Thing</code></a></td><td></td><td>The person</td></tr><tr><td><code>at</code> <span class="badge">optional</span></td><td><a href="../lua-types.html#thing"><code>Thing</code></a>|<a href="../lua-types.html#vec"><code>Vec</code></a></td><td></td><td>A thing, a place, or nothing for you</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>ok</code> <code>boolean</code>: False if it can&#x27;t look (not a person, or at is gone)</li></ul>
+<p class="api-label">Errors</p><ul class="errors"><li>a place that isn&#x27;t real numbers</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/PlayScript.cpp#L54">engine/src/PlayScript.cpp:54</a></p>
+</section>
+<section class="api-fn" id="lookaway"><h3><code>play.lookAway(thing) -&gt; ok</code><a class="anchor" href="#lookaway">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">A person looks ahead again. Needs people.</p>
+<p>Ends play.lookAt.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>thing</code></td><td><a href="../lua-types.html#thing"><code>Thing</code></a></td><td></td><td>The person</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>ok</code> <code>boolean</code>: False if not a person</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/PlayScript.cpp#L56">engine/src/PlayScript.cpp:56</a></p>
+</section>
+<section class="api-fn" id="moveto"><h3><code>play.moveTo(thing, pos) -&gt; ok</code><a class="anchor" href="#moveto">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Puts a thing at a place at once (its bottom middle); false if it can&#x27;t be moved.</p>
+<p>Moves a thing straight there. False for a person who is down, something in pieces, or an animal (the AI walks those).</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>thing</code></td><td><a href="../lua-types.html#thing"><code>Thing</code></a></td><td></td><td>The thing</td></tr><tr><td><code>pos</code></td><td><a href="../lua-types.html#vec"><code>Vec</code></a></td><td></td><td>Where its bottom middle goes</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>ok</code> <code>boolean</code>: False if it can&#x27;t be moved</li></ul>
+<p class="api-label">Errors</p><ul class="errors"><li>a position that isn&#x27;t real numbers</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/PlayScript.cpp#L70">engine/src/PlayScript.cpp:70</a></p>
+</section>
+<section class="api-fn" id="open"><h3><code>play.open(thing) -&gt; ok</code><a class="anchor" href="#open">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Swings a door open (false for anything else). Needs doors.</p>
+<p>Opens a Door block on its hinge. A door&#x27;s own recipe does this when it is tapped.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>thing</code></td><td><a href="../lua-types.html#thing"><code>Thing</code></a></td><td></td><td>The door</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>ok</code> <code>boolean</code>: False if it isn&#x27;t a door</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/PlayScript.cpp#L72">engine/src/PlayScript.cpp:72</a></p>
+</section>
+<section class="api-fn" id="position"><h3><code>play.position(thing) -&gt; pos</code><a class="anchor" href="#position">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Where a thing is (its bottom middle), or nil.</p>
+<p>The position of a thing&#x27;s bottom middle, or nil if there is no such thing.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>thing</code></td><td><a href="../lua-types.html#thing"><code>Thing</code></a></td><td></td><td>The thing</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>pos</code> <a href="../lua-types.html#vec"><code>Vec</code></a>|<code>nil</code>: Position</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/PlayScript.cpp#L76">engine/src/PlayScript.cpp:76</a></p>
+</section>
+<section class="api-fn" id="push"><h3><code>play.push(thing, push?) -&gt; ok</code><a class="anchor" href="#push">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Pushes a thing (m/s, at most 20) - a box slides and tumbles, a person staggers.</p>
+<p>Gives a thing a push. False for what can&#x27;t move (walls, animals, props in Build mode).</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>thing</code></td><td><a href="../lua-types.html#thing"><code>Thing</code></a></td><td></td><td>The thing</td></tr><tr><td><code>push</code> <span class="badge">optional</span></td><td><a href="../lua-types.html#vec"><code>Vec</code></a></td><td><code>Vec(0, 3, 0)</code></td><td>Metres per second, at most 20</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>ok</code> <code>boolean</code>: False if it can&#x27;t move</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/PlayScript.cpp#L67">engine/src/PlayScript.cpp:67</a></p>
+</section>
+<section class="api-fn" id="ragdoll"><h3><code>play.ragdoll(thing, push?) -&gt; ok</code><a class="anchor" href="#ragdoll">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Knocks a person over, pushed this way (m/s, 20 at most). Needs people.</p>
+<p>Makes a person fall over as a ragdoll. They get up again by themselves, or with play.standUp.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>thing</code></td><td><a href="../lua-types.html#thing"><code>Thing</code></a></td><td></td><td>The person</td></tr><tr><td><code>push</code> <span class="badge">optional</span></td><td><a href="../lua-types.html#vec"><code>Vec</code></a></td><td><code>Vec(0, 1, 0)</code></td><td>Metres per second</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>ok</code> <code>boolean</code>: False if not a person</li></ul>
+<div class="code" data-lang="lua"><div class="code-bar"><span>Example</span><button type="button" class="copy" aria-label="Copy the code"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></svg><span>Copy</span></button></div><pre><code class="language-lua"><a class="t-api" href="play.html#ragdoll" title="Engine function: open its page">play.ragdoll</a>(guard, <a class="t-api" href="Vec.html#vec">Vec</a>(<span class="t-n">0</span>, <span class="t-n">2</span>, -<span class="t-n">6</span>))</code></pre></div>
+<p class="api-label">Used in these recipes</p><div class="recipe-strip">
+<a class="recipe" href="../../cookbook/play-to-make.html"><span>What the bat&#x27;s node graph says, written as Lua</span></a>
+<a class="recipe" href="../../cookbook/play-to-make.html"><span>The Lua level of play-to-make, on the same blocks as the pictures and the node graph</span></a>
+</div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/PlayScript.cpp#L49">engine/src/PlayScript.cpp:49</a></p>
+</section>
+<section class="api-fn" id="remove"><h3><code>play.remove(thing) -&gt; ok</code><a class="anchor" href="#remove">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Takes a thing out of the world.</p>
+<p>Removes a thing.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>thing</code></td><td><a href="../lua-types.html#thing"><code>Thing</code></a></td><td></td><td>The thing</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>ok</code> <code>boolean</code>: False if there was no such thing</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/PlayScript.cpp#L48">engine/src/PlayScript.cpp:48</a></p>
+</section>
+<section class="api-fn" id="say"><h3><code>play.say(text)</code><a class="anchor" href="#say">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Shows words on the screen for a few seconds.</p>
+<p>Shows text on screen. Any value works (say(3) or say(true) print it).</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>text</code></td><td><code>any</code></td><td></td><td>What to show</td></tr></tbody></table></div>
+<div class="code" data-lang="lua"><div class="code-bar"><span>Example</span><button type="button" class="copy" aria-label="Copy the code"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></svg><span>Copy</span></button></div><pre><code class="language-lua"><a class="t-api" href="play.html#say" title="Engine function: open its page">play.say</a>(<span class="t-s">"Score: "</span> .. <a class="t-api" href="play.html#score" title="Engine function: open its page">play.score</a>())</code></pre></div>
+<p class="api-label">Used in these recipes</p><div class="recipe-strip">
+<a class="recipe" href="../../cookbook/play-to-make.html"><span>The Lua level of play-to-make, on the same blocks as the pictures and the node graph</span></a>
+</div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/PlayScript.cpp#L62">engine/src/PlayScript.cpp:62</a></p>
+</section>
+<section class="api-fn" id="score"><h3><code>play.score() -&gt; score</code><a class="anchor" href="#score">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">The score now.</p>
+<p>The play score (whole numbers stay whole).</p>
+
+<p class="api-label">Gives back</p><ul class="returns"><li><code>score</code> <code>number</code>: Points</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/PlayScript.cpp#L65">engine/src/PlayScript.cpp:65</a></p>
+</section>
+<section class="api-fn" id="setscore"><h3><code>play.setScore(points?)</code><a class="anchor" href="#setscore">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Makes the score this number (0 starts again).</p>
+<p>Sets the score.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>points</code> <span class="badge">optional</span></td><td><code>number</code></td><td><code>0</code></td><td>The new score</td></tr></tbody></table></div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/PlayScript.cpp#L66">engine/src/PlayScript.cpp:66</a></p>
+</section>
+<section class="api-fn" id="sound"><h3><code>play.sound(name?, pos?)</code><a class="anchor" href="#sound">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Plays a sound (bonk, wood, stone, metal, ...), at a place if given.</p>
+<p>Plays one of the play sounds - bonk, wood, stone, metal, glass, rubber, dirt or plastic.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>name</code> <span class="badge">optional</span></td><td><code>string</code></td><td><code>&quot;bonk&quot;</code></td><td>The sound</td></tr><tr><td><code>pos</code> <span class="badge">optional</span></td><td><a href="../lua-types.html#vec"><code>Vec</code></a></td><td></td><td>Where (left out: everywhere)</td></tr></tbody></table></div>
+<p class="api-label">Used in these recipes</p><div class="recipe-strip">
+<a class="recipe" href="../../cookbook/play-to-make.html"><span>What the bat&#x27;s node graph says, written as Lua</span></a>
+<a class="recipe" href="../../cookbook/play-to-make.html"><span>The Lua level of play-to-make, on the same blocks as the pictures and the node graph</span></a>
+</div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/PlayScript.cpp#L60">engine/src/PlayScript.cpp:60</a></p>
+</section>
+<section class="api-fn" id="spawn"><h3><code>play.spawn(block, pos, yaw?) -&gt; thing</code><a class="anchor" href="#spawn">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Brings out a new thing of a block at a place; returns its id.</p>
+<p>Puts a new thing in the world. It belongs to the script and goes when the script (or graph) changes or unloads; 200 per script.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>block</code></td><td><code>string</code></td><td></td><td>A block id (play.blocks())</td></tr><tr><td><code>pos</code></td><td><a href="../lua-types.html#vec"><code>Vec</code></a></td><td></td><td>Where</td></tr><tr><td><code>yaw</code> <span class="badge">optional</span></td><td><code>number</code></td><td><code>0</code></td><td>Turn, degrees</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>thing</code> <a href="../lua-types.html#thing"><code>Thing</code></a>|<code>nil</code>: The new thing, or nil if it couldn&#x27;t be made</li></ul>
+<p class="api-label">Errors</p><ul class="errors"><li>a position that isn&#x27;t real numbers</li></ul>
+<div class="code" data-lang="lua"><div class="code-bar"><span>Example</span><button type="button" class="copy" aria-label="Copy the code"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></svg><span>Copy</span></button></div><pre><code class="language-lua"><span class="t-k">local</span> p = <a class="t-api" href="play.html#spawn" title="Engine function: open its page">play.spawn</a>(<span class="t-s">"person"</span>, <a class="t-api" href="Vec.html#vec">Vec</a>(<span class="t-n">0</span>, <span class="t-n">0</span>, -<span class="t-n">3</span>), <span class="t-n">180</span>)</code></pre></div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/PlayScript.cpp#L45">engine/src/PlayScript.cpp:45</a></p>
+</section>
+<section class="api-fn" id="stagger"><h3><code>play.stagger(thing, push?) -&gt; ok</code><a class="anchor" href="#stagger">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Shoves a person, who tries to keep their feet. Needs people.</p>
+<p>A shove the person tries to stand through with their joint motors; about 4 m/s and up knocks them over and they get up by themselves (docs/PROCEDURAL_ANIMATION.md).</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>thing</code></td><td><a href="../lua-types.html#thing"><code>Thing</code></a></td><td></td><td>The person</td></tr><tr><td><code>push</code> <span class="badge">optional</span></td><td><a href="../lua-types.html#vec"><code>Vec</code></a></td><td><code>Vec(2, 0, 0)</code></td><td>Metres per second</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>ok</code> <code>boolean</code>: False if not a person</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/PlayScript.cpp#L51">engine/src/PlayScript.cpp:51</a></p>
+</section>
+<section class="api-fn" id="standup"><h3><code>play.standUp(thing) -&gt; ok</code><a class="anchor" href="#standup">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Stands a fallen person up again. Needs people.</p>
+<p>Makes a person who is down get up.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>thing</code></td><td><a href="../lua-types.html#thing"><code>Thing</code></a></td><td></td><td>The person</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>ok</code> <code>boolean</code>: False if not a person</li></ul>
+<p class="api-label">Used in these recipes</p><div class="recipe-strip">
+<a class="recipe" href="../../cookbook/play-to-make.html"><span>The Lua level of play-to-make, on the same blocks as the pictures and the node graph</span></a>
+</div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/PlayScript.cpp#L58">engine/src/PlayScript.cpp:58</a></p>
+</section>
+<section class="api-fn" id="swing"><h3><code>play.swing(thing) -&gt; ok</code><a class="anchor" href="#swing">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">The bat swings through someone (a Hit). Needs people.</p>
+<p>Swings the bat at a thing; the Hit hook runs for it.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>thing</code></td><td><a href="../lua-types.html#thing"><code>Thing</code></a></td><td></td><td>Who to hit</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>ok</code> <code>boolean</code>: False if there is no such thing</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/PlayScript.cpp#L59">engine/src/PlayScript.cpp:59</a></p>
+</section>
+</article><nav class="pager" aria-label="Previous and next"><a class="prev" href="physics.html"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l14 0" /><path d="M5 12l6 6" /><path d="M5 12l6 -6" /></svg><span><small>Previous</small>physics</span></a><a class="next" href="player.html"><span><small>Next</small>player</span><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l14 0" /><path d="M13 18l6 -6" /><path d="M13 6l6 6" /></svg></a></nav><section class="backlinks"><h2>Pages that link here</h2><ul><li><a href="../../COMMANDS.html">Commands and orders</a></li><li><a href="../../AI.html">Gameplay and AI</a></li><li><a href="../../SCRIPTING.html">Scripting in Lua</a></li></ul></section>
+<footer class="foot"><a href="https://kreative-kompas.com/"><img class="kk-sig on-light" src="../../_static/kk-signature-light.png" alt="A product of Kreative Kompas"><img class="kk-sig on-dark" src="../../_static/kk-signature-dark.png" alt="A product of Kreative Kompas"></a><p>Khymera Engine manual · built 2026-12-26 from <code>docs/</code> by <code>tools/docs_site/book.py</code> ·
+MIT licence · <a href="../../contents.html">Contents</a> · <a href="../../llms.txt">llms.txt</a></p></footer></main>
+<aside class="toc" aria-label="On this page"><p>On this page</p><ul><li class="l2"><a href="#description">Description</a></li><li class="l2"><a href="#functions">Functions</a></li><li class="l2"><a href="#function-descriptions">Function descriptions</a></li><li class="l3"><a href="#addscore">play.addScore</a></li><li class="l3"><a href="#all">play.all</a></li><li class="l3"><a href="#blockof">play.blockOf</a></li><li class="l3"><a href="#blocks">play.blocks</a></li><li class="l3"><a href="#close">play.close</a></li><li class="l3"><a href="#facing">play.facing</a></li><li class="l3"><a href="#isdown">play.isDown</a></li><li class="l3"><a href="#isopen">play.isOpen</a></li><li class="l3"><a href="#lookat">play.lookAt</a></li><li class="l3"><a href="#lookaway">play.lookAway</a></li><li class="l3"><a href="#moveto">play.moveTo</a></li><li class="l3"><a href="#open">play.open</a></li><li class="l3"><a href="#position">play.position</a></li><li class="l3"><a href="#push">play.push</a></li><li class="l3"><a href="#ragdoll">play.ragdoll</a></li><li class="l3"><a href="#remove">play.remove</a></li><li class="l3"><a href="#say">play.say</a></li><li class="l3"><a href="#score">play.score</a></li><li class="l3"><a href="#setscore">play.setScore</a></li><li class="l3"><a href="#sound">play.sound</a></li><li class="l3"><a href="#spawn">play.spawn</a></li><li class="l3"><a href="#stagger">play.stagger</a></li><li class="l3"><a href="#standup">play.standUp</a></li><li class="l3"><a href="#swing">play.swing</a></li></ul></aside></div></div></div>
+<script src="../../nav.js"></script><script src="../../_static/book.js"></script>
+</body></html>

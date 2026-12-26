@@ -1,0 +1,48 @@
+# khy/Inventory.h
+
+A grid inventory, the Escape from Tarkov / Resident Evil kind (Kees, 2026-09-28): every item takes a rectangle of cells (a pistol 2 x 1, a rifle 4 x 1, a first-aid kit 1 x 1), may be turned a quarter turn to fit, has a weight, a description and a picture; things of one kind stack in one place up to their stack size. What a character wears or holds goes in equipment slots (khy::EquipSlot: hands, back, hips, head) out of the grid. The weight of everything slows the character down (loadSpeedFactor).
+
+- `struct ItemHold`: A kind of item: its id, name, size on the grid, weight and more. How a hand holds an item, in the item's own space (items.json "hold", docs/INVENTORY.md "Holding it"): "hold": { "point": [0, 0.2, 0], "forward": "+Y", "palm": "+Z", "radius": 0.017, "length": 0.06 } point: where the middle of the palm goes (on the handle); forward: the way the working end points (a sword's blade tip, a rifle's muzzle, an axe's head); palm: the way the palm faces through the handle (an axe's flat side). Not given (set false): the item's own origin, +Y forward, +Z palm, as before.
+- `glm::mat4 frame() const`: the item turned in the hand as set in the editor (Animation Studio > Items) The grip frame Equipment wants: origin at point, +Y along forward, +Z along palm (made square to forward), then `turn`.
+- `struct ItemPlace`: Where an item sits when worn in a slot (the back, a hip, the head), moved and turned from where the game puts it: items.json "worn": { "Back": { "move": [x, y, z], "turn": [x, y, z] } } (metres and degrees, in the slot's socket frame). Set in the editor (Animation Studio > Items), the same for every game that uses khy::ItemCatalog.
+- `glm::mat4 matrix() const`: The change as a matrix: moved, then turned (laid before the game's own worn frame: adjust * worn).
+- `bool writeItemPlacement(std::string& text, const ItemDef& def, std::string* error = nullptr)`: Writes `def`'s hold point and turn (and radius, length and kind where it has them) and its worn places into the items file `text` (the item with def.id), keeping everything else and the file's hand-written layout (one key of an item a line). False with `error` when the file is not an items file or has no such item. The editor's Animation Studio > Items saves with it.
+- `ItemPlace placeForWorld(const glm::mat4& parent, const glm::mat4& own, const glm::mat4& itemWorld)`: The editor's gizmo on a shown worn item (khy::ShownEquip): the move and turn that put it at `itemWorld` (itemWorld = parent * place.matrix() * own). Scale in itemWorld is ignored.
+- `void holdForWorld(ItemHold& hold, const glm::mat4& parent, const glm::mat4& itemWorld)`: The same for a held item: sets the grip point and turn that put it at `itemWorld` (itemWorld = parent * inverse(hold.frame())).
+- `void setItemsOverride(const std::string& file, const std::string& text)`: Items being tried in the editor and not saved yet (a game that came with the engine, before "Make your own copy" or Save): the file's would-be text, kept in memory, so a running game shows the change without its file being written. A game reading its items file asks itemsOverride first.
+- `void clearItemsOverride(const std::string& file)`: Forgets the tried text of `file` (saved, or given up): the game reads the file itself again.
+- `bool itemsOverride(const std::string& file, std::string& text)`: True, with `text` filled, when `file` has tried text the game must show instead of what is on disk.
+- `uint64_t itemsOverrideSerial()`: Goes up on every change of the tried text: a game reads its items again when it moved.
+- `bool holdAxisFromName(const std::string& name, glm::vec3& out)`: "+X", "-y", "z" -> the unit axis; false when it is none of them.
+- `std::string holdAxisName(const glm::vec3& v)`: The unit axis's name ("+X"), or "" when the vector is not along one.
+- `struct ItemDef`: One item kind: what the bag shows (name, size, weight, stack), the slots it may go in, and how a hand holds it.
+- `glm::mat4 wornFrame(EquipSlot slot, const glm::mat4& gameWorn) const`: The game's own worn frame for `slot` with the editor's change laid on: adjust * gameWorn.
+- `class ItemCatalog`: Every kind of item a game has, by id. Loads from a data file (JSON or YAML via khy::datafile): { "items": [ { "id": "axe", "name": "Axe", "size": [1, 3], "weight": 1.6, "equip": ["RightHand", "Back"], ... } ] }.
+- `bool add(ItemDef def)`: False (and nothing added) when the id is empty or already there.
+- `const ItemDef* find(const std::string& id) const`: nullptr when there is none
+- `const std::vector<ItemDef>& all() const`: in the order added
+- `[[nodiscard]] bool load(const nlohmann::json& data, std::string* error = nullptr)`: Adds every item of `data` ({ "items": [...] }); false with `error` at the first bad one (the items before it stay added).
+- `struct InventoryItem`: One thing in the inventory: a stack of `count` items of one kind, at cell (x, y) of the grid (its top-left corner), or in an equipment slot.
+- `class Inventory`: A grid inventory: items occupy cells, can be turned, and add up weight.
+- `int columns() const`: How many columns.
+- `int rows() const`: How many rows.
+- `float maxWeight() const`: The most weight it can hold, in kg.
+- `void setMaxWeight(float kg)`: Sets the most weight it can hold.
+- `int add(const ItemCatalog& catalog, const std::string& id, int count = 1)`: Adds `count` items: first onto stacks of the same kind that have room, then into the first free space (top-left first, row by row, turned if it fits only that way). Returns how many did NOT fit (0 = all in). Unknown ids add nothing.
+- `bool fits(const ItemDef& def, int x, int y, bool rotated, uint32_t ignore = 0) const`: Would an item of `def` fit with its corner at (x, y)? `ignore` is an item not to count (the one being moved).
+- `bool move(const ItemCatalog& catalog, uint32_t uid, int x, int y, bool rotated)`: Moves an item in the grid (or out of its equipment slot into the grid). Dropped on a stack of the same kind it merges as much as the stack takes. False, changing nothing, when it doesn't fit.
+- `int remove(uint32_t uid, int count = -1)`: Takes `count` from an item (all of it with count < 0 or >= its count). Returns how many it took.
+- `int removeById(const std::string& id, int count = 1)`: Takes `count` of a kind from wherever it is. Returns how many.
+- `void clear()`: 
+- `bool equip(const ItemCatalog& catalog, uint32_t uid, EquipSlot slot)`: Equipment: moves an item from the grid into `slot` (it must be allowed there: ItemDef::equipSlots). What was in the slot goes back into the grid if it fits; if it doesn't, nothing changes (false).
+- `bool unequip(const ItemCatalog& catalog, EquipSlot slot)`: Back into the grid (first free space). False when there's no room.
+- `const InventoryItem* equipped(EquipSlot slot) const`: What's in a slot (nullptr = empty).
+- `const std::vector<InventoryItem>& items() const`: The items held.
+- `const InventoryItem* find(uint32_t uid) const`: An item by its uid, or null.
+- `const InventoryItem* at(int x, int y) const`: The item covering a cell (nullptr = empty, or outside the grid).
+- `int count(const std::string& id) const`: how many of this item, every stack and slot together
+- `float weight(const ItemCatalog& catalog) const`: Everything, equipped things included, in kg.
+- `bool sort(const ItemCatalog& catalog)`: Rearranges the grid: biggest first, top-left first. False (nothing moved) if that wouldn't fit everything, which can happen when the grid is nearly full of odd shapes.
+- `nlohmann::json save() const`: The inventory as JSON.
+- `int load(const ItemCatalog& catalog, const nlohmann::json& data)`: Replaces the contents. Items whose id the catalog doesn't know, or that no longer fit (a smaller grid), are left out; returns how many.
+- `float loadSpeedFactor(float weight, float maxWeight)`: How fast someone carrying `weight` of `maxWeight` moves, 0..1: full speed up to half the limit, then slower, 0.6 at the limit, 0.35 over it.

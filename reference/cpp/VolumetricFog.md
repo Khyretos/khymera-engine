@@ -1,0 +1,9 @@
+# khy/VolumetricFog.h
+
+Volumetric fog (ENG-F03): the height fog (khy::Fog) lit for real, with the sun's shadow (light shafts) and the point lights (halos), in a grid of cells over the view frustum (khy::VolumetricFogPass), integrated from the camera outwards once a frame. No jitter and nothing carried between frames: it never needs a temporal filter to look clean (docs/RENDERING_PRINCIPLES.md). Beyond the grid's far distance the analytic fog takes over, so far hills are fogged exactly as before.
+
+- `struct VolumetricFogSettings`: Volumetric fog (ENG-F03): the height fog (khy::Fog) lit for real, with the sun's shadow (light shafts) and the point lights (halos), in a grid of cells over the view frustum (khy::VolumetricFogPass), integrated from the camera outwards once a frame. No jitter and nothing carried between frames: it never needs a temporal filter to look clean (docs/RENDERING_PRINCIPLES.md). Beyond the grid's far distance the analytic fog takes over, so far hills are fogged exactly as before.
+- `float volumetricSliceDistance(const VolumetricFogSettings& s, float slice)`: Slices are spaced exponentially (thin near the camera, thick far away): the distance from the camera where continuous slice coordinate `s` (0 .. slices) lies, and the inverse.
+- `float volumetricSliceOf(const VolumetricFogSettings& s, float distance)`: (and the inverse)
+- `struct FogCell`: One cell's light: what it sends towards the camera per unit of fog (rgb, the fog's colour as lit there) and how thick it is (extinction per metre).
+- `std::vector<glm::vec4> integrateFogColumn(const VolumetricFogSettings& s, const std::vector<FogCell>& column)`: Integrates a column of cells from the camera outwards (Hillaire 2015's energy-conserving step): for each slice, the light scattered towards the camera up to its far edge (rgb) and how much of what lies behind gets through (a, transmittance). The CPU copy of engine/shaders/volumetric_integrate.comp.

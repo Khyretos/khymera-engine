@@ -1,0 +1,52 @@
+# khy/Prefab.h
+
+Prefabs (task 158-5, docs/EDITOR.md "Prefabs"): a model plus named parts that belong to it: the light in a lantern, where a torch's fire starts, the hand socket on a sword's grip, a crackle sound, a candle on a table. One file per prefab (<game>/prefabs/<name>.prefab.json), placed with prefab.spawn in Lua or from the editor's Assets; every copy follows the file, and the parts move with their model. The file is plain data: at spawn time each part becomes the light, emitter, sound or model it names, so a prefab costs what its parts cost and nothing more.
+
+- `enum class PartKind : uint8_t`: What a part of a prefab is: a light, a sound and so on.
+- `const char* kindName(PartKind kind)`: "light", "effect", ...
+- `bool kindFromName(const std::string& name, PartKind& out)`: false: not a kind
+- `bool soundIsFile(const std::string& asset)`: A Sound part's asset names a sound file of the game's own (a path like "assets/sounds/fire.ogg", relative to the game's folder: true) or an event of the sound library ("fire.torch": false). G90: a new game has no library.
+- `struct Part`: One part of a prefab: its name, kind and place.
+- `glm::mat4 local() const`: its place and turn in the model's space
+- `glm::vec3 lightTravels(const glm::mat4& partWorld)`: G837: which way a light part shines in the world: its world matrix's -y (prefab::partWorld), unit length.
+- `glm::vec3 rotationForTravels(const glm::vec3& travels)`: The rotationDegrees (pitch, yaw; roll 0) that turn a light part's -y to `travels` (a spot moved into the scene).
+- `struct ShapeInfo`: What made the model when it is a built-in shape (khy/ShapeMesh.h): the editor makes the model file again from this.
+- `bool empty() const`: no component of this kind
+- `enum class Motion : uint8_t`: How physics moves it. None: it has no body (a picture only, things pass through it).
+- `const char* motionName(Motion motion)`: "none", "static", "dynamic", "kinematic"
+- `bool motionFromName(const std::string& name, Motion& out)`: "static", "dynamic", "kinematic"; false for anything else
+- `struct BodyInfo`: The rigid body: how it moves and how heavy it is.
+- `enum class ColliderShape : uint8_t`: Which shape the physics sees: a box, a ball, a capsule, or the model's own triangles (only for static and kinematic bodies; a moving one then uses its box). Fitted: a few convex parts fitted to the model by Make from the mesh (khy/ShapeFit.h), one compound shape; Mesh: the model's own triangles.
+- `const char* colliderName(ColliderShape shape)`: the collider's name as saved
+- `bool colliderFromName(const std::string& name, ColliderShape& out)`: false for an unknown name
+- `struct ColliderInfo`: The collision shape, in the model's own space (before the copy's scale).
+- `struct TriggerInfo`: A trigger area: a box that notices who walks or falls into it (prefab.inside in Lua), without being solid.
+- `struct BreakableInfo`: Breakable: it breaks after this many hits (game scripts hit it with prefab.hit; docs/EDITOR.md "Components").
+- `struct PlayerInfo`: Player control, no code (lessons, G55): the arrow keys or WASD (the "move" action) walk it, "jump" (Space, pad A) jumps when it stands on something. With a dynamic rigid body it is pushed and stays upright; without one it slides.
+- `struct ChaseInfo`: Chase, no code (lessons, G96): while the game runs it moves towards its target at a set speed and stops a little short of it. The target is "" (the nearest player: a copy with Player control, or the game's character) or the name of another prefab (the nearest copy of it). With a dynamic rigid body it is pushed along and gravity stays; without one it slides at the height it has.
+- `glm::vec3 chaseStep(const glm::vec3& from, const glm::vec3& to, const ChaseInfo& chase, float dt, float* turn = nullptr)`: Where a chaser at `from` goes in `dt` seconds towards `to`: a step of at most speed*dt that never goes past the stop distance. `turn` gets the way it faces (radians about +y, the same as player control's yaw) when it moved; otherwise it is left alone.
+- `struct PickupInfo`: A Pickup's points (Kind = Pickup, lessons G64): a player that touches it collects it and the score goes up by this.
+- `struct FollowCameraInfo`: Follow camera, no code (lessons, G56): while the game runs the camera looks at it from behind and above.
+- `struct SpinInfo`: Spin, no code (a beginner's first "make it move"; the assistant's "a spinning cube"): while the game runs it turns round its up axis at this many degrees a second. A negative speed turns the other way.
+- `struct MoverInfo`: Move between two points, no code (G106: a lift or a moving platform without typing): while the game runs it goes from point A to point B and back, waiting at each end. A and B are offsets from where the copy stands in the editor (metres, along the world's axes), so every copy moves from its own place. The editor shows it where you put it.
+- `glm::vec3 moverOffset(const MoverInfo& mover, float t)`: Where a mover is `t` seconds after Play started: its offset from where it was put (A, wait, to B, wait, back to A ...).
+- `enum class Role : uint8_t`: What the thing is to the game: a prop, a weapon, a tool, something to use, something to pick up. The editor's grip and forward warnings are only for weapons and tools.
+- `const char* roleName(Role role)`: "prop", "weapon", ...
+- `bool roleFromName(const std::string& name, Role& out)`: "weapon" -> Role::Weapon; false for a name it does not know
+- `struct Prefab`: A prefab: a model and the named parts that belong to it.
+- `int find(const std::string& partName) const`: -1: none
+- `std::string uniqueName(const std::string& base) const`: base, base2, base3... not used yet
+- `Prefab withPlayerControl(Prefab p, bool sceneHasFollowCamera, bool* addedCamera = nullptr)`: What "Player control" does to a prefab (the Inspector's + Add component): a pushed, jumping body with a shape unless it has its own way of moving, and, when nothing in the scene has a Follow camera yet (`sceneHasFollowCamera`), the Follow camera too, so the player is not walked out of sight (G102). `addedCamera` says whether it was added, for the note the editor shows.
+- `[[nodiscard]] bool fromJson(const std::string& text, Prefab& out, std::string* error = nullptr)`: JSON in and out. A part with an unknown kind, or a file without a model, is refused with the reason; unknown keys are kept out quietly so newer files still load. Writing sorts nothing: parts stay in the author's order.
+- `std::string toJson(const Prefab& prefab)`: the .prefab.json text fromJson reads back
+- `inline glm::mat4 partWorld(const glm::mat4& instance, const Part& part)`: Where a part is in the world, for a copy standing at `instance`.
+- `class Library`: The prefabs of one folder, read on first use and again when a file changes.
+- `void setFolder(const std::filesystem::path& folder)`: Reads from this folder from now on (the next refresh loads its files).
+- `const std::filesystem::path& folder() const`: where its .prefab.json files are
+- `bool refresh()`: Re-reads changed, new and deleted files (cheap: one directory listing). True when anything changed since the last call.
+- `const Prefab* get(const std::string& name) const`: The prefab of that name (file name without .prefab.json), or null.
+- `std::vector<std::string> names() const`: Every prefab it holds, by name in sorted order.
+- `const std::map<std::string, std::string>& problems() const`: file -> why it did not load
+- `[[nodiscard]] bool save(const Prefab& prefab, std::string* error = nullptr)`: Writes the prefab to <folder>/<name>.prefab.json (making the folder) and keeps it.
+- `std::filesystem::path fileOf(const std::string& name) const`: The file a prefab of that name is kept in.
+- `void put(const Prefab& prefab)`: Changed in memory (the editor): the copies follow at once, Save writes it.

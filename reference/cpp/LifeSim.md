@@ -1,0 +1,47 @@
+# khy/LifeSim.h
+
+A living town (docs/LIVING_TOWN.md): everyone in a khy::CrowdTown gets a home, most of them a job with a shift, and a plan for each day (sleep, get up, go to work, lunch, an errand, the park, home, bed), made from who they are (early bird or night owl, how sociable, how much they go out) and the day of the week. LifeSim keeps the clock and says where each person goes; the town's walkers do the walking. Someone indoors (at home, at work, in a shop) is a number here and nothing on screen: the walker is hidden, costs nothing and isn't drawn. So the streets fill at the rush hours, empty at night, and the plaza fills at lunch, without anyone scripting it.
+
+- `enum class LifePlaceKind : uint8_t`: What kind of place it is: a home, a shop, an office, a bus stop and so on.
+- `const char* lifePlaceKindName(LifePlaceKind kind)`: The place kind's name.
+- `enum class LifeJob : uint8_t`: A resident's job.
+- `const char* lifeJobName(LifeJob job)`: The job's name.
+- `enum class LifeActivity : uint8_t`: What a resident is doing: sleeping, at home, at work, at lunch, shopping or at leisure.
+- `const char* lifeActivityName(LifeActivity activity)`: The activity's name.
+- `struct LifePlace`: A place in the town: its name, kind, doorway node, and how many homes or jobs.
+- `[[nodiscard]] bool openAt(int minute) const`: True when the place is open at that minute of the day.
+- `struct LifeJobSlot`: Jobs a place offers: `count` people working start..end on the days in `days` (bit 0 Monday).
+- `struct LifeStep`: One part of a day's plan, in minutes since the plan's start (kLifeDayStart).
+- `struct LifeResident`: One resident: name, home, work place and habits.
+- `enum class Where : uint8_t`: Where it is.
+- `struct LifeSettings`: How the town's day runs: how fast time goes, lunch, errands, and so on.
+- `struct LifeCensus`: Who is doing what now.
+- `const char* lifeFirstName(uint16_t i)`: A first name by number.
+- `const char* lifeLastName(uint16_t i)`: A last name by number.
+- `const char* lifeDayName(int day)`: Monday ...
+- `class LifeSim`: The town's life: gives each person a home and a job and decides where they are all day.
+- `void setPlaces(std::vector<LifePlace> places, std::vector<LifeJobSlot> jobs)`: Gives it the places and the jobs they offer; call before populate.
+- `const std::vector<LifePlace>& places() const`: The places.
+- `const std::vector<LifeJobSlot>& jobs() const`: The jobs.
+- `LifeSettings& settings()`: The settings.
+- `const LifeSettings& settings() const`: The settings (read only).
+- `void populate(CrowdTown& town, uint64_t seed, int day = 0, float hour = 7.0f)`: One resident per walker of `town` (populated already): homes, jobs and today's plans, everyone where their plan says at `hour` on day `day`.
+- `void clear()`: nobody lives here any more
+- `size_t size() const`: how many residents
+- `const std::vector<LifeResident>& residents() const`: one per town walker, in its order
+- `void step(float dt, CrowdTown& town)`: Moves the clock by `dt` real seconds and sends people on: call before each town step.
+- `void jumpTo(float hour, CrowdTown& town)`: Jumps to the next `hour` (today's if still ahead) and puts everyone where their plan says.
+- `double minutes() const`: since day 0's midnight
+- `int day() const`: days since day 0 (its weekday is day % 7)
+- `float hour() const`: 0..24
+- `std::string clockText() const`: "Tuesday 07:42"
+- `LifeCensus census() const`: Counts what people are doing now.
+- `int inside(int place) const`: People inside a place now (homes, shops, offices).
+- `std::string name(size_t person) const`: "First Last" ("" past the last resident)
+- `std::vector<std::string> describe(size_t person) const`: A few lines about someone: job, home, work, what they're doing now and why.
+- `std::vector<std::string> planText(size_t person) const`: Their plan for today, a line a step ("07:10-08:30 at home").
+- `int age(size_t person) const`: Their age in years: worked out from the seed and who they are (the retired 66 to 90, the rest 18 to 65), the same after save and load; -1 past the last resident.
+- `LifeProfile profile(size_t person) const`: Their card (khy/LifeProfile.h, row 31b), from the sim as it is now: name, age, home, job, what they're doing, today's plan, and needs worked out from their day so far (rest since they got up, food since their last meal, company since they last were among people, times how sociable they are) and a mood from those. An empty card (no name) past the last resident.
+- `std::string save() const`: Everything that changes, as text (the places and jobs are the caller's and must be the same when loading); load also puts the town's walkers where the people are.
+- `[[nodiscard]] bool load(const std::string& data, CrowdTown& town, std::string* error = nullptr)`: false (and why) for another format
+- `uint64_t stateHash() const`: a hash of the clock and everyone's plan and place (two runs agree when it matches)

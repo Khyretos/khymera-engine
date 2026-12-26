@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>subtitles · Khymera manual</title><meta name="description" content="Captions for speech, sounds and notes, translated and shown the player&#x27;s way."><link rel="canonical" href="https://khyretos.github.io/khymera-engine/reference/lua/subtitles.html">
+<meta property="og:site_name" content="Khymera Engine"><meta property="og:title" content="subtitles · Khymera manual"><meta property="og:description" content="Captions for speech, sounds and notes, translated and shown the player&#x27;s way."><meta property="og:image" content="https://khyretos.github.io/khymera-engine/_static/og-image.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<link rel="alternate" type="text/markdown" href="subtitles.md" title="This page as Markdown">
+<link rel="icon" href="../../_static/favicon.ico" sizes="48x48"><link rel="icon" href="../../_static/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../../_static/apple-touch-icon.png"><meta name="theme-color" content="#0A0A0A">
+<link rel="stylesheet" href="../../_static/book.css">
+<script src="../../_static/theme.js"></script>
+</head><body class="kind-gen page-subtitles">
+<a class="skip" href="#content">Skip to the text</a>
+<div class="layout">
+<aside class="sidebar" id="sidebar" aria-label="The manual">
+<a class="brand" href="../../index.html"><img class="on-dark" src="../../_static/logo.png" alt=""><img class="on-light" src="../../_static/mark-light.svg" alt=""><span>Khymera Engine<small>Manual</small></span></a>
+<form class="search" action="../../search.html" role="search"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 10m-7 0a7 7 0 1 0 14 0a7 7 0 1 0 -14 0" /><path d="M21 21l-6 -6" /></svg><input name="q" type="search" autocomplete="off" placeholder="Search the manual" aria-label="Search the manual"><kbd>/</kbd><div class="results" hidden></div></form>
+<nav class="tree" data-up="../.." data-here="reference/lua/subtitles.html" aria-label="Chapters"><a href="../../contents.html">Contents</a></nav>
+</aside>
+<div class="main">
+<header class="topbar"><button type="button" class="menu" aria-label="Chapters" aria-controls="sidebar"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l16 0" /><path d="M4 12l16 0" /><path d="M4 18l16 0" /></svg></button><ol class="crumbs"><li><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l-2 0l9 -9l9 9l-2 0" /><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-7" /><path d="M9 21v-6a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v6" /></svg><span class="sr">Home</span></a></li><li><a href="../../parts/reference.html">Reference</a></li><li><a href="../lua-api.html">Lua API</a></li><li aria-current="page">subtitles</li></ol>
+<div class="tools"><a class="tool" href="subtitles.md" title="This page as plain Markdown (for AI tools)"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5m0 2a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2z" /><path d="M7 15v-6l2 2l2 -2v6" /><path d="M14 13l2 2l2 -2m-2 2v-6" /></svg><span>Markdown</span></a>
+<button type="button" class="tool theme" aria-label="Light or dark"><svg class="icon dark-only" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454z" /></svg><svg class="icon light-only" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 12m-4 0a4 4 0 1 0 8 0a4 4 0 1 0 -8 0" /><path d="M3 12h1m8 -9v1m8 8h1m-9 8v1m-6.4 -15.4l.7 .7m12.1 -.7l-.7 .7m0 11.4l.7 .7m-12.1 -.7l-.7 .7" /></svg></button></div></header>
+<div class="content-wrap"><main id="content"><article class="doc">
+<p class="kicker">Lua table · module ScriptModule</p>
+<h1 id="subtitles"><code>subtitles</code></h1>
+<p class="lead">Captions for speech, sounds and notes, translated and shown the player&#x27;s way.</p>
+<h2 id="description">Description<a class="anchor" href="#description">#</a></h2>
+<p>Captions (docs/ACCESSIBILITY.md). Shown when the player has subtitles on; their size and background follow the player&#x27;s settings.</p>
+<p class="see-guide"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 4v16h-12a2 2 0 0 1 -2 -2v-12a2 2 0 0 1 2 -2h12z" /><path d="M19 16h-12a2 2 0 0 0 -2 2" /><path d="M9 8h6" /></svg> The guide for this part of the engine: <a href="../../ACCESSIBILITY.html">docs/ACCESSIBILITY.md</a></p>
+<h2 id="functions">Functions<a class="anchor" href="#functions">#</a></h2>
+<div class="table-wrap"><table class="summary"><thead><tr><th>Returns</th><th>Function</th><th>What it does</th></tr></thead><tbody>
+<tr><td><code class="type">nothing</code></td><td><a href="#clear"><code>subtitles.clear()</code></a></td><td>Takes every caption off the screen.</td></tr>
+<tr><td><code class="type">boolean</code></td><td><a href="#enabled"><code>subtitles.enabled()</code></a></td><td>True when the player has subtitles on.</td></tr>
+<tr><td><code class="type">nothing</code></td><td><a href="#remove"><code>subtitles.remove(id)</code></a></td><td>Takes one caption away, by the id say gave.</td></tr>
+<tr><td><code class="type">integer</code></td><td><a href="#say"><code>subtitles.say(text, opts?)</code></a></td><td>Shows a caption; returns its id. Text is translated (&quot;@key&quot; or English).</td></tr>
+</tbody></table></div>
+<h2 id="function-descriptions">Function descriptions<a class="anchor" href="#function-descriptions">#</a></h2>
+<section class="api-fn" id="clear"><h3><code>subtitles.clear()</code><a class="anchor" href="#clear">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Takes every caption off the screen.</p>
+<p>Removes every caption now showing.</p>
+
+<p class="api-label">Used in these recipes</p><div class="recipe-strip">
+<a class="recipe" href="../../cookbook/world.html"><img loading="lazy" alt="" src="../../cookbook/media/languages.jpg"><span>Every word in the player&#x27;s language</span></a>
+</div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/modules/ScriptLocale.cpp#L185">engine/src/modules/ScriptLocale.cpp:185</a></p>
+</section>
+<section class="api-fn" id="enabled"><h3><code>subtitles.enabled() -&gt; on</code><a class="anchor" href="#enabled">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">True when the player has subtitles on.</p>
+<p>Whether captions are shown. subtitles.say works either way.</p>
+
+<p class="api-label">Gives back</p><ul class="returns"><li><code>on</code> <code>boolean</code>: Subtitles on</li></ul>
+<p class="api-label">Used in these recipes</p><div class="recipe-strip">
+<a class="recipe" href="../../cookbook/world.html"><img loading="lazy" alt="" src="../../cookbook/media/languages.jpg"><span>Every word in the player&#x27;s language</span></a>
+</div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/modules/ScriptLocale.cpp#L189">engine/src/modules/ScriptLocale.cpp:189</a></p>
+</section>
+<section class="api-fn" id="remove"><h3><code>subtitles.remove(id)</code><a class="anchor" href="#remove">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Takes one caption away, by the id say gave.</p>
+<p>Removes a caption before its time is up.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>id</code></td><td><code>integer</code></td><td></td><td>From subtitles.say</td></tr></tbody></table></div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/modules/ScriptLocale.cpp#L181">engine/src/modules/ScriptLocale.cpp:181</a></p>
+</section>
+<section class="api-fn" id="say"><h3><code>subtitles.say(text, opts?) -&gt; id</code><a class="anchor" href="#say">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Shows a caption; returns its id. Text is translated (&quot;@key&quot; or English).</p>
+<p>Shows a caption. Speech shows the speaker&#x27;s name before the words; sound captions look like [door slams].</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>text</code></td><td><code>string</code></td><td></td><td>What is said (translated like any other text)</td></tr><tr><td><code>opts</code> <span class="badge">optional</span></td><td><code>table</code></td><td></td><td>How to show it</td></tr><tr><td><code>opts.speaker</code> <span class="badge">optional</span></td><td><code>string</code></td><td></td><td>Who speaks: &quot;Mira&quot;</td></tr><tr><td><code>opts.duration</code> <span class="badge">optional</span></td><td><code>number</code></td><td><code>0</code></td><td>Seconds on screen; 0 = long enough to read</td></tr><tr><td><code>opts.kind</code> <span class="badge">optional</span></td><td><code>string</code></td><td><code>&quot;speech&quot;</code></td><td>speech, sound or note</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>id</code> <code>integer</code>: For subtitles.remove</li></ul>
+<p class="api-label">Errors</p><ul class="errors"><li>kind other than speech, sound or note</li></ul>
+<div class="code" data-lang="lua"><div class="code-bar"><span>Example</span><button type="button" class="copy" aria-label="Copy the code"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></svg><span>Copy</span></button></div><pre><code class="language-lua"><a class="t-api" href="subtitles.html#say" title="Engine function: open its page">subtitles.say</a>(<span class="t-s">"Over here!"</span>, {speaker = <span class="t-s">"Mira"</span>})</code></pre></div>
+<p class="api-label">Used in these recipes</p><div class="recipe-strip">
+<a class="recipe" href="../../cookbook/world.html"><img loading="lazy" alt="" src="../../cookbook/media/languages.jpg"><span>Every word in the player&#x27;s language</span></a>
+<a class="recipe" href="../../cookbook/world.html"><img loading="lazy" alt="" src="../../cookbook/media/talking_head.jpg"><span>A character who talks to you</span></a>
+</div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/modules/ScriptLocale.cpp#L162">engine/src/modules/ScriptLocale.cpp:162</a></p>
+</section>
+</article><nav class="pager" aria-label="Previous and next"><a class="prev" href="store.html"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l14 0" /><path d="M5 12l6 6" /><path d="M5 12l6 -6" /></svg><span><small>Previous</small>store</span></a><a class="next" href="surf.html"><span><small>Next</small>surf</span><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l14 0" /><path d="M13 18l6 -6" /><path d="M13 6l6 6" /></svg></a></nav><section class="backlinks"><h2>Pages that link here</h2><ul><li><a href="../../ACCESSIBILITY.html">Accessibility</a></li></ul></section>
+<footer class="foot"><a href="https://kreative-kompas.com/"><img class="kk-sig on-light" src="../../_static/kk-signature-light.png" alt="A product of Kreative Kompas"><img class="kk-sig on-dark" src="../../_static/kk-signature-dark.png" alt="A product of Kreative Kompas"></a><p>Khymera Engine manual · built 2026-12-26 from <code>docs/</code> by <code>tools/docs_site/book.py</code> ·
+MIT licence · <a href="../../contents.html">Contents</a> · <a href="../../llms.txt">llms.txt</a></p></footer></main>
+<aside class="toc" aria-label="On this page"><p>On this page</p><ul><li class="l2"><a href="#description">Description</a></li><li class="l2"><a href="#functions">Functions</a></li><li class="l2"><a href="#function-descriptions">Function descriptions</a></li><li class="l3"><a href="#clear">subtitles.clear</a></li><li class="l3"><a href="#enabled">subtitles.enabled</a></li><li class="l3"><a href="#remove">subtitles.remove</a></li><li class="l3"><a href="#say">subtitles.say</a></li></ul></aside></div></div></div>
+<script src="../../nav.js"></script><script src="../../_static/book.js"></script>
+</body></html>

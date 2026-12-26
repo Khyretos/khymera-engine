@@ -1,0 +1,57 @@
+# khy/modules/DemoPanelModule.h
+
+A settings panel for a demo or a tool, in RmlUi, that works the same with a controller, the keyboard and the mouse: sliders, choices, toggles, buttons and live text lines, in sections. It replaces the ImGui windows the demos used to have, so a player on a sofa with a pad can change everything a mouse user can.
+
+- `class DemoPanelModule : public Module`: Needs InputModule (actions, prompts) and UiModule (drawing). Sections can be added before or after this module's init(); the document is rebuilt on the next frame. See docs/DEMO_PANEL.md.
+- `enum class State : uint8_t`: How open the panel is: collapsed, open or in use.
+- `enum class Side : uint8_t`: Which side of the screen the panel is on.
+- `class Section`: A section of the panel: text, buttons and sliders.
+- `Section& text(std::string fixed)`: Text: fixed, or recomputed every frame. {action} and {name} become button prompts (ButtonPrompts::format; "{{" is a brace).
+- `Section& text(std::function<std::string()> live)`: Adds a line of text worked out every frame.
+- `Section& note(std::string fixed)`: smaller, muted: the "why"
+- `Section& hint(std::string keyboardMouse, std::string controller)`: Controls help that depends on what the player holds: the first text while they use the keyboard and mouse, the second on a controller (an action only bound to the other shows nothing).
+- `Section& heading(std::string title)`: a small accent-coloured title over a group of rows
+- `Section& separator()`: a thin line between rows
+- `Section& slider(std::string label, float* value, float min, float max, std::string format = "", std::function<void()> onChange = {}, float step = 0.0f)`: A number between min and max. printf format for the value ("%.1f m/s"); step 0 = 1/50 of the range.
+- `Section& slider(std::string label, Ref<float> value, float min, float max, std::string format = "", std::function<void()> onChange = {}, float step = 0.0f)`: The same, for a value that may come and go (Ref).
+- `Section& slider(std::string label, int* value, int min, int max, std::function<void()> onChange = {})`: whole numbers, step 1
+- `Section& slider(std::string label, Ref<int> value, int min, int max, std::function<void()> onChange = {})`: the same, Ref
+- `Section& choice(std::string label, int* value, std::vector<std::string> options, std::function<void()> onChange = {})`: Left/right (d-pad, arrow keys), a click on the row or on one of its two buttons cycles; wraps around. The row shows where the picked option is in the list ("2/4").
+- `Section& choice(std::string label, Ref<int> value, std::vector<std::string> options, std::function<void()> onChange = {})`: the same, Ref
+- `Section& choice(std::string label, Ref<int> value, std::function<std::vector<std::string>()> options, std::function<void()> onChange = {})`: Options that change while the game runs (the bones of whichever character is selected): asked for every frame the row shows.
+- `Section& toggle(std::string label, bool* value, std::function<void()> onChange = {})`: On or off: left/right, A or a click flips it.
+- `Section& toggle(std::string label, Ref<bool> value, std::function<void()> onChange = {})`: the same, Ref
+- `Section& button(std::string label, std::function<void()> onPress)`: A row that calls onPress on A, Enter or a click.
+- `Section& showIf(std::function<bool()> visible)`: The row added last shows only while `visible` says so.
+- `Section& tip(std::string text)`: What the row added last does, for its tooltip in the editor (task 158-11). Without one the editor uses the note right under it, or says what kind of control it is.
+- `Section& labelLive(std::function<std::string()> label)`: The row added last is named by `label` every frame instead of its fixed label (a slot whose player changes: "Mute Sam").
+- `Section& sectionIf(std::function<bool()> visible)`: The whole section shows only while `visible` says so.
+- `Section& section(const std::string& title)`: A section by title: the same title gives the same section.
+- `State state() const`: How open the panel is.
+- `void setState(State s)`: Opens or closes the panel.
+- `bool active() const`: True while the panel has the controller and keyboard (Active).
+- `void setVisible(bool visible)`: Hide everything (a cutscene, a screenshot); the state is kept.
+- `bool hasContent() const`: Whether the panel has anything to show right now: a row of a section that is shown (or the Quit row of an Esc panel). A panel with none, e.g. only "Voices nearby" while offline, isn't drawn, and the pause menu leaves out its "Demo settings" row: on a phone an empty panel was a box over the game's scoreboard.
+- `void setTitle(std::string title)`: the text on the title bar
+- `void setWidth(float dp)`: panel width in dp (330 by default)
+- `float screenShare() const`: How much of the window's width the panel covers from its side (0..1), as last drawn; 0 while it isn't shown. A camera can keep what it frames in the rest (the Unity import demo's close-ups).
+- `static float screenShareOf(ui::Element panel, int viewWidth, Side side)`: The same for any panel element in a view `viewWidth` px wide. It lays the panel's document out first, so a side or width set this frame counts.
+- `void setPadCrosshair(bool enabled)`: A small crosshair in the middle of the screen while the player uses a controller: what "click" means without a mouse (the demo acts on the middle of the screen).
+- `void setDeveloperPanelsKey(bool enabled)`: F1 shows and hides the ImGui developer panels (on by default; call before init to keep them as they are).
+- `void setEscapeMenu(bool enabled)`: Esc works like a pause menu (on by default): it opens the panel and goes back out, instead of quitting the game (the window's quit-on-Esc is turned off), and the panel gets a "Quit" row so keyboard and controller players can still leave. Call before init; off keeps Esc and the window as the game set them.
+- `void setEditorOpen(bool open)`: The live editor (task 158, docs/EDITOR.md "Demo settings"): while it is open the panel steps aside (it would cover the scene view) and the editor shows the same rows in its own Demo settings window, reading and writing the same values. view() is what shows now, by section.
+- `struct ViewRow`: One row as view() gives it: what it is, its text and the value it changes.
+- `enum class Kind : uint8_t`: What the row is (the same kinds as the panel's own rows).
+- `struct ViewSection`: A titled group of rows, for tests and tools.
+- `std::vector<ViewSection> view() const`: The panel as titled groups of rows.
+- `void changed(size_t index)`: The editor wrote a row's value: what the panel does after a change (the row's onChange).
+- `void pressed(size_t index)`: A button row, as if clicked.
+- `const std::string& title() const`: the panel's title
+- `static float stepValue(float value, float min, float max, float step, int direction)`: Pure helpers, public for the tests. One step left (-1) or right (+1) from value, snapped to the step grid and kept in [min, max].
+- `static bool liveTextDue(double clock, double& lastAt, double period = 0.2)`: Whether the live text rows are read again this frame: `clock` is the seconds of frames so far (the sum of input's dt), `lastAt` when they were last read (negative: never; set to `clock` when due). Five times a second of frame time, so a 60 fps PC and a slow machine under KHY_FIXED_DT=60 rewrite them on the same frames (PF6c).
+- `static int cycle(int value, int count, int direction)`: value + direction, wrapping round in [0, count)
+- `static std::string formatValue(const std::string& format, float value)`: One number written with a printf-style format, by hand (the format is data, never given to snprintf).
+- `static std::string positionText(int value, int count)`: Where a choice's option is in its list, as the row shows it: "2/4" (value 1 of 4); "-/4" for none; empty without options.
+- `static const char* panelRml()`: The panel's document, styles included (tests lay it out).
+- `static const char* liveRml()`: The live readouts' small document (demo_panel_live.rml), drawn over the panel (tests lay it out).
+- `static std::string stepperRml(const std::string& id)`: A choice's buttons: back, the picked option (id v<id>), its place in the list (c<id>) and forward. GameShellModule's rows use it too.

@@ -1,0 +1,71 @@
+# khy/JigglePhysics.h
+
+Learned from, written anew (nothing copied): Jakobsen 2001, "Advanced Character Physics" (GDC 2001, IO Interactive): Verlet points kept by distance constraints. Mueller, Heidelberger, Teschner, Gross 2005, "Meshless Deformations Based on Shape Matching" (SIGGRAPH 2005): JellyBody's shape matching.
+
+- `struct JiggleSettings`: How a jiggle behaves: stiffness, softening, stretch, damping and limits.
+- `class JiggleClock`: Shared fixed-step clock: how many steps to run this frame and the interpolation fraction for rendering.
+- `int advance(float dt)`: Returns steps to run; a hitch past maxSteps drops the extra time.
+- `float alpha() const`: How far between the last step and the next the frame is (0..1), for drawing.
+- `float step() const`: One step's length, seconds.
+- `class JiggleRig`: --------------------------------------------------------------------- Bones.
+- `struct Chain`: One jiggling branch: its root bone, where a last bone ends, and how it moves.
+- `void apply(const ModelData& model, Pose& pose, const glm::mat4& toWorld, float dt, const std::vector<JiggleCollider>& colliders = {})`: Runs the simulation for `dt` and bends `pose` (the model's local TRS pose, e.g. Animator::pose()) to follow it. `toWorld` = the instance transform: jiggle reacts to world motion.
+- `void reset()`: Forget the motion (after a teleport or a cut).
+- `bool valid() const`: True when it has points to move.
+- `size_t pointCount() const`: How many points it moves.
+- `bool sleeping() const`: True when it has settled and stopped simulating.
+- `uint64_t stepsRun() const`: How many steps it has run.
+- `glm::vec3 pointPosition(size_t i) const`: World-space simulated / animated position of point i (debug view).
+- `glm::vec3 pointTarget(size_t i) const`: Where the animation puts point i (world, debug view).
+- `JiggleSettings& settings(size_t chain)`: One chain's settings, to change.
+- `float maxSwingDegrees() const`: Largest angle (degrees) any segment is swung away from its pose, and largest length change (ratio - 1) right now: for tuning panels and tests.
+- `float maxStretchNow() const`: See maxSwingDegrees.
+- `int addJiggleBone(ModelData& model, int parent, const std::string& name, const glm::vec3& position, const glm::vec3& axis, float radius, float strength = 1.0f)`: Adds a soft-tissue bone to a rig that has none: a new bone under `parent` at `position` (model space, rest pose) whose local +Y points along `axis` (so its chain tip is (0, length, 0)), and the skin within `radius` of it moves with it (weight `strength` at the centre, fading smoothly to 0 at the edge). Every animation clip gets the bone at its rest pose. At rest nothing changes visually; driven by a JiggleRig the tissue moves. Returns the new bone's index, or -1 if `parent` is invalid. Only skin that mostly follows `parent` or one of its ancestors is taken (so an arm resting against the chest keeps its own bones).
+- `std::vector<glm::mat4> restModelTransforms(const ModelData& model)`: Model-space rest transform of every bone.
+- `size_t inflateSkin(ModelData& model, const glm::vec3& center, float radius, float amount, const glm::vec3& direction = glm::vec3(0.0f), float directionBias = 0.5f)`: Pushes the skin near `center` (model space, rest pose) outward by up to `amount` metres: away from `center`, blended toward `direction` if given (e.g. forward for breasts), with a smooth falloff to 0 at `radius`. The shape is edited in the mesh's own space, so skinning is unaffected. Returns how many vertices moved.
+- `struct SkinJiggleOffset`: --------------------------------------------------------------------- Meshes without bones.
+- `glm::vec3 skinJiggleDisplacement(const std::vector<SkinJiggleOffset>& zones, const glm::vec3& p)`: Sum of zone displacements at model-space point p (smooth falloff).
+- `glm::vec3 skinJiggleNormal(const std::vector<SkinJiggleOffset>& zones, const glm::vec3& p, const glm::vec3& n)`: The skinned normal n at p (before the displacement) bent the way the zones bend the surface there (G262 r3: a stick's dent moved the skin but the light still fell as on the smooth skin, so from the front no dent showed). For the field d(p) = sum offset (1 - |p-c|^2/r^2)^2 the surface's normal turns by -J^T n, J the field's gradient: n + sum 4 x / r^2 (offset . n) (p - c), unit again. skin.comp and skinPackedVertex do the same.
+- `class JiggleSkin`: Jiggle on the skin itself: zones of the body that move a little with it.
+- `struct Zone`: One zone: a bone, a spot in the bone's space and a radius.
+- `void apply(const ModelData& model, const Pose& pose, const glm::mat4& toWorld, float dt)`: Works out the zones' offsets for this pose.
+- `const std::vector<SkinJiggleOffset>& offsets() const`: The offsets to apply to the skin.
+- `size_t zoneCount() const`: How many zones.
+- `JiggleSettings& settings(size_t zone)`: One zone's settings.
+- `Zone& zone(size_t i)`: One zone.
+- `bool valid() const`: True when it has zones.
+- `void reset()`: Puts everything back at rest.
+- `bool setTissueKind(TissueKind kind, std::string* why = nullptr)`: The solver that moves the sprung zones (springs unless set). False, and the one before kept, when that kind can't start in this build (`why` says so).
+- `TissueKind tissueKind() const`: Which solver moves the sprung zones.
+- `const TissueSolver* tissueSolver() const`: That solver (null with no sprung zones): its cost (lastMs) and size (points).
+- `void retuneTissue()`: The sprung zones' parameters (zone(i).tissue) changed: passes them on.
+- `void setColliders(std::vector<JiggleCollider> colliders)`: Things that touch the sprung parts (a stick), world space: they push the parts (unless pushParts is false) and dent the skin where they still press in after that.
+- `glm::vec3 tissueOffset(size_t zone) const`: A sprung zone's offset now in its own frame (across, up, out; metres): for tuning panels, logs and tests.
+- `float pressDepth() const`: How deep the colliders press into the parts now, after the parts moved (deepest, metres; 0 = not touching).
+- `glm::mat4 tissueFrame(size_t zone) const`: A sprung zone's frame at the last apply (world: origin = its middle where the animation puts it, columns = across, up, out); identity before the first apply or for a zone that isn't sprung. Where to hold a stick.
+- `struct HumanoidSoftTissue`: --------------------------------------------------------------------- Soft tissue for any humanoid in one call: finds the chest, hips and thighs from the skeleton (canonical UE-style names: pelvis, spine_01..03, thigh_l/r, which Synty, Mixamo and UAL rigs all map to) and the skin around them, optionally reshapes the body (volume in metres; 0 leaves the mesh as the artist made it), adds breast and glute bones, and returns ready-to-use rig chains and skin zones (belly, thighs).
+- `struct HumanoidJiggleSetup`: What a humanoid's soft tissue needs: chains, zones and their positions.
+- `HumanoidJiggleSetup addHumanoidSoftTissue(ModelData& model, const HumanoidSoftTissue& options)`: Adds jiggle for a humanoid's soft tissue to a model.
+- `class JellyBody`: --------------------------------------------------------------------- A soft body: a lattice of particles filling a box, kept in shape by shape matching over every 2x2x2 cell of the lattice (each cell's best rigid fit pulls its 8 particles back; overlapping cells make the whole thing act as one piece of jelly that can still dent locally). Balls (spheres with their own velocity) collide with it both ways: they dent the jelly and the jelly pushes them back, which is what makes them bounce.
+- `struct Params`: The box, lattice, stiffness, damping, floor and mass of the jelly.
+- `struct Ball`: A ball in the jelly: position, speed, size, mass and bounce.
+- `struct Solid`: Something solid the jelly lies on or squeezes against, on its real faces: the model's distance map (khy/DistanceMap.h, baked once) and where the model stands. The jelly does not move it; what the jelly pushed on it is in pushes(), for the game to pass on.
+- `void step(float dt, std::vector<Ball>& balls)`: Moves the jelly and the balls by dt seconds.
+- `void step(float dt, std::vector<Ball>& balls, const std::vector<Solid>& solids)`: The same, with solids: no particle ends a step inside one.
+- `struct Push`: What the jelly pushed on a solid during the last step(): its weight, and more when it lands or is squeezed. For a solid that is a body in the physics world: RigidWorld::addImpulse(body, push.impulse, push.at).
+- `const std::vector<Push>& pushes() const`: One for each solid of the last step(), in the same order.
+- `void poke(const glm::vec3& at, const glm::vec3& impulse, float radius)`: Pushes the jelly at a point.
+- `void buildSurface(int res)`: The render surface: a grid of `res` quads per box face, embedded in the lattice (trilinear), smooth normals. Rebuilt by deform().
+- `void deform()`: Moves the surface with the lattice and works out its normals.
+- `const std::vector<glm::vec3>& surfacePositions() const`: The surface's positions.
+- `const std::vector<glm::vec3>& surfaceNormals() const`: The surface's normals.
+- `const std::vector<glm::vec2>& surfaceUvs() const`: The surface's UVs.
+- `const std::vector<uint32_t>& surfaceIndices() const`: The surface's triangles.
+- `glm::vec3 deformedPoint(const glm::vec3& restPosition) const`: Where a point given in the rest shape is now (trilinear in the lattice): things suspended in the jelly move with it.
+- `const std::vector<glm::vec3>& particles() const`: The lattice particles now.
+- `size_t particleCount() const`: How many particles there are.
+- `float deformation() const`: How far the lattice is from its rest shape: mean particle displacement (m).
+- `const Params& params() const`: The settings.
+- `Params& params()`: The settings, to change (reset() applies a new box or lattice).
+- `void reset()`: Back to rest: the lattice built from params() again.
+- `void extractRotation(const glm::mat3& a, glm::quat& q, int iterations = 8)`: Rotation part of a 3x3 matrix, iteratively (Mueller et al. 2016, "A robust method to extract the rotational part of deformations"), warm started from `q`. Exposed for tests.

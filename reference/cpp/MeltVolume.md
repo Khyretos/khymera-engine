@@ -1,0 +1,45 @@
+# khy/MeltVolume.h
+
+A solid that can melt: a voxel grid of density (1 = solid, 0 = empty) and temperature, drawn as a smooth surface. Poured-on hot liquid (khy::ParticleFluid) heats the voxels it touches, heat spreads through the solid, and voxels past their melting point lose density — the surface recedes where the heat is, and the melted matter comes back out as liquid particles of the solid's own material (ice -> water, wax -> molten wax). It "feels" like melting, which is the brief; it isn't a thermodynamics solver.
+
+- `struct MeltMaterial`: Choices (docs/OPTIMIZATION.md): - Latent heat, the cheap way: a voxel at its melting point can't get hotter; extra heat goes into losing density instead. That one rule is why melting looks gradual and eats inward from the contact. - Surface by marching *tetrahedra* (each cell split into the same 6 Kuhn tets as khy::voxelizeToTets): 16 cases, no 256-entry tables, no ambiguous configurations, crack-free. Vertices are shared through an edge map and normals come from the density gradient (smooth). - Remeshing only when something melted (dirty flag). - The fluid collides with the solid through signedDistance(): a real signed distance field (two-pass chamfer transform over the voxels, rebuilt only after melting), so a particle that lands deep inside is pushed straight back out in one step instead of shooting up. - Melting collapses (collapse()): the grid's bottom layer is the ground. Solid pieces no longer joined to it (6-connected flood fill over what you see, density > 0.5) fall under gravity, a cell at a time, until they land and merge with whatever they land on; hot, soft material (MeltMaterial::softening) sags into any hole below it. So a block whose middle melts out drops its top, an undercut side breaks off, and wax slumps, instead of pieces floating in the air. Labelling 24^3 voxels costs ~0.1 ms, and runs only after something melted or while something is falling. - It carries its own weight (MeltMaterial::carriesWeight): a piece still joined to the ground by a thin, hot neck doesn't stand on it for ever. Every brick of `brick`^3 voxels is a node of a khy::StressSolver, joined to its neighbours across the solid voxel faces they share and to the ground through its bottom row; the solver finds what each joint carries, and a joint gets weaker as it nears the melting point. An upright joint that gives under what stands on it is crushed: its hotter layer squashes out as melt and the top sinks onto what is left, again and again while it can't carry it. A joint at the side or one pulled apart (an overhang) breaks, and what lost its last path to the ground falls as above. Solved when something melted, at most every `weightInterval` seconds, with a budget per step.
+- `class MeltVolume`: A solid that can melt: a grid of density and temperature.
+- `MeltMaterial& material()`: The material.
+- `const MeltMaterial& material() const`: The material (read only).
+- `void fillBox(const glm::vec3& mn, const glm::vec3& mx, float temperature)`: Fills a box with material at a temperature.
+- `void clear()`: Empties it.
+- `size_t step(float dt, ParticleFluid& fluid)`: Heat exchange with every fluid particle near the surface, heat conduction inside, melting, and emission of melted matter as new particles into `fluid` (capped by the fluid's capacity). Returns how many particles were emitted.
+- `float signedDistance(const glm::vec3& p, glm::vec3& normal) const`: Signed distance estimate (negative inside) and outward normal.
+- `float density(const glm::vec3& p) const`: trilinear, 0..1
+- `float temperature(const glm::vec3& p) const`: trilinear
+- `bool rebuildMesh()`: Smooth surface at density 0.5. `glow` per vertex = how close to the melting point the solid there is (0 cold .. 1 melting), for shading. Rebuilt only if the density changed since the last call.
+- `const std::vector<glm::vec3>& meshPositions() const`: The surface mesh from rebuildMesh(), in grid space: vertex positions.
+- `const std::vector<glm::vec3>& meshNormals() const`: The mesh's vertex normals.
+- `const std::vector<float>& meshGlow() const`: The mesh's per-vertex glow, 0 cold .. 1 melting.
+- `const std::vector<uint32_t>& meshIndices() const`: The mesh's triangles, three indices each.
+- `float solidFraction() const`: remaining solid / initial solid
+- `const glm::ivec3& dims() const`: Voxels per axis.
+- `size_t fallingVoxels() const`: solid voxels falling or sagging after the last step
+- `void collapse(float dt)`: Pieces not joined to the ground (the bottom layer) fall, soft material sags; step() calls it. Public for tests and for a game that carves the volume itself.
+- `void carveBox(const glm::vec3& mn, const glm::vec3& mx)`: Empties every voxel whose centre is inside the box (a tunnel, an arch, a table's legs: shapes for a game or a test).
+- `size_t carryWeight(float dt, ParticleFluid* fluid)`: Weight (MeltMaterial::carriesWeight); step() calls it before collapse(). Melt squeezed out of crushed joints goes into `fluid` (null: it is just gone). Returns how many joints gave.
+- `void weightChanged()`: The material's weight settings changed (strength, brick): look again next step.
+- `struct WeightStats`: What carryWeight() found: the graph's size, joints that gave, loose voxels and the solve's cost.
+- `const WeightStats& weightStats() const`: The weight numbers.
+- `const StressSolver& weightSolver() const`: The last solve (node 0 is the ground; bonds as the last solve saw them), for a stress view.
+- `float strengthAt(float temperature) const`: Strength left at a temperature (1 cold .. meltStrength at the melting point).
+- `void setPose(const glm::mat4& toWorld, const glm::vec3& velocity = glm::vec3(0.0f))`: --- Pieces that fell off and move on their own (khy::MeltPieces) Where the grid is in the world: a piece that broke off, fell and turned. Every world-space call (signedDistance, density, temperature, step()'s heat exchange and the melt it gives off, which leaves moving at `velocity`) goes through it. Identity by default; the grid, the mesh and fillBox()/carveBox() stay in the grid's own space.
+- `const glm::mat4& pose() const`: The grid-to-world matrix set by setPose() (identity by default).
+- `glm::vec3 toLocal(const glm::vec3& world) const`: A world position in grid space (unchanged when no pose is set).
+- `glm::vec3 toWorld(const glm::vec3& local) const`: A grid-space position in the world (unchanged when no pose is set).
+- `struct Voxel`: One cell of the grid.
+- `std::vector<std::vector<Voxel>> takeDetached()`: The pieces collapse() let go of since the last call (cells of this grid).
+- `std::vector<std::vector<Voxel>> islands() const`: Every solid island (6-connected over density > 0.5) with its soft fringe; a piece melted through in the middle has two.
+- `static MeltVolume fromVoxels(const MeltVolume& from, const std::vector<Voxel>& voxels)`: A grid just big enough for `voxels` (cells of `from`'s grid), with its material, cell size, pose and start temperature.
+- `float solidAmount() const`: sum of density (voxels' worth of solid)
+- `float initialSolid() const`: The solid amount right after filling (what solidFraction() divides by).
+- `float cellSize() const`: The size of a voxel in metres.
+- `const glm::vec3& origin() const`: The grid's corner, in grid space.
+- `float densityAt(int x, int y, int z) const`: The density of voxel (x, y, z), 0..1; the coordinates must be inside the grid.
+- `float temperatureAt(int x, int y, int z) const`: The temperature of voxel (x, y, z); the coordinates must be inside the grid.
+- `uint64_t version() const`: Changes whenever the density does (for whoever keeps a collider of it).

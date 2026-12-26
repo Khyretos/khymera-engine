@@ -1,0 +1,91 @@
+# khy/modules/GameShellModule.h
+
+Learned from (idea only, nothing copied): Godot's Theme (https://docs.godotengine.org/en/stable/classes/class_theme.html) and Unity's USS (https://docs.unity3d.com/Manual/UIE-USS.html): a game restyles an engine page with its own sheet.
+
+- `class GameShellModule : public Module`: Developer switches: KHY_MAIN_MENU=0 starts in the game (headless runs, benchmarks: a benchmark run never shows it), KHY_MAIN_MENU=pause opens the pause menu 1.5 s in, KHY_MAIN_MENU=settings / controls open those pages (screenshots). See docs/GAME_SHELL.md.
+- `enum class Page : uint8_t`: The pages of the menu: none (closed), title, modes, pause, settings, controls, mods and play online (row 83: the server list and the games on this network, for any game with a NetModule).
+- `class Rows`: A list of rows the game adds to a page (settings(), pauseRows()).
+- `Rows& heading(std::string title)`: A section heading row.
+- `Rows& text(std::function<std::string()> live)`: A text row whose words `live` gives each time it is drawn.
+- `Rows& button(std::string label, std::function<void()> onPress)`: A button row that calls `onPress` when pressed.
+- `Rows& toggle(std::string label, bool* value, std::function<void()> onChange = {})`: 
+- `Rows& choice(std::string label, int* value, std::vector<std::string> options, std::function<void()> onChange = {})`: 
+- `Rows& slider(std::string label, float* value, float min, float max, std::string format = "", std::function<void()> onChange = {}, float step = 0.0f)`: 
+- `Rows& slider(std::string label, int* value, int min, int max, std::function<void()> onChange = {})`: 
+- `Rows& showIf(std::function<bool()> visible)`: The row added last shows only while `visible` says so.
+- `Rows& hint(std::string text)`: The line under the menu while the row added last has the focus: what it does (Kees: a tooltip on everything). English; the menu shows it in the player's language when the locale files have it.
+- `struct Mode`: A game mode: its id, label and description.
+- `void addMode(Mode mode)`: --- What the game tells it (before or after init) --------------- Play lists these (with their descriptions) before starting; with none, Play starts straight away (onPlay gets "").
+- `void setStyle(std::string rcss)`: The game's own look for the title and pause menu (like a Godot Theme or a Unity USS file): RCSS read after the built-in sheet (engine/ui/game_shell.rml), so its rules win. Rules can hang off a theme class on <body> (setTheme) to give one game several looks.
+- `void setTheme(std::string theme)`: The class on the menu's <body>, for rules such as `.site .item { ... }`; "" for none.
+- `void setControllerNoticeStyle(std::string rcss)`: The "controller connected" card at the bottom right (docs/INPUT.md "Controller connected card"): its look, as RCSS read after the built-in one (ids #ctl-card, #ctl-title, #ctl-name, #ctl-id, #ctl-icon; classes .ctl-<family>, .ctl-gone, .ctl-shape), and its options and pictures. The player turns it off with controls.controllerNotice.
+- `ControllerNotice& controllerNotice()`: The cards themselves: their options, their pictures and what is showing now.
+- `std::function<void(const std::string& mode)> onPlay`: Called when the player starts a game from the title (the mode's id).
+- `std::function<void()> onMainMenu`: Called by the pause menu's "Main menu" before the title shows: put the game back to its start. Unset: the game stays as it is and Play carries on from there. A game with a LobbyModule usually opens its lobby here (and the title is skipped: the lobby is the menu).
+- `std::function<bool()> onQuit`: Called by the menus' "Quit" first: true when it was taken care of (the editor, when it started the game: back to the editor, Kees 2026-12-03). Unset or false: the window closes.
+- `std::function<bool()> online`: True while the game is online: pause no longer freezes the game. Unset: asks NetModule (connected or hosting).
+- `std::function<bool()> blockPause`: True while the game may not be paused right now (a cutscene, a loading screen, its own menu has the screen).
+- `std::function<bool()> blockKeys`: True while a tool over the game (the in-game code editor) owns the keyboard and the pad: the menus and the pause key hear nothing then.
+- `std::function<bool()> hidden`: True while the game's menu has no place on screen (the editor is open over the game): it is not shown and hears nothing. The title waits and shows when this is false again (Play), as a player sees it; a pause or settings page is closed, so the editor's Play goes on with the game. Set by EditorModule.
+- `std::function<bool()> startIsTheGames`: True while Start is the game's own button ("Start: race again" on a results screen): then only Select and Esc open the pause menu.
+- `std::function<bool()> selectIsTheGames`: True while Select (View, Back) is the game's own button (khy_demo's bag): then only Start and Esc open the pause menu.
+- `Rows& pauseRows()`: A row in the pause menu between Resume and Settings.
+- `void addPauseItem(std::string label, std::function<void()> onPress, std::function<bool()> visible = {})`: 
+- `Rows& settings(const std::string& title, SettingsTab tab = SettingsTab::Game)`: A section of the game's own settings: on the Game tab, or under one of the engine's tabs (a racing game's "Driving" next to the controller rows: SettingsTab::Controls).
+- `struct GameSetting`: A setting the game declares by key, saved in settings.json's "custom" section and read back with settingText() (Lua: settings.add / settings.get). Its row is built like the engine's.
+- `bool addGameSetting(GameSetting setting, std::string* why = nullptr)`: False (and `why`) for a bad key or definition; declaring the same key again replaces it.
+- `const std::vector<GameSetting>& gameSettings() const`: The settings the game declared (addGameSetting).
+- `bool hideSetting(const std::string& keyOrPrefix, std::string* why = nullptr)`: The menu template (G149): every engine setting is on the Settings page unless the game hides it. A game that has no use for a row (a 2D game and shadows, a menu game and field of view) hides it by key ("graphics.shadowRays"), by prefix ("graphics.cloud*"), or a whole heading's worth at once; a tab whose rows are all hidden goes too. The setting keeps working (Lua and C++ still read and change it); only its row is gone. False for a key that names no setting (a typo). showSetting undoes it.
+- `void showSetting(const std::string& keyOrPrefix)`: Shows a setting again that hideSetting took off.
+- `bool settingShown(const std::string& key) const`: False when the game hid the setting (hideSetting; a trailing * hides a whole group).
+- `const std::vector<std::string>& hiddenSettings() const`: The settings the game hid.
+- `bool settingsTabShown(SettingsTab tab) const`: Whether the Settings page shows that tab: it has a row the game didn't hide.
+- `bool settingText(const std::string& key, std::string& out)`: Any setting by key, the engine's (khy/SettingsCatalog.h) or the game's: its value as text, and changing it (applied at once, saved when the menu closes or by saveSettings()).
+- `bool setSetting(const std::string& key, const std::string& value, std::string* why = nullptr)`: Changes a setting by key; false and `why` for an unknown key or a bad value.
+- `std::function<void(const std::string& key)> onSettingChanged`: Called after any setting changed, from the menu or from setSetting (with the key).
+- `void openSettings(SettingsTab tab = SettingsTab::Display)`: Opens the Settings page on that tab (KHY_MAIN_MENU=settings:graphics does it too).
+- `SettingsTab settingsTab() const`: The Settings page's tab now.
+- `void setAdvancedControls(std::function<void()> open)`: The "Advanced" row of the Controls page (khy::InputScreenModule sets it to open its screen). Without it the row isn't there.
+- `void setStartOnTitle(bool enabled)`: Start on the title (default). Off: the game starts at once (a game that has its own start screen, or a tool).
+- `void setOnlinePage(bool enabled)`: Row 83: the title's "Play online" page (the game's server directories and the games hosted on this network, one press to join). On by default in a game with a NetModule; off for a game whose online play has its own menu (a lobby).
+- `void setBrand(std::string brand)`: The small line over the title ("KHYMERA ENGINE" unless a game sets its own).
+- `struct MenuWidth`: How wide the menu's rows are. By default every row is `width` dp and grows when a label and its value don't fit side by side (a long monitor name): then all rows and the menu box widen together to the widest one, up to `maxScreen` of the window. Only past that does a value wrap, and the row grows taller to hold it. grow = false keeps `width` fixed (a long value wraps inside its row instead).
+- `void setMenuWidth(MenuWidth w)`: Sets how wide the menus are.
+- `const MenuWidth& menuWidth() const`: How wide the menus are.
+- `Page page() const`: --- State ---------------------------------------------------------
+- `bool menuOpen() const`: True while any menu page shows.
+- `static bool menuCoversGame(bool open, bool editingHud)`: What scripts hear as the menu (hook "Menu"): open, but not while the HUD layout editor is up, which shows the game's HUD to move (KD's notes stepped aside and the editor showed empty boxes, n107).
+- `bool coversGame() const`: / Whether a menu covers the game now (open, and not the HUD layout editor, which shows the game's HUD).
+- `bool menuShown() const`: True while the menu is on screen: open, and not stepped aside (hidden).
+- `bool onTitle() const`: True on the title, the modes page or the Play online page (all reached from the title, the game frozen behind them).
+- `void openPause()`: Opens the pause menu (as Start would).
+- `void closeMenu()`: Back to the game from any page.
+- `void quitGame()`: Quit: onQuit first, else the window closes
+- `void showTitle()`: Goes back to the title page (forgetting the pages that led here).
+- `bool play()`: Into the game, as a player's "Play" would: from the title, Play (straight in, or the modes page when the game has modes); from any other page, back to the game. False when no menu was open. The editor's Ctrl+G and F5 use it.
+- `bool isOnline() const`: True when connected or hosting (or what the game's `online` says).
+- `bool netBusy() const`: isOnline(), or still joining / waiting to try the join again: a menu never freezes the game then.
+- `EngineSettings& engineSettings()`: The settings in use (shared with SettingsModule when the game has one) and saving them.
+- `void applySettings()`: Applies the settings in use now (display, sound, controls the player expects).
+- `bool saveSettings()`: Writes the settings file; false (and logged) when it can't.
+- `enum class DeviceClass : uint8_t`: --- Pure helpers, public for the tests --------------------------- What a controls row edits: keyboard and mouse, or a controller.
+- `static bool sourceIs(DeviceClass cls, const InputSource& source)`: True when `source` belongs to that device class.
+- `static bool rebind(InputMap& map, const std::string& action, DeviceClass cls, const InputSource& source)`: Replaces the action's bindings of that device class with one binding of `source` (keeping the first old binding's trigger and modifiers off). Other devices' bindings stay. False when the action doesn't exist or the source is of the other class.
+- `static std::vector<size_t> slotsOf(const InputMap& map, const std::string& action, DeviceClass cls)`: The full-screen bindings table (Kees, after Escape from Tarkov's): two keys per action and a press type. The action's bindings of that device class, in order (slot 0 is the first key).
+- `static bool rebindSlot(InputMap& map, const std::string& action, DeviceClass cls, const InputSource& source, int slot)`: Puts `source` in that slot (0 or 1), in place, keeping the press type; a slot past the end adds a binding. False when the action doesn't exist or the source is of the other class.
+- `static bool clearSlot(InputMap& map, const std::string& action, DeviceClass cls, int slot)`: Empties a slot. False when there was nothing in it.
+- `static bool setPressType(InputMap& map, const std::string& action, DeviceClass cls, Trigger trigger)`: Press, release, hold, tap, double tap or toggle, for every binding of that device class.
+- `static const std::vector<Trigger>& pressTypes()`: The press types a player can pick, in the table's order.
+- `static const char* pressTypeName(Trigger trigger)`: "Press", "Double tap", ...
+- `static bool searchMatches(const std::string& label, const std::string& category, const std::string& search)`: Whether an action's words hold what was typed (any case), for the table's search.
+- `static std::vector<std::string> remappable(const InputMap& map, bool developerPanels = true)`: The actions a player can remap simply: Button actions outside the menus (ui.*, panel.*, shell.*) and outside debug categories. developerPanels false leaves out "panels" (a sent game's developer panels stay shut, khy::debugToolsAllowed, so no key of theirs is offered).
+- `static const std::vector<int>& frameCaps()`: Frame cap choices and the index of a cap (0 = off).
+- `static int frameCapIndex(float fps)`: The index in frameCaps() of a cap (0 = off).
+- `static void showClosed(ui::Document doc)`: Shows the menu document closed. Show() makes a document visible, so the menu is hidden after it: hidden first, its dimmed backdrop stayed over the game and every other UI while no menu was open.
+- `static int placeMenuBelow(ui::Document doc, int belowPx)`: Sizes the menu document's rows (.item, .text under #rows) and its box (#menu) to fit their text as MenuWidth says, and returns the row width in dp. A value element with a data-options attribute (options split by '\n', a Choice row) is sized for its widest option, so cycling through them doesn't make the menu jump. G408: moves the menu box down so its top is at `belowPx` (the frame-rate readout's bottom), when the stylesheet's place would be under it, and shortens it to keep its bottom edge. Returns the pixels it was moved to, or -1 when it was already clear.
+- `static void placeMenuAtRest(ui::Document doc)`: Puts the menu box back where the stylesheet has it.
+- `static float fitMenuWidth(ui::Document doc, const MenuWidth& w)`: Sizes the menu box to fit its labels and values (w.grow measures them on one line first); returns the width in use.
+- `static bool wideMenu(const std::string& layout, UiProfile profile, float widthDp, float heightDp)`: Whether the Settings and Controls pages fill the screen (tabs on top, rows on the left, a pane on the right that explains the focused row, shows every choice, a controller map or the touch layout) rather than the side panel. `layout` is graphics.menuLayout ("auto", "side", "full"); automatic is full screen on a landscape screen at least 1100dp wide that isn't a phone. The menu's dp: the safe area over the dp ratio.
+- `static const char* menuRml()`: The menu document's RML (for the tests).
+- `enum class HintDevice : uint8_t`: The line at the bottom of the menu: how to use it with what the player holds. Keyboard and Controller give prompt text ({key:Up}, {ui.accept}: InputModule::promptText turns it into glyphs); Touch gives plain words, because pad chips ("Up choose, Left change") mean nothing to a finger and a touch screen draws {ui.*} as tappable buttons.
+- `static std::string menuHintText(HintDevice device, bool bindings, bool settingsPage, bool canGoBack)`: The bottom line's text for `device`: on the bindings table or not, a settings page or not, with Back or not.

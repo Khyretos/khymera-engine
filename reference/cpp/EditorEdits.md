@@ -1,0 +1,59 @@
+# khy/EditorEdits.h
+
+Learned from (ideas only, no code copied): Godot's node tree and Camera3D.current (https://docs.godotengine.org/en/stable/classes/class_node3d.html, https://docs.godotengine.org/en/stable/classes/class_camera3d.html): nesting and the scene's camera kept with the scene.
+
+- `class UndoStack`: Undo and redo: each step carries both directions, already applied when pushed. A new step after an undo drops what could have been redone.
+- `struct Step`: 
+- `std::function<void()> undo, redo`: What undoing and redoing a step does.
+- `void push(Step step)`: Adds a step.
+- `size_t mark() const`: Where the next step goes, and every step since `from` made into one (several things changed by one action).
+- `void mergeFrom(size_t from, std::string label)`: the steps since mark() `from` become one step called `label`
+- `void pushOpened(Step step)`: Adds a step that opens something (a level) rather than changes it: undo still brings back what was open, but a saved scene stays saved, as in other editors where opening a file is no unsaved change (G602).
+- `bool undo()`: Undoes the last step; false when there is none.
+- `bool redo()`: Redoes a step; false when there is none.
+- `bool canUndo() const`: True when there is a step to undo.
+- `bool canRedo() const`: True when there is a step to redo.
+- `std::string undoLabel() const`: What undo / redo would do next ("" when nothing).
+- `std::string redoLabel() const`: 
+- `size_t done() const`: Every step's label, oldest first, and how many of them are done (the rest can be redone): the Edit menu's history.
+- `const std::string& labelAt(size_t i) const`: i < size()
+- `bool dirty() const`: Something changed since the last save (or since the start).
+- `void markSaved()`: 
+- `bool revertToSaved()`: Undoes (or redoes) back to the last save: Don't Save. False when that state is gone (past the history's limit, or undone past and then changed): as far back as it goes.
+- `size_t unsavedSteps() const`: How many steps the scene is from the last save (undone ones count too; 0 when saved). SIZE_MAX states read as 99+.
+- `void clear()`: 
+- `size_t size() const`: 
+- `struct UnsavedKind`: One kind of work the editor can hold unsaved (the level, the 2D maps, a sound ...). EditorModule::unsavedKinds() lists them all, and Save, the question before closing, Switch project and Restart all go by that one list, so none of them can say "Saved" while another still holds changes (code review R31).
+- `std::function<bool()> changed`: it holds changes now
+- `std::function<bool(std::string* message)> save`: writes them; false when it could not. `message` says what happened
+- `std::string unsavedNames(const std::vector<UnsavedKind>& kinds)`: The names of the kinds that hold changes, "level, 2D maps" ("" none).
+- `bool saveUnsaved(const std::vector<UnsavedKind>& kinds, std::string* message)`: Saves every kind that holds changes, each whatever happened to the one before (R41: one that failed kept all after it unsaved). True when none failed; `message` gets what each said, joined with "; ".
+- `struct PlacedOverride`: Where a placed thing stands, as the editor last left it.
+- `struct LightOverride`: A point light a script placed (light.point), as the editor last left it.
+- `static LightOverride of(const Light& light)`: What the editor keeps of a live light: its place, colour, strength, range, on, cone and shadows.
+- `void applyTo(Light& light) const`: Puts these numbers into a live light (its place, colour, strength, range, on, cone and, when set, shadows).
+- `struct EditorOverrides`: The edits to things scripts placed, by a stable key: the script file and the how-manyth models.spawn of that script it is ("level.lua#3"). Scripts run the same way every time, so the key finds the same model again; a script edited so its spawns come in another order moves the edits along with the order (the editor says which keys it could not place). Kept in the scripts folder as editor_placed.json.
+- `struct ItemIcon`: An icon and colour of one's own for a model in the Scene tree and the Inspector (Kees 2026-11-26), by the keys above: "level.lua#3" -> {"icon": "camera", "colour": "#ff8800"}. Either may be "" (the kind's own).
+- `struct GroupInfo`: The groups made in the editor, by their path ("Town/Shop 3"): an id that stays when the group is renamed, the icon the tree shows for it (an editor icon name: "folder", "tree", "home", ...) and a script that runs on what is in it.
+- `struct SceneCamera`: Scene cameras (E9; Godot's Camera3D "Current", Unity's camera component): a placed Camera (+ Add > Camera) by its key, with how it looks; `viewCamera` names the one the game looks from ("" = the game's own camera, as its code sets it).
+- `static std::filesystem::path fileIn(const std::filesystem::path& scriptsDir)`: In the scripts folder itself, so the build copies it with the scripts and a shipped game keeps the edits.
+- `[[nodiscard]] bool load(const std::filesystem::path& file, std::string* error = nullptr)`: Missing file: empty and true. A damaged one: false and why.
+- `[[nodiscard]] bool save(const std::filesystem::path& file, std::string* error = nullptr) const`: 
+- `std::string groupContentsText(size_t models, size_t lights)`: What a group holds, in words for its Inspector line (BUILD 19 Dec: a model and two lamps read "1 model"): every kind it holds, "1 model, 2 lights"; "empty" when it holds nothing.
+- `bool matchesEveryWord(const std::string& text, const std::string& words)`: A filter box's words against a row's text (any case): every word typed (split at spaces) is somewhere in it, in any order, so "road 01" finds SM_Env_Road_01 and "env road" finds it too (G922 on f6489df32: two words matched nothing). An empty filter lets every row through.
+- `PlacedOverride decomposePlacement(const glm::mat4& m)`: A placement matrix (translate * turn by yaw, pitch, roll * scale) taken apart.
+- `glm::mat4 composePlacement(const PlacedOverride& p)`: 
+- `bool uprightPlacement(const glm::mat4& m)`: A matrix a placed copy can stand as: turned about +y only (no tilt or roll; any scale).
+- `bool boxCopyPlacement(const glm::vec3& centre, const glm::vec3& halfExtents, const glm::quat& turn, PlacedOverride& out)`: G899 (Move into Scene): a static box (its centre, half extents and turn) as a copy of a 1 m cube whose origin is the middle of its bottom (the editor's + Add > Cube); a tilted one (the pond's ramp) keeps its tilt as pitch and roll (row 22). False, and `out` untouched, when `turn` is no turn at all (zero length).
+- `std::array<glm::vec3, 8> boxCorners(const glm::vec3& lo, const glm::vec3& hi, const glm::mat4& m)`: Corner snapping (tester usability log 19 Dec row 16: Synty kit pieces had to be lined up by typing numbers). The 8 corners of a local box (a model's bounds) under its placement matrix, in the world.
+- `bool cornerSnap(const std::vector<glm::vec3>& moving, const std::vector<glm::vec3>& others, float reach, glm::vec3& move, glm::vec3* at = nullptr)`: The move that puts one of `moving` on the nearest of `others`, when that pair is within `reach` metres; false (and `move` left alone) when no pair is that close. `at` gets the corner it lands on.
+- `std::string pivotSpot(const glm::vec3& lo, const glm::vec3& hi)`: Where a model's own origin, its pivot (what Move and Turn hold and typed X/Y/Z place), sits in its box `lo`..`hi` (G926: Synty road tiles turn about a corner, so typed positions didn't line up): across, "middle", "edge" or "corner" (a side or two sides of the box, within 5% of its size), "inside" or "outside"; "bottom " or "top " in front when it is on that face. "bottom corner", "bottom middle", "middle", "outside".
+- `std::string colliderName(const glm::vec3& centre, const glm::quat& turn, const glm::vec3& halfExtents, const glm::vec3& middle)`: What an invisible collider is, from its shape (G930: "Invisible wall 1" was a 120 m floor slab): "Floor" or "Ceiling" for a flat slab (under or over `middle`, the middle of the level's invisible colliders), "Wall north" / "south" / "east" / "west" for an upright one on that side of `middle` (north is -z, east +x), "Block" for anything not thin.
+- `struct OverlapBox`: The settle check (G924: props placed into each other burst out on Play): a turned box, the group it belongs to (a breakable's pieces share one, 0: its own) and whether it can move.
+- `std::vector<std::pair<size_t, size_t>> overlappingBoxes(const std::vector<OverlapBox>& boxes, float depth, size_t most = 200)`: The pairs (i < j) that go into each other deeper than `depth` metres on every side (separating axes), where at least one can move and is not resting (a thing standing on a floor, rubble lying on rubble: the physics settled them; G924, f6489df32 check) and the two are not of the same group; in the order found, at most `most` of them.
+- `glm::vec3 pushApart(const OverlapBox& a, const OverlapBox& b, float gap)`: The push that takes box `b` out of box `a`: along the axis they go into each other least (of the separating axes), away from `a`, by that depth plus `gap` metres. Zero when some axis already keeps them apart.
+- `std::vector<glm::vec3> easeApart(std::vector<OverlapBox> boxes, float depth, float gap = 0.005f, int rounds = 12)`: Eases overlapping boxes apart (Kees 19 Dec: a gentle settle, not the burst on Play): rounds of pushes on the pairs deeper than `depth`, a box that can't move holding still and two that can each taking half, until none is left or `rounds` run out. A group (a breakable's pieces) moves as one. Each box's move, in metres (zero for the fixed ones).
+- `class PlayRestore`: What Play may change on screen and stopping Play puts back (G101: a script hid a thing in Play, and after F2 it stayed hidden, its eye crossed out and Shown unticked, so the next Save kept it hidden). start() takes each thing's Shown as Play begins; stop() answers the things whose Shown is different now, with what it was, for the editor to set back. Things made during Play are left alone (the game removes its own); things gone since are skipped.
+- `void start(std::map<uint32_t, bool> shown)`: Play began: each thing's Shown now.
+- `std::vector<std::pair<uint32_t, bool>> stop(const std::function<bool(uint32_t, bool&)>& shownNow)`: shownNow(id, out): false when the thing is gone.
+- `bool playing() const`: between start and stop

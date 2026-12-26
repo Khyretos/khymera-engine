@@ -1,0 +1,54 @@
+# khy/MotionLimits.h
+
+Human limits on how fast a joint may move (task 122b).
+
+- `struct JointRate`: A superpower move (a dash, a blink, a hit that throws an arm round) asks for unlimited(seconds): the limits go off and come back eased in after. While contacts own the hands (hanging, climbing: CharacterIk holds them on an edge), setActive(false) relaxes the limits over relaxSeconds so the grip is exact; back on the ground they ease in again. Pure CPU, one quaternion log/exp per limited bone a frame. tests/test_motion_limits.cpp.
+- `class PoseRateLimiter`: Keeps joints from turning faster than a human can.
+- `struct Settings`: The limits for each part of the body.
+- `struct Stats`: What happened last frame, for a HUD or a log line.
+- `bool valid() const`: True when it is set up.
+- `void apply(const Pose& clip, Pose& pose, float dt)`: `clip`: this frame's pose straight from the animation (before the layers); `pose`: after every layer and IK, changed in place.
+- `void track(const Pose& clip, const Pose& pose)`: After apply(), something moved the pose on purpose (a hand pushed out of an object, CharacterIk::guardHands): this is where the bones are now, so the next frame starts from them.
+- `void unlimited(float seconds)`: A superpower: no limits for `seconds` (then they ease back in).
+- `void setActive(bool active)`: False: the limits ease off (contacts own the hands); true: back on.
+- `void reset()`: Forget the motion so far (a teleport, the script reloading).
+- `const Stats& stats() const`: The counts.
+- `Settings& settings()`: The settings, to change.
+- `const Settings& settings() const`: The settings.
+- `static JointRate rateFor(const std::string& canonical, const Settings& s, bool* limited = nullptr)`: The limit used for a bone (by its canonical name), for tests and tools.
+- `class TwitchMeter`: Measures twitching (task 122b): how fast what the layers add to the clip moves, per joint (walking along is not motion, and neither is the clip's own swing of the arms). For each watched joint the drawn joint's speed (m/s) and acceleration (m/s^2) past the clip's own: how much faster and sharper it moves than the clip moves it. A foot the lock holds while the clip's foot strikes the ground moves less sharply than the clip, not more. A twitch is a spike in both. The report gives each joint's worst and 99th percentile and the frames over the limits; the limits default to "never more than 5 cm in one frame at 60 fps, never faster than an arm can change direction".
+- `struct Limits`: When a joint counts as twitching.
+- `struct Joint`: One joint's twitch numbers: its worst and typical speed and acceleration.
+- `bool valid() const`: True when it is set up.
+- `Limits& limits()`: The limits, to change.
+- `void note(std::string context)`: Starts a new group of numbers under a label.
+- `void feed(const ModelData& rig, const Pose& clip, const Pose& pose, float dt, const glm::mat4& toWorld = glm::mat4(1.0f))`: This frame: `clip` the animation's pose, `pose` the final one, both drawn at `toWorld` (the body's place this frame). Measured in the world: a foot standing on the ground while the body turns over it does not move, though it moves fast in the body's own frame; the clip's joints go through the same toWorld, so the body's own walk and turn are the clip's motion too and do not count.
+- `void skipNext()`: (Limits::smoothed: `clip` is not used.) a teleport: no speed across it
+- `void clear()`: Forgets every number measured so far; the watched joints stay.
+- `std::vector<Joint> report() const`: Every watched joint, worst first (by acceleration over its limit).
+- `uint64_t frames() const`: Frames fed so far.
+- `uint64_t framesOver() const`: Frames where any joint went past a limit.
+- `const std::string& lastOver() const`: The joints past a limit in the last frame fed ("hand_r 3.1 m/s 140 m/s^2, ..."), empty when none: for a log.
+- `float worstSpeed() const`: over all joints, m/s
+- `float worstAccel() const`: m/s^2
+- `class StanceSlideMeter`: Stance-foot slide (task 122b, Kees: "she drags the other foot"): while one foot carries the body and the other swings (single support), the one standing must not move over the ground. Fed each frame with both feet's world positions as drawn and whether the CLIP has each one down (not what the foot lock decided: the measure must not trust the fix it checks). Reports per single-support phase how far the standing foot went.
+- `struct Result`: The standing foot's travel over the single-support phases measured.
+- `void feed(const glm::vec3 footWorld[2], const bool down[2], float dt)`: footWorld: the ankle (or sole) of each foot, drawn; down: the clip has it planted.
+- `void skipNext()`: A teleport: the phase going on is not counted.
+- `Result result() const`: The numbers so far.
+- `void clear()`: Starts over.
+- `class GaitMeter`: The walk's shape (task 122c, Kees: "One does not walk with bent knees ... when they start walking they kind of lower themselves", "it feels like the character is floating"). Fed each frame with the drawn pose and which feet the clip has down; measures, while walking: - how much lower the pelvis is over the standing sole than the idle's pelvis over the floor (cm, + = lower); - the standing knee's angle at mid-stance (the standing ankle within 5 cm of under the pelvis, along the way it walks): 180 = straight; - the gap between a standing sole and the ground under it (mm, + = floating, - = in it). The sole is the lowest of the ankle and the ball less their rest heights (the mesh's sole at rest).
+- `struct Result`: The walk's numbers so far.
+- `bool valid() const`: True when it is set up.
+- `void feed(const ModelData& rig, const Pose& pose, const glm::mat4& toWorld, const bool planted[2], const glm::vec3& forward, bool walking, const Ground& ground)`: `forward`: the way it walks (world, flat); `walking` false skips the frame.
+- `Result result() const`: The numbers so far.
+- `void clear()`: Forgets every number measured so far; the rig's bones stay.
+- `struct Sample`: The last fed frame's standing soles (task 122h, to find where the gap comes from): foot 0 left / 1 right, the gap (mm, + = floating), the ground hit and the knee angle (degrees).
+- `const std::vector<Sample>& lastFrame() const`: The standing soles of the last frame fed.
+- `float clipStrideSpeed(const ModelData& rig, const AnimationSet& set, int clip)`: How fast a walk cycle's standing foot goes back under the body (m/s): the speed over the ground this clip walks at when its feet do not slide (task 122b). In-place loops carry the body nowhere, so a mixer that plays one at a speed it was not made for slides the feet: a Walk_Loop with a 1.3 m/s stride blended at 1.6 m/s drags each standing foot 30 cm/s after the body. Samples `clip` at 120 Hz; for each foot (ball, else ankle) the frames it is within 2 cm of its lowest count as standing, and the median of their speeds back is the answer. 0 when the clip does not walk (an idle, a jump: no foot moves back steadily).
+- `class RetargetPins`: A retargeted character's hands and feet where the source's are (task 122b). PoseRetarget copies each joint's turn: on a body with other proportions (a Synty character's shorter legs and longer arms on the engine's mannequin) the same turns put the feet and hands somewhere else, so a foot the mannequin holds still on the sand slides on the character, and a hand on a lantern's handle goes into the lantern. After PoseRetarget::apply, each limb of the target (thigh-calf-foot, upperarm-lowerarm-hand) is solved so its end lands where the source's end is (in the target's space through the retarget's placement), the end keeping the turn the retarget gave it, the knee and elbow bending the way they already do. A limb that cannot reach straightens toward it.
+- `struct Settings`: Which ends are pinned and how far.
+- `bool valid() const`: True when it is set up.
+- `void apply(const ModelData& source, const std::vector<glm::mat4>& sourceLocals, const ModelData& target, std::vector<glm::mat4>& targetLocals) const`: After retarget.apply(sourceLocals, targetLocals): the target's limbs to the source's ends.
+- `Settings& settings()`: Its settings, to read or change.
+- `float lastGap() const`: The largest distance a pinned end was from the source's before (m, target space), last apply().

@@ -1,0 +1,136 @@
+# khy/net/NetSession.h
+
+Replication for action games: one authoritative server (a dedicated process, or the host's game: "host = client + server in one process"), any number of clients (docs/NETWORKING.md "Model"). Pure logic over an ITransport: no GPU, no physics engine, so tests run a server and clients in one process on a LoopbackNetwork with lag and loss.
+
+- `struct NetConfig`: How a game session is set up: the game's id, send rates, player limit, packet size and how far behind the newest data to show.
+- `struct MovementLimits`: How far a player may move between two of its states (server check). The speeds also hold over many states together: each player has a travel budget in seconds that grows with the server's clock, and every accepted move spends its distance / speed.
+- `struct RemotePlayer`: What the game sees of another player.
+- `class MsClock`: A sender's 32-bit millisecond clock as seconds that keep counting: the 32 bits start again at 0 after 49.7 days, and a server that ran that long froze everyone for the players connected then (G1047). Each packet's time is taken as the one nearest the last (a packet up to 24 days late or early still lands right).
+- `double seconds(uint32_t ms)`: The seconds of a packet's time `ms`.
+- `void reset()`: Forgets the count (a new connection).
+- `class ClockOffset`: Maps a sender's clock onto ours: offset = arrival - sent, following the fastest packets (the least-delayed estimate) and drifting up slowly when the path gets slower.
+- `void observe(double senderTime, double localTime)`: Takes one packet's send and arrival times into the estimate.
+- `bool valid() const`: True once a packet has been observed.
+- `double senderNow(double localTime) const`: Our time `localTime` on the sender's clock.
+- `void reset()`: Forgets the estimate (a new connection).
+- `class Timeline`: Time-stamped samples of one thing (a player, a body), sampled between the two around the render time, or extrapolated a little past the newest.
+- `void push(double time, const T& value)`: Adds a sample at `time` (out-of-order ones are put in their place).
+- `bool empty() const`: True when no data has arrived.
+- `const T& newest() const`: The newest item.
+- `double newestTime() const`: The time of the newest item.
+- `void clear()`: Forgets everything.
+- `bool bracket(double time, const T*& a, const T*& b, double& t, double& dtAB) const`: a, b and t with a + (b - a) * t = the value at `time`; t > 1 past the newest (extrapolate), a == b before the oldest.
+- `NetPlayerState interpolate(const Timeline<NetPlayerState>& line, double time, double maxExtrapolation)`: Where a player is at a time, between the two states around it (or ahead of the newest, up to a limit).
+- `NetBodyState interpolate(const Timeline<NetBodyState>& line, double time, double maxExtrapolation)`: Where a body is at a time, between the two states around it (or ahead of the newest, up to a limit).
+- `struct VoiceRules`: Who hears a voice (docs/NETWORKING.md "Voice"). The server decides, so a player never gets voice they shouldn't, nor anyone's address.
+- `std::function<int(uint8_t playerId)> team`: A player's team; unset = everyone is on one team.
+- `bool reaches(VoiceChannel channel, uint8_t speaker, const glm::vec3* speakerPos, uint8_t listener, const glm::vec3* listenerPos) const`: `speakerPos`/`listenerPos` null: not known yet (no state), so not near.
+- `class NetServer`: The authoritative side: takes players' inputs, runs the game and sends each client what it needs.
+- `[[nodiscard]] bool start(uint16_t port, const std::string& hostName, const std::string& hostCharacter, std::string* error = nullptr)`: Opens the transport on `port`; the host's own player is id 0.
+- `void stop()`: Tells every client the host ended the game, then closes the transport.
+- `bool running() const`: True between start() and stop().
+- `void setLocalState(const NetPlayerState& state)`: Sets the host's own player state.
+- `uint8_t addLocalGuest(uint8_t slot, const std::string& name, const std::string& character)`: More players at the host's own screen (split screen), slots 1 .. kMaxLocalPlayers - 1. Returns the player id (0: no room left).
+- `void removeLocalGuest(uint8_t slot)`: Removes the split-screen guest in that slot.
+- `void setLocalGuestState(uint8_t slot, const NetPlayerState& state)`: Sets that guest's player state.
+- `uint8_t localGuestId(uint8_t slot) const`: That guest's player id (0: no guest there).
+- `void setLocalProfile(uint8_t slot, const std::string& name, const std::string& character)`: The host's own player (slot 0) or one of its guests picked another name or look (a lobby's colour, car, outfit): everyone is told.
+- `void setBodies(const std::vector<NetBodyState>& bodies)`: Every replicated body as it is now (the server's physics). Ids are the game's own, 0..65535, stable while the body lives.
+- `void sendEvent(uint16_t kind, const std::vector<uint8_t>& payload, int exceptPlayer = -1)`: Host -> every client (except one), e.g. "a ball was shot".
+- `void relayEvent(const GameEventMsg& e)`: A client's event to everyone else (the game decides what to relay).
+- `void kick(uint8_t playerId, const std::string& reason)`: Drops a player, telling them `reason`.
+- `void sendEventTo(uint8_t playerId, uint16_t kind, const std::vector<uint8_t>& payload)`: Host -> one client (a reply: a leaderboard, a chat line to one player).
+- `std::string address(uint8_t playerId) const`: where a client is (bans, logs)
+- `void spawn(const SpawnMsg& m, bool persistent = true)`: Objects made at run time (see Spawns above). `persistent`: also sent to players who join later, until despawn(). Ids are the game's (NetModule uses 0x8000 and up), unique among live spawns.
+- `void despawn(uint16_t id)`: also forgets its breaks
+- `void breakBorders(uint16_t id, uint32_t seed, const std::vector<std::pair<uint16_t, uint16_t>>& borders)`: Borders of breakable `id` that broke here, as (piece, piece) pairs; ones already sent are skipped, so passing the whole set each time is fine. A new `seed` for the same id starts a fresh set.
+- `void forgetBreaks(uint16_t id)`: Forgets the borders sent for breakable `id`.
+- `void sendVoice(const VoiceMsg& m)`: The host's own voice (player 0), routed like a client's.
+- `size_t voiceRelayed() const`: Voice frames passed on so far.
+- `size_t spawnCount() const`: Spawned objects kept for players who join later.
+- `void batchHit(const NetHit& h)`: A hit, dent or break for every client, sent with the others of its net tick in one EventBatch (NetConfig::eventHz).
+- `void batchDent(const NetDent& d)`: A dent for every client (in the body's own space), batched like batchHit.
+- `void batchBreak(const BreakMsg& b)`: A break for every client, batched like batchHit (not kept for late joiners: breakBorders does that).
+- `size_t bodyDeltaBytes() const`: Bytes sent so far on the bodies lane as deltas (NetConfig::bodyDeltas), to all clients.
+- `size_t snapshotBytes() const`: Bytes sent so far as snapshots (players, and the bodies when NetConfig::bodyDeltas is off), to all clients.
+- `size_t snapshotBodyBytes() const`: The part of snapshotBytes() that is bodies (0 with bodyDeltas on: they go on their own lane), so the bodies' bytes compare with bodyDeltaBytes() run for run (G807).
+- `size_t eventBatchBytes() const`: Bytes sent so far as event batches (each batch counted once, whatever the number of clients), and how many batches.
+- `size_t eventBatches() const`: Event batches sent so far.
+- `size_t floodDropped() const`: Packets dropped unread by the per-connection limits (NetConfig::flood), since start.
+- `void update(double now)`: Call every frame with the time.
+- `std::vector<RemotePlayer> players(double now) const`: The other players (clients and their guests), interpolated for `now`.
+- `size_t clientCount() const`: players on clients, guests included (the host's own are not)
+- `PeerStats stats(uint8_t playerId) const`: A client's connection numbers (round trip, loss, bytes).
+- `size_t badPackets() const`: Packets from clients that were damaged or broke the rules, since start.
+- `size_t corrections() const`: Times a client was sent back to its last accepted position (at most twice a second each).
+- `bool placePlayer(uint8_t id, const glm::vec3& position, double seconds = 10.0)`: Starts player `id` at `position` (a returning player where they left): the client is told (a Correction) and its states are refused until it reports being there, at most for `seconds`. False for an unknown player.
+- `size_t refusedMoves() const`: by checkMove
+- `size_t shapesDiffered() const`: Joiners whose shipped shapes differed from this server's (NetConfig::shapes), let in or turned away.
+- `double sessionTime() const`: Seconds since the server started: the session's shared clock (clients read it as NetClient::serverTime).
+- `size_t refusedEvents() const`: by authority or checkEvent
+- `std::function<bool(uint8_t id, const GameEventMsg&)> checkEvent`: An event from a player whose events are Checked: may it happen? false = dropped (onEvent never sees it). Unset = allowed.
+- `std::function<bool(uint8_t viewer, uint8_t subject)> sendPlayer`: Fog of war (khy/net/Visibility.h, docs/ANTI_CHEAT.md): may player `viewer` be sent player `subject` (0 = the host) in its snapshots? Unset = everyone sees everyone. A client drops a player the moment it's left out (RemotePlayer::hasState false) and starts it fresh when it's back.
+- `void setGroup(uint8_t player, uint16_t group)`: --- groups (docs/NETWORKING.md "Groups"): a big game in rooms, like the courts of a sport center. Every player (0 = the host) and every body is in a group, 0 by default. A client is sent the players and bodies of its own group and of the groups it shows (showGroups: a spectator in the lobby watching court 3); the rest are hidden from it. Forgotten when a player leaves.
+- `uint16_t group(uint8_t player) const`: The player's group (0 by default).
+- `void showGroups(uint8_t player, std::vector<uint16_t> groups)`: The other groups this player is also sent (a spectator watching a court).
+- `void setBodyGroup(uint16_t body, uint16_t group)`: a replicated body's (spawned ones too)
+- `void setSolid(uint8_t player, bool solid)`: Solid players push bodies (their capsule is in the world); a spectator shouldn't touch the ball. True by default.
+- `bool solid(uint8_t player) const`: Whether the player pushes bodies.
+- `std::function<float(uint8_t viewer, uint8_t subject)> playerPriority`: When a snapshot can't hold every player: how much `subject` matters to `viewer` (added up each snapshot until it's sent). Unset: the same group first, then by distance.
+- `void inputTick()`: --- input replay (NetConfig::inputReplay; khy/net/InputReplay.h) Each server tick: inputTick() once, then for each client while (nextInput(id, in)) step its movement with `in`; and setPlayerState if it moved. Usually one input a tick; none while its next hasn't come; a few when late ones arrive together (InputQueue).
+- `bool nextInput(uint8_t id, InputFrame& out)`: Client `id`'s next input for this tick; false when none is waiting.
+- `void setPlayerState(uint8_t id, const NetPlayerState& state)`: Client `id`'s player as this server's movement left it after the input from nextInput: what everyone else sees, and (InputAck, with each snapshot) its owner's answer.
+- `const InputQueue* inputs(uint8_t id) const`: null if unknown
+- `std::function<bool(uint8_t id, const NetPlayerState& from, const NetPlayerState& to, double dt)> checkMove`: A move that passed the speed limits: may the player go from `from` to `to` in `dt` seconds? false = refused (the client is corrected back to `from`). Not asked for teleports the limits allow, nor for a player's first state.
+- `std::function<void(const GameEventMsg&)> onEvent`: from a client
+- `std::function<void(uint8_t id)> onProfile`: a client's player has a new name or look (players() has it)
+- `std::function<void(const VoiceMsg&)> onVoice`: a client's voice the host should hear
+- `std::function<void(uint8_t id, bool joined)> onPlayer`: Called when a player joins (true) or leaves (false).
+- `std::function<std::string(const std::string& name, const std::string& address)> admit`: Asked at every join after version, game and password: "" lets the player in, anything else is the reason they're turned away (a ban, an allow list; khy::ServerAccess).
+- `class NetClient`: A player's side: connects to a server, sends its own state, and shows what the server sends.
+- `enum class Status : uint8_t`: Where the connection is: idle, connecting, connected, rejected or disconnected.
+- `[[nodiscard]] bool connect(const std::string& address, uint16_t port, const std::string& name, const std::string& character, std::string* error = nullptr)`: Connects to a server; false (with a reason) when it can't start.
+- `void disconnect()`: Leaves the server.
+- `Status status() const`: Where the connection is.
+- `const std::string& statusText() const`: The connection's state in words, and why it failed.
+- `bool endedByServer() const`: Rejected after we were in: the host ended the game or kicked us, and said so (statusText has why). Not a lost connection.
+- `uint8_t playerId() const`: Our player id from the server (0 until the Welcome).
+- `uint32_t newestSnapshotMs() const`: G862: the server time (ms) of the newest snapshot received; it stops moving when the game stops arriving (NetModule leaves a join whose snapshots stopped for a while, instead of standing frozen and connected).
+- `bool hasSnapshot() const`: Whether any snapshot has arrived since connecting.
+- `void setLocalState(const NetPlayerState& state)`: Sets what this client's player is doing, to send.
+- `void addGuest(uint8_t slot, const std::string& name, const std::string& character)`: More players on this screen, slots 1 .. kMaxLocalPlayers - 1 (split screen online). May be called before connecting: they join right after the Welcome. guestId() is 0 until the server gives one (onGuest), and again after it refused or removed that player.
+- `void removeGuest(uint8_t slot)`: Removes the guest in that slot.
+- `void setGuestState(uint8_t slot, const NetPlayerState& state)`: Sets that guest's player state, to send.
+- `uint8_t guestId(uint8_t slot) const`: That guest's player id (0 until the server gives one).
+- `void setProfile(const std::string& name, const std::string& character)`: Our own player picked another name or look (in the lobby, after joining): sent now if connected, else used by the next connect(). A guest's goes through addGuest with the same slot.
+- `bool isOurs(uint8_t playerId) const`: our own player or one of our guests
+- `void sendEvent(uint16_t kind, const std::vector<uint8_t>& payload)`: Sends a game event to the server (which decides whether to relay it).
+- `bool inputReplay() const`: Input replay: the server said (at Welcome) it moves our player from our inputs. Then send inputs each tick, not states (setLocalState is ignored), and correct with onInputAck (khy/net/InputReplay.h).
+- `uint16_t tickHz() const`: The server's ticks per second (from the Welcome).
+- `uint32_t hostShapes() const`: G813: the host's shipped shapes number (from the Welcome; 0 = none).
+- `bool shapesDiffer() const`: True when the host and this game both ship shapes and they differ: this screen may stand on slightly other collision than the host's (an older or newer build, or one cooked apart).
+- `void sendInputs(const std::vector<InputFrame>& frames)`: Consecutive ticks, oldest first (Prediction::unacknowledged); only the newest kMaxInputsPerMsg go.
+- `void sendVoice(VoiceChannel channel, uint16_t seq, const std::vector<uint8_t>& opusFrame)`: Our voice: one Opus frame on `channel` (unreliable; the server decides who hears it).
+- `void update(double now)`: Call every frame with the time.
+- `std::vector<RemotePlayer> players(double now) const`: The other players as they should look at `now`.
+- `bool body(uint16_t id, double now, NetBodyState& out) const`: A server body, interpolated for `now`; false if never seen.
+- `std::vector<uint16_t> bodyIds() const`: The ids of every server body seen so far.
+- `PeerStats stats() const`: The connection to the server's numbers (round trip, loss, bytes).
+- `size_t badPackets() const`: Packets from the server that could not be read, since connecting.
+- `std::function<void(const GameEventMsg&)> onEvent`: Called for each game event the server sends.
+- `std::function<void(const glm::vec3&)> onCorrection`: the server put us here
+- `std::function<void(uint8_t slot, const glm::vec3&)> onGuestCorrection`: ... or that guest
+- `std::function<void(uint8_t slot, uint8_t id, const std::string& reason)> onGuest`: A guest got its id (id != 0), or was refused / removed (id 0, reason).
+- `std::function<void(uint8_t id, bool joined)> onPlayer`: 
+- `std::function<void(uint8_t id)> onPlayerChanged`: someone already here has a new name or look
+- `std::function<void(const SpawnMsg&)> onSpawn`: build your copy
+- `std::function<void(uint16_t id)> onDespawn`: remove it
+- `std::function<void(const BreakMsg&)> onBreak`: break your copy along these borders
+- `std::function<void(const VoiceMsg&)> onVoice`: someone's voice for us (speaker = their id)
+- `std::function<void(uint32_t tick, const NetPlayerState&)> onInputAck`: input replay: our player after our input `tick`
+- `std::function<void(const EventBatchMsg&)> onEventBatch`: one net tick's hits, dents and breaks from the host
+- `size_t bodyDeltaBytes() const`: Bytes received so far on the bodies lane as deltas, and as event batches.
+- `size_t eventBatchBytes() const`: Bytes received so far as event batches.
+- `size_t snapshotBytes() const`: Bytes received so far as snapshots, and the part of them that is bodies (as NetServer::snapshotBodyBytes).
+- `size_t snapshotBodyBytes() const`: The bodies' part of snapshotBytes().
+- `double serverTime(double now) const`: The server's session clock (NetServer::sessionTime) at our time `now`, from the snapshots' send times; -1 until the first one arrived. What waves, music and anything else everyone must see the same way are computed from.

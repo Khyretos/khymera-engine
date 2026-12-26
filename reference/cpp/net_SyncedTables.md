@@ -1,0 +1,43 @@
+# khy/net/SyncedTables.h
+
+Synced tables (docs/NETWORKING.md "Synced tables"), the idea of SpacetimeDB's tables and subscriptions: the server keeps named tables of keyed rows; a player watches a table, or only the rows whose fields match (court == 3). They get the matching rows once, then only what changed: inserts, updates and deletes, at most one per row per flush. Late joiners and reconnects get the current rows; nothing is hand-rolled per game.
+
+- `struct TableRow`: One row of a table: its bytes and its named fields.
+- `struct TableLimits`: The limits: tables, rows, and how big a key and a row may be.
+- `class TableServer`: The server side of synced tables: it holds the rows and tells each subscriber about changes.
+- `bool set(const std::string& table, const std::string& key, TableRow row, std::string* error = nullptr)`: Insert or replace. False (and why) past a limit.
+- `bool remove(const std::string& table, const std::string& key)`: false: wasn't there
+- `void clear(const std::string& table)`: every row, and the table
+- `const TableRow* get(const std::string& table, const std::string& key) const`: nullptr: no such row
+- `const std::map<std::string, TableRow>* rows(const std::string& table) const`: key -> row; nullptr: no such table
+- `bool has(const std::string& table) const`: the table has any rows
+- `void received(int player, uint16_t kind, const std::vector<uint8_t>& payload)`: From a player (the kTableSubscribe / kTableUnsubscribe payloads).
+- `void dropPlayer(int player)`: left: its watches go
+- `size_t watches(int player) const`: the player's watches (refused ones not counted)
+- `std::vector<std::pair<int, std::vector<uint8_t>>> flush()`: What each player needs since the last flush: kTableRows payloads, in order. Changes first, then new watches' rows and "ready".
+- `void beginUndo()`: All or nothing (a net.call handler): changes after beginUndo() are taken back by rollback(); endUndo() keeps them. Nothing was sent in between (only flush sends).
+- `void endUndo()`: keeps the changes since beginUndo()
+- `void rollback()`: takes them back, then ends the undo
+- `const TableLimits& limits() const`: The limits.
+- `class TableClient`: The client side of synced tables: it keeps a copy of the rows it subscribed to.
+- `struct Change`: A change to a row: insert, update, delete, ready or error.
+- `enum class Kind : uint8_t`: What changed.
+- `uint32_t watch(const std::string& table, const TableFilter& filter)`: A new watch (0 when the filter is too long or the name bad). Its subscription goes out with the next takeSends() while there is a source; its rows come back as changes, then Ready.
+- `void stop(uint32_t watch)`: drops the watch, its rows and its unread changes (unsubscribes)
+- `[[nodiscard]] bool ready(uint32_t watch) const`: the watch's first rows are all in
+- `const std::map<std::string, std::string>* rows(uint32_t watch) const`: key -> row
+- `void received(const std::vector<uint8_t>& payload)`: The server's kTableRows payloads.
+- `void resubscribe()`: A new server to watch (joined, reconnected, became the host): every watch subscribes again; its rows stay until the new ones are in, and then only the differences show as changes.
+- `void sourceLost()`: No server any more: nothing is sent, the rows stay, not ready.
+- `bool hasSource() const`: there is a server to watch
+- `std::vector<std::pair<uint16_t, std::vector<uint8_t>>> takeSends()`: kind, payload for the server
+- `std::vector<Change> takeChanges()`: the changes since the last call, in order
+- `enum Op : uint8_t`: The kinds of table message on the wire.
+- `std::vector<uint8_t> subscribe(uint32_t sub, const std::string& table, const TableFilter& filter)`: Builds a subscribe message.
+- `std::vector<uint8_t> unsubscribe(uint32_t sub)`: Builds an unsubscribe message.
+- `struct Subscribe`: A subscribe message, decoded.
+- `[[nodiscard]] std::optional<Subscribe> decodeSubscribe(const std::vector<uint8_t>& bytes, const TableLimits& limits)`: Reads a Subscribe from bytes; empty when they are not one.
+- `[[nodiscard]] std::optional<uint32_t> decodeUnsubscribe(const std::vector<uint8_t>& bytes)`: Reads a uint32_t from bytes; empty when they are not one.
+- `std::vector<uint8_t> error(uint32_t sub, const std::string& why)`: a kTableRows payload refusing a watch
+- `struct RowOp`: One row message in a kTableRows payload.
+- `[[nodiscard]] std::optional<std::vector<RowOp>> decodeRows(const std::vector<uint8_t>& bytes)`: nullopt: damaged (the whole payload is dropped).

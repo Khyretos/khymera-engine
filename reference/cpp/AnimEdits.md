@@ -1,0 +1,48 @@
+# khy/AnimEdits.h
+
+AnimEdits: what the editor's clip viewer changes about a project's clips (docs/EDITOR.md "The clip viewer"), kept next to the game's scripts in editor_animation.json and used by the game whether the editor is open or not. The clip files themselves never change: the edits are laid over a clip when AnimationSet samples it.
+
+- `struct ClipMark`: A note on one frame of a clip.
+- `struct BoneFix`: One bone turned and/or moved over a frame range, on top of the clip.
+- `float weight(float frame) const`: How much of it is on at `frame`: 0 outside, 1 between from and to, a smooth step between.
+- `struct WarpSpan`: A motion-warp window or contact moved by hand in the clip viewer (task 46b, khy/MotionWarp.h): laid over the track the game bakes from the clip, so the hands land on the edge and the feet on the floor at the frames chosen.
+- `struct ClipEventMark`: An animation event placed on a clip in the editor (the Animation Studio's Events lane, G157): `name` fires on the frame the clip's time passes it, for every model and player that plays a clip of that name, as Unity's animation events on an imported clip and Unreal's anim notifies do. Scripts get it as the AnimEvent hook (e.name).
+- `struct ClipEdit`: The edits to one clip: the trim and the fixes.
+- `void sortEvents()`: Keeps `events` in frame order (same frames keep their order).
+- `bool trimmed() const`: True when the clip is trimmed.
+- `bool changesPose() const`: Something the game sees: a trim or a fix that is on (marks are only notes).
+- `bool empty() const`: Nothing in it at all: no trim, marks, fixes, warp windows, contacts or events.
+- `struct JointLimit`: How far a bone may turn from its rest pose, in degrees.
+- `struct AnimEdits`: All edits of a project: per clip, limits and more.
+- `static std::filesystem::path fileIn(const std::filesystem::path& scriptsDir)`: In the scripts folder, like editor_placed.json: the build copies it with the scripts.
+- `[[nodiscard]] bool load(const std::filesystem::path& file, std::string* error = nullptr)`: A missing file: empty and true. A damaged one: false and why (and nothing changes).
+- `[[nodiscard]] bool save(const std::filesystem::path& file, std::string* error = nullptr) const`: Writes the file (false and why when it can't).
+- `std::string toJson() const`: the file's text
+- `[[nodiscard]] bool fromJson(const std::string& text, std::string* error = nullptr)`: Reads the file's text: false and why for a damaged one (and nothing changes).
+- `const ClipEdit* clip(const std::string& name) const`: The edit of a clip by name, or null.
+- `JointLimit limit(const std::string& bone) const`: The bone's limit: its own, else defaultJointLimit(name).
+- `bool applyWarpEdit(WarpTrack& track, const ClipEdit& edit)`: The clip's hand-moved warp windows and contacts laid over a track baked from it (frames become seconds at the track's sampleRate; a window the track hasn't gets added, a contact it hasn't is skipped). True when it changed anything. A game calls it on the tracks it bakes, with watch::animEdits(), so the editor's moves are played.
+- `std::shared_ptr<const WarpTrack> editedWarp(const std::shared_ptr<const WarpTrack>& baked, const AnimEdits* edits)`: A track with the project's edits for its clip (`edits` may be null): `baked` itself when nothing applies.
+- `JointLimit defaultJointLimit(const std::string& boneName)`: A person's range of motion from the rest pose, by the bone's canonical name (khy/AnimRig.h canonicalBoneName: "lowerarm_l", "thigh_r", "neck_01"). Generous on purpose: past it a joint looks broken, not merely unusual. The root and pelvis are free (they carry the whole body); a bone that isn't a person's (a prop socket, a tail) gets 180/180, so it never flags.
+- `glm::vec3 boneAxis(const ModelData& rig, int bone)`: A bone's rest direction in its own space: towards its first child, or the way it continues from its parent when it has none (a hand's last finger bone).
+- `glm::vec3 turnAfter(const glm::vec3& turnDegrees, const glm::quat& delta)`: A fix's turn after the bone was turned by `delta` more, about its own axes (the clip viewer's turning handle, task 54): degrees about x, y and z again, as BoneFix::turn keeps them.
+- `struct JointAngles`: How far `now` is turned from `rest` (both the bone's local rotation): the swing off `axis` and the twist about it, degrees (0..180).
+- `JointAngles jointAngles(const glm::quat& rest, const glm::quat& now, const glm::vec3& axis)`: The angles of a joint from the rest turn to the turn now, around an axis.
+- `glm::quat clampJoint(const glm::quat& rest, const glm::quat& now, const glm::vec3& axis, const JointLimit& limit)`: `now` brought back inside `limit` (swing and twist each), the rest kept.
+- `struct ClipLayer`: What AnimationSet lays over one clip: the edit with bone indices and seconds.
+- `struct Fix`: One fix: a bone, its time range and the turn to add.
+- `struct Mirror`: A mirrored clip's layer (ModelAnimation::mirrorOf): the fixes were made on the clip it mirrors, so the pose is mirrored back, fixed, and mirrored again (mirroring twice is the pose itself): a fix on the right arm of a jab lands on the left arm of the mirrored jab, turned the mirrored way.
+- `void apply(Pose& pose) const`: Mirrors `pose` through the middle plane, left for right.
+- `bool trimmed() const`: True when the layer is trimmed.
+- `void apply(float time, Pose& pose) const`: The fixes onto a pose sampled at `time` seconds into the clip as authored.
+- `struct LimitLayer`: The limits a set holds its bones to (the enforced ones).
+- `struct Held`: One held bone: its rest turn, the direction it points and its limit.
+- `void apply(Pose& pose) const`: Applies the limits to a pose.
+- `std::shared_ptr<const ClipLayer> makeClipLayer(const ModelData& rig, const ClipEdit& edit, float sampleRate, float duration)`: The layer for one clip of `rig` (bones by name; ones it hasn't are left out). Null when the edit changes nothing the game sees.
+- `std::shared_ptr<const ClipLayer> makeMirroredClipLayer(const ModelData& rig, const ClipEdit& edit, float sampleRate, float duration)`: The same for a clip that mirrors the one `edit` was made on (the fixes land mirrored; the trim is the same).
+- `std::shared_ptr<const LimitLayer> makeLimitLayer(const ModelData& rig, const AnimEdits& edits)`: The enforced limits of `edits` for `rig`'s bones; null when none is enforced.
+- `size_t applyAnimEdits(AnimationSet& set, const ModelData& rig, const AnimEdits& edits)`: Lays `edits` over `set`: each clip it names gets its layer, a mirrored clip it does not name gets the layer of the clip it mirrors (mirrored, found by ModelAnimation::mirrorOf in `rig`), every other clip loses any it had, and the enforced limits are held. `rig` is the skeleton the set was made from (bone names). Players made before keep their clip lengths until AnimPlayer::refreshClipLengths(). Returns how many clips have a layer now.
+- `struct ClipFinding`: ---- the checker
+- `enum class Kind`: A bone past its limit, or one that turned too far in a single frame.
+- `struct CheckOptions`: What counts as a problem: how big a jump or spin is.
+- `std::vector<ClipFinding> checkClip(const AnimationSet& set, const ModelData& rig, int clip, const AnimEdits& edits, const CheckOptions& options = {})`: Every frame of `clip` as the game plays it (its layer on, enforced limits off so they still show), against `edits`' limits. In frame order.

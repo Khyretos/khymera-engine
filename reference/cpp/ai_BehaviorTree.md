@@ -1,0 +1,92 @@
+# khy/ai/BehaviorTree.h
+
+Credit: the node set (sequence, selector or fallback, parallel, decorators, a blackboard, nodes that answer Success, Failure or Running) is the behaviour tree of M. Colledanchise and P. Ogren 2018, "Behavior Trees in Robotics and AI: An Introduction" (CRC Press, arXiv:1709.00084). The reactive variants' pre-emption is Unreal Engine's "observer aborts" (named in this header). Idea only, nothing copied.
+
+- `enum class BtStatus : uint8_t`: What a node answers each tick: done and good, done and bad, or still going.
+- `const char* btStatusName(BtStatus s)`: The status's name, for logs and the editor.
+- `class Blackboard`: What nodes share: numbers, booleans, strings and vectors by name.
+- `void set(const std::string& key, bool v)`: Stores a bool under a name.
+- `void set(const std::string& key, int v)`: Stores an int (kept as a number).
+- `void set(const std::string& key, double v)`: Stores a number.
+- `void set(const std::string& key, float v)`: Stores a float (kept as a number).
+- `void set(const std::string& key, const std::string& v)`: Stores text.
+- `void set(const std::string& key, const char* v)`: Stores text.
+- `void set(const std::string& key, const glm::vec3& v)`: Stores a vector.
+- `void put(const std::string& key, Value v)`: Stores a value under a name, replacing the old one.
+- `bool has(const std::string& key) const`: True when the name has a value.
+- `const Value* find(const std::string& key) const`: The value under a name, or null.
+- `void erase(const std::string& key)`: Forgets one name.
+- `void clear()`: Forgets everything.
+- `bool getBool(const std::string& key, bool fallback = false) const`: Reads convert: a number is true when not 0, a string when not empty; a bool reads as 1 or 0; a missing key (or a type that can't convert) gives the fallback.
+- `double getNumber(const std::string& key, double fallback = 0.0) const`: A number, or a bool as 1/0; else the fallback.
+- `std::string getString(const std::string& key, const std::string& fallback = {}) const`: 
+- `glm::vec3 getVec3(const std::string& key, const glm::vec3& fallback = glm::vec3(0.0f)) const`: A vec3; else the fallback.
+- `uint64_t version() const`: Counts every change (setting the value a key already holds changes nothing).
+- `std::vector<std::string> keys() const`: Every key, sorted.
+- `size_t size() const`: How many keys there are.
+- `static std::string text(const Value& v)`: "5", "true", "hello", "(1, 2, 3)": for logs and the debug text.
+- `enum class BtOp : uint8_t`: Compare a blackboard value to another value. ==, != on everything; <, <=, >, >= on numbers (a bool counts as 0 or 1) and strings. False for types that can't be compared.
+- `bool btOpFromName(const std::string& name, BtOp& out)`: The op for "==" (or "="), "!=" (or "~="), "<", "<=", ">", ">="; false for anything else.
+- `const char* btOpName(BtOp op)`: The op as text ("==", "<", ...).
+- `bool btCompare(const Blackboard::Value& a, BtOp op, const Blackboard::Value& b)`: `a` <op> `b` (see above).
+- `struct BtContext`: What a node is given each tick: the shared store, the time step, the tree's time and its random numbers.
+- `class BtNode`: One node of a tree: runs, answers a status, and may have children.
+- `BtStatus tick(BtContext& c)`: Runs the node once and returns its answer.
+- `void abort(BtContext& c)`: Stops what the node is doing (its parent dropped it for something else). A node that wasn't Running is left alone.
+- `const std::string& type() const`: The kind of node ("sequence", "action", ...).
+- `const std::string& name() const`: The name given to this node, for the editor and logs.
+- `void setName(std::string n)`: Names the node.
+- `BtStatus lastStatus() const`: Last tick's answer; `visited` is false until the node first runs (and again after an abort).
+- `bool visited() const`: Whether the node has run since it started or was aborted.
+- `uint64_t ticks() const`: How many times it has run.
+- `const std::vector<std::unique_ptr<BtNode>>& children() const`: The node's children, in order.
+- `BtNode* add(std::unique_ptr<BtNode> child)`: Adds a child at the end and returns it.
+- `virtual std::string detail() const`: Extra text shown after the name in describe().
+- `std::string describeNode(const BtNode& n, int depth = 0)`: An indented dump: type, name, detail and last status per node.
+- `std::unique_ptr<BtNode> btSequence(BtChildren c, std::string name = {})`: Runs children in order until one fails; succeeds when all do.
+- `std::unique_ptr<BtNode> btSelector(BtChildren c, std::string name = {})`: Runs children in order until one succeeds; fails when all do.
+- `std::unique_ptr<BtNode> btReactiveSequence(BtChildren c, std::string name = {})`: A sequence that re-checks its earlier children every tick.
+- `std::unique_ptr<BtNode> btReactiveSelector(BtChildren c, std::string name = {})`: A selector that re-checks its earlier children every tick.
+- `std::unique_ptr<BtNode> btParallel(BtChildren c, int successNeeded = 0, int failureNeeded = 1, std::string name = {})`: Success when `successNeeded` children succeed (0 = all of them), Failure when `failureNeeded` fail (1 = the first one). The rest are aborted.
+- `std::unique_ptr<BtNode> btRandomSelector(BtChildren c, std::vector<float> weights = {}, std::string name = {})`: Children in a random order each time the node starts (weights: one per child, larger = earlier more often; empty = all equal).
+- `std::unique_ptr<BtNode> btRandomSequence(BtChildren c, std::vector<float> weights = {}, std::string name = {})`: 
+- `std::unique_ptr<BtNode> btInverter(std::unique_ptr<BtNode> child)`: Swaps its child's success and failure.
+- `std::unique_ptr<BtNode> btSucceeder(std::unique_ptr<BtNode> child)`: Answers success whatever its child answers.
+- `std::unique_ptr<BtNode> btFailer(std::unique_ptr<BtNode> child)`: Answers failure whatever its child answers.
+- `std::unique_ptr<BtNode> btRepeat(std::unique_ptr<BtNode> child, int count = 0)`: Runs the child `count` times in a row (0 or less: for ever). A failing child ends it with Failure. One iteration per tick.
+- `std::unique_ptr<BtNode> btRetry(std::unique_ptr<BtNode> child, int attempts = 0)`: Runs the child until it succeeds, at most `attempts` times (0 or less: for ever).
+- `std::unique_ptr<BtNode> btUntilFail(std::unique_ptr<BtNode> child)`: Runs the child until it fails; then Success.
+- `std::unique_ptr<BtNode> btCooldown(std::unique_ptr<BtNode> child, float seconds)`: Fails for `seconds` after the child finishes.
+- `std::unique_ptr<BtNode> btTimeout(std::unique_ptr<BtNode> child, float seconds)`: Aborts the child and fails when it has been Running for `seconds`.
+- `std::unique_ptr<BtNode> btDelay(std::unique_ptr<BtNode> child, float seconds)`: Waits `seconds` (Running) before the child starts.
+- `std::unique_ptr<BtNode> btAction(BtAction fn, std::string name = {}, BtAbort onAbort = {})`: A leaf that runs your function; onAbort runs if the tree drops it while it is running.
+- `std::unique_ptr<BtNode> btCondition(BtCondition fn, std::string name = {})`: A leaf that answers success or failure from your yes/no function.
+- `std::unique_ptr<BtNode> btCheck(std::string key, BtOp op, Blackboard::Value value, bool valueIsKey = false)`: key <op> value; or key <op> otherKey when `valueIsKey`. No op: the key's truthiness.
+- `std::unique_ptr<BtNode> btCheckTruthy(std::string key, bool expected = true)`: Success when `key` is truthy (or not, with expected = false).
+- `std::unique_ptr<BtNode> btSet(std::string key, Blackboard::Value value)`: Sets `key` to `value`; succeeds.
+- `std::unique_ptr<BtNode> btWait(float seconds)`: Running for `seconds`, then Success (starts again after).
+- `std::unique_ptr<BtNode> btChance(float probability)`: Success with `probability` (0..1) on each tick, else Failure.
+- `std::unique_ptr<BtNode> btConstant(BtStatus status)`: Always answers `status`.
+- `class BehaviorTree`: A tree: a root node and the blackboard its nodes share.
+- `BtStatus tick(float dt)`: Runs the tree once. An empty tree fails.
+- `void reset()`: Aborts whatever is running; the next tick starts from the root.
+- `void setRoot(std::unique_ptr<BtNode> root)`: Replaces the root (what was running is aborted first).
+- `Blackboard& blackboard()`: The shared store.
+- `const Blackboard& blackboard() const`: The shared store (read only).
+- `BtNode* root()`: The root node.
+- `const BtNode* root() const`: The root node (read only).
+- `BtStatus lastStatus() const`: What the last tick answered.
+- `double time() const`: Seconds since the tree started.
+- `uint64_t ticks() const`: How many ticks it has run.
+- `void seed(uint32_t s)`: Sets the random seed, so a run repeats.
+- `std::string describe() const`: The tree as indented text with each node's last status, for logs.
+- `class BtFactory`: A bare string is an action (or a condition) registered under that name. Decorators take one "child" (or a one-item "children"). Fields: sequence, selector, reactive_*, parallel, random_*: children parallel: "success" ("all" or a number), "failure" ("one" or a number) random_*: "weights": [..] inverter, succeeder, failer: child repeat: child, count (0 = for ever) - retry: child, attempts - until_fail: child cooldown, timeout, delay: child, seconds action, condition: name (registered)       subtree: name (registered tree) check: key, op (==, !=, <, <=, >, >=; none = truthy), value or valueKey set: key, value          wait: seconds     chance: probability success, failure Any node may carry a "name" for the debug text.
+- `void addAction(const std::string& name, BtAction fn, BtAbort onAbort = {})`: Registers an action by name so a JSON tree can use it.
+- `void addCondition(const std::string& name, BtCondition fn)`: Registers a condition by name so a JSON tree can use it.
+- `void addTree(const std::string& name, nlohmann::json spec)`: A tree other trees can use as {"type": "subtree", "name": ...}.
+- `void removeAction(const std::string& name)`: Forgets an action.
+- `void removeCondition(const std::string& name)`: Forgets a condition.
+- `void removeTree(const std::string& name)`: Forgets a tree.
+- `bool hasAction(const std::string& name) const`: Whether an action is registered under `name`.
+- `bool hasCondition(const std::string& name) const`: Whether a condition is registered under `name`.
+- `std::unique_ptr<BtNode> build(const nlohmann::json& spec, std::string& error) const`: nullptr with `error` set ("root.children[1].child: unknown type 'sequnce'") when the description is wrong.

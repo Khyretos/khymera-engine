@@ -1,0 +1,93 @@
+# khy/Interactions.h
+
+Interactions (task 158-6, docs/EDITOR.md "Interactions"): what a thing is for and where a body meets it. Per asset (a pack model, a game file or a prefab, "prefab:<name>") in the game's interactions.json: tags: what it is to the game (pickup, sittable, garbage, openable ...), shapes in the model's own space: a grab point with a hand shape, a sit area (a box, or a plane with no height), a use zone (stand here to use it). Any shape works on any object: a square torch can be held like a box. The editor draws and moves them; scripts read them (interact.*); the player's hold uses the first grab point when a script gives no grip. Plain data, read once per change: no cost while nothing asks.
+
+- `enum class ShapeKind : uint8_t`: What a shape is for: a place to grab, to sit or to use something.
+- `enum class Hand : uint8_t`: How a hand holds something: a power grip, a pinch, two hands and so on.
+- `enum class Hands : uint8_t`: Which hand: either, right, left or both.
+- `enum class BodyForm : uint8_t`: A collider's form (a Body shape, Kees 19 Dec 16:24 NL: "simple boxes ... or convex shapes where it does it automatically, or contact where it's the actual shape of the geometry"). Box, Sphere and Capsule take their size from halfSize (a sphere's radius is its largest half; a capsule's radius the larger of x and z, its height y); Convex wraps the model's own points in one hull; Exact is the model's own triangles (it never moves by itself, so a floor, a road tile, a wall). interactions.json "collider": "box" (left out), "sphere", "capsule", "convex", "exact".
+- `const char* bodyFormName(BodyForm form)`: The collider form's name.
+- `bool bodyFormFromName(const std::string& name, BodyForm& out)`: Finds a collider form from its name; false when unknown.
+- `const char* kindName(ShapeKind kind)`: The shape kind's name.
+- `bool kindFromName(const std::string& name, ShapeKind& out)`: Finds a shape kind from its name; false when unknown.
+- `const char* handName(Hand hand)`: The hand's name.
+- `bool handFromName(const std::string& name, Hand& out)`: Finds a hand from its name; false when unknown.
+- `const char* handsName(Hands hands)`: The name of a choice of hands.
+- `bool handsFromName(const std::string& name, Hands& out)`: Finds a choice of hands from its name; false when unknown.
+- `struct HandLook`: What a hand shape looks like, for the editor's ghost hand and for the IK: how far the fingers close (0 open .. 1 a fist round the handle), whether the thumb wraps the other way, and which fingers take part.
+- `HandLook handLook(Hand hand)`: How a hand looks for a grip.
+- `const char* gripKindName(Hand hand)`: The grip kind items.json "hold" calls this hand ("power", "pinch", "trigger"): which fingers close round the item.
+- `const std::vector<std::string>& suggestedTags()`: The tag names offered first in the editor; any other word works too.
+- `enum class ImpactForm`: An impact point's shape (Kees 2026-11-30: "a line or small disc, a chisel edge"): a point (a hammer's face, as a round patch of `impactRadius`), a line (a chisel's or an axe's edge, `impactLength` long along the shape's x, its edge `impactRadius` thick) or a disc (a drill bit's or a jackhammer's tip, `impactRadius` across, facing the shape's +z). "form" in the file.
+- `const char* impactFormName(ImpactForm form)`: The impact form's name in files ("point", "line", "disc").
+- `bool impactFormFromName(const std::string& name, ImpactForm& out)`: Reads an impact form's name; false if it is none of them.
+- `struct Shape`: A place on a thing where something happens: its name, kind, position and size.
+- `float impactContactRadius() const`: The round patch that touches as much as this impact's form does (m): a point's or a disc's radius, a line's length times its edge as a circle (a 4 cm chisel edge 1 mm thick touches like a 4.5 mm round tip).
+- `glm::mat4 local() const`: place and turn in the model's space (no size)
+- `glm::vec3 turnOfFrame(glm::mat4 frame)`: A shape's turn (pitch, yaw, roll in degrees, as Shape::rotationDegrees keeps it) from a frame's axes (scale ignored): the inverse of the turn local() makes.
+- `const char* defaultName(ShapeKind kind)`: A new shape's usual name: "grip", "seat", "front", "body".
+- `void placeDefault(Shape& shape, const glm::vec3& lo, const glm::vec3& hi, bool character = false)`: Put a new shape where it usually goes on a thing whose model-space box is lo..hi: a grip a third of the way up, a seat on top, a use zone in front, a collider a little inside the box. character: a body with bones, whose box is wide from its arms: its collider keeps to the torso (at most 0.25 m each way across, its full height).
+- `struct GripBlock`: A solid block a hand's fingers stop on, in the thing's own space (a pistol's grip, a flat plate): not a round handle.
+- `std::vector<glm::vec3> ghostFinger(const Shape& shape, int finger, const std::vector<GripBlock>& blocks)`: The ghost hand's finger `finger` (0 index .. 3 pinky) for a grab shape, as points in the shape's own space: wrapped round the handle as far as the hand's curl allows, and stopping where it would go into a grip block (blocks are in the item's space, the shape's turn takes a point there). Empty when the hand shape has no such finger. -1: the thumb.
+- `enum class PartKind`: One mesh part of a thing as the editor's Animations screen marks it (G157 A, Kees 2026-11-30: "see the parts that are physical or animated like the wheels"): fixed with the body, physical (it turns on its own, a wheel on its axle), or animated (an object animation turns it, a kickstand, a door, a lever). It turns about `pivot` along `axis`, model space.
+- `const char* partKindName(PartKind kind)`: The part kind's name in files ("fixed", "physical", "animated").
+- `bool partKindFromName(const std::string& name, PartKind& out)`: Reads a part kind's name; false if it is none of them.
+- `enum class PartMotion`: A part's own motion while its motor runs (Kees 2026-11-30: a drill's bit spins, a jackhammer's chisel goes back and forth, a wheelbarrow's wheel spins): none, spin (turns about its axis, `rate` turns a second) or stroke (slides along its axis and back, `rate` strokes a second, `travel` metres). A game runs it with interact.motor(thing, part, true).
+- `const char* partMotionName(PartMotion motion)`: The part motion's name in files ("none", "spin", "stroke").
+- `bool partMotionFromName(const std::string& name, PartMotion& out)`: Reads a part motion's name; false if it is none of them.
+- `struct Part`: One moving or fixed part of an object: its mesh, kind, motion and pivot.
+- `enum class DriveKind`: A vehicle's rig (KD gap 3, Kees 2026-12-06: drive a boom lift, a road roller, a skid loader, an excavator from its seat): the driver's seat, the cockpit and chase cameras, the sticks and levers the hands hold, the arm joints the sticks move, and how it drives. Set in the editor (Animation Studio, Object tab, Vehicle); "vehicle" in interactions.json. Input names are the game's own axes (a game maps its pad and keys onto them: "left_y", "right_x", "boom"...).
+- `const char* driveKindName(DriveKind kind)`: The drive kind's name in files ("none", "tank", "car").
+- `bool driveKindFromName(const std::string& name, DriveKind& out)`: Reads a drive kind's name; false if it is none of them.
+- `struct VehicleControl`: A stick or lever: its mesh part (turned between minDegrees and maxDegrees about its axis as the input goes from -1 to 1; the part's own pivot and axis from its mark), and the hand shape that holds it (a Grab shape: "hand_l").
+- `struct VehicleJoint`: An arm joint (boom, stick, bucket, drill head): its mesh part turned at up to `speed` degrees a second while its input is held (-1..1), kept between minDegrees and maxDegrees; `spin`: it turns on and on instead (a drill head).
+- `struct Vehicle`: A model made into a vehicle (KD gap 3): the seat, the cameras, how it drives, its sticks and moving joints. Saved as "vehicle" in interactions.json, edited in Animation Studio > Object > Vehicle.
+- `bool empty() const`: No seat, sticks, joints or drive: not a vehicle.
+- `const VehicleControl* control(const std::string& nameOrId) const`: A stick by its name or uuid, nullptr when none.
+- `const VehicleJoint* joint(const std::string& nameOrId) const`: A joint by its name or uuid, nullptr when none.
+- `struct ObjectKey`: An object animation (G157 B): keys over time, each turning the whole thing about `pivot` and parts about their own pivots (degrees about the part's axis). "for": who plays it with the thing ("player", "npc"), and the rider's pose on the thing at each key comes from the thing's points (the shapes) as they are at that key.
+- `struct ObjectAnim`: One object animation of a thing: its keys, who plays it with the thing, and whether it loops.
+- `float length() const`: Seconds to the last key (0 without keys).
+- `ObjectKey at(float t) const`: The pose at `t`: keys blended linearly (whole turn, move and each part's angle).
+- `struct KeyPose`: A named key pose of an interaction (Kees 2026-11-30: idle, aim with both hands, a wheelbarrow's dump_end): the body's points as they were when it was kept (the seat or stand, hands, feet, elbows, knees and "bone:" turns; see isPosePoint). The Animation Studio keeps and loads them; code finds one by name or id (interact.pose in Lua) and makes the in-betweens from them. "poses" in the file.
+- `bool isPosePoint(const std::string& shapeName)`: True for the shapes a key pose holds: seat, stand, hand_l/_r, foot_l/_r, elbow_l/_r, knee_l/_r and bone rotations.
+- `KeyPose inBetween(const KeyPose& from, const KeyPose& to, float t)`: The body between two key poses at `t` (0: `from`, 1: `to`), the in-betweens Kees asked for (2026-11-30: "Claude builds the in-betweens"). Limbs lead and the body follows: hands, feet, elbows and knees ease ahead, the seat or stand and the bone turns ease after them. Turns take the short way. A hand or elbow whose straight path would pass closer to the body's upright line (through the seat or stand) than it is at either end bows out around the body instead. Each end is exactly its pose: a point only one of them has is there for the half of the move nearer that pose (a bone's turn grows from none, or fades to none, instead). Name and id of the result are empty.
+- `struct HandDetour`: How a hand's path between two key poses bends out round the body (BUILD's PC check: a chest lifted from low to high took the hands straight up through the sitter's thighs): `way` (in the thing's own space, as the poses' points) at full between `from` and `to` (how far along the path, 0..1), easing in from the start and out to the end, so each end is still exactly its pose. RiderRig::planBetween finds them against the body's own clipping check.
+- `float at(float u) const`: How much of `way` at `u` along the path (0 at both ends).
+- `struct HandDetours`: hand_l's (0) and hand_r's (1).
+- `KeyPose inBetween(const KeyPose& from, const KeyPose& to, float t, const HandDetours& detours)`: The same, with each hand's path bent out by its detour.
+- `struct Carry`: What a thing is for: its tags, its shapes, its parts and its object animations. How a body carries the thing when it is in the hand but not in use ("carry" in the file; Kees 2026-12-06: "visibly see where the hand will be placed when you equip the item and what the idle pose is"). Each field is optional: unset, the game's own value holds (a script's player.hold options). Set in the editor (Animation Studio > Holding).
+- `bool empty() const`: True when nothing is set (the game's own values hold).
+- `struct Worn`: Where the thing goes when the hands are needed ("worn" in the file): a hip or the back, and on a hip how it hangs and swings like keys on a ring. Optional fields as Carry. Set in the editor (Animation Studio > Holding).
+- `bool empty() const`: True when nothing is set (the game's own values hold).
+- `struct Entry`: Everything interactions.json says about one asset: its tags, shapes, grips, hold, carry and worn, parts and poses.
+- `const KeyPose* keyPose(const std::string& nameOrId) const`: The key pose with that name or id, or null.
+- `KeyPose takePose(const std::string& name) const`: The body's points now as a key pose called `name` (no id yet: ensureIds gives one).
+- `void applyPose(const KeyPose& pose)`: Puts a key pose's points in place of the body's points now (the other shapes stay).
+- `const Part* part(const std::string& mesh) const`: The mark on mesh part `mesh` (or with that id), or null when it has none.
+- `const Shape* shape(const std::string& nameOrId) const`: The shape with that name or id, or null.
+- `bool ensureIds()`: Gives every shape, part and key pose (and its shapes) without an id a new one; true when any was given.
+- `const ObjectAnim* anim(const std::string& name) const`: The object animation called `name`, or null.
+- `bool hasTag(const std::string& tag) const`: True when the entry has the tag.
+- `int find(const std::string& shapeName) const`: -1: none
+- `std::string uniqueName(const std::string& base) const`: `base`, or base2, base3... when taken
+- `const Shape* firstOf(ShapeKind kind) const`: the first shape of that kind, or null
+- `bool empty() const`: Nothing set at all: no tags, shapes, directions, poses, parts or vehicle (a Table drops such an entry).
+- `Entry ownTagsEntry(const std::vector<std::string>& tags)`: An entry made from a thing's own tags.
+- `bool ownTags(const Entry& entry, std::vector<std::string>* out = nullptr)`: Reads a thing's own tags; false when it has none.
+- `bool impactBlow(const Shape& tool, const std::string& targetMaterial, float thickness, float size, MaterialInfo::Response& out, bool* cuts = nullptr)`: What one blow of a thing's impact point does to a material (Kees 2026-11-30: "destruction reads it against the target's material: can it cut rock"): the hitting part's material must be at least as hard (compression strength) as the target's to cut it; softer, the blow glances off (Blow::None, `cuts` false). Otherwise MaterialInfo::impact with the impact's contact patch, its mass (impulse / speed) and speed. `thickness` and `size` are the target's (MaterialInfo::Impact). False when either material is unknown.
+- `inline glm::mat4 shapeWorld(const glm::mat4& instance, const Shape& shape)`: Where a shape is in the world, from the thing's matrix.
+- `bool inside(const glm::mat4& instance, const Shape& shape, const glm::vec3& worldPoint)`: True when a world point is inside the shape of a thing standing at `instance` (a plane sit area: within 0.3 m above it).
+- `[[nodiscard]] bool fromJson(const std::string& text, std::map<std::string, Entry>& out, std::string* error = nullptr)`: The whole file: asset -> entry. Unknown keys are skipped, a bad shape is refused with the reason (the file then loads nothing, so nothing half-works).
+- `std::string toJson(const std::map<std::string, Entry>& entries)`: The whole file, written one line per shape so an editor change is a one-line diff (empty entries left out).
+- `class Table`: <game>/interactions.json, read on first use and again when it changes.
+- `void setFile(const std::filesystem::path& file)`: a new file forgets the entries until it is read
+- `const std::filesystem::path& file() const`: 
+- `bool refresh()`: re-reads a changed file; true when anything changed
+- `const Entry* get(const std::string& asset) const`: null when the asset has none
+- `void put(const std::string& asset, const Entry& entry)`: empty entry: removed
+- `const std::map<std::string, Entry>& all() const`: every entry, by asset
+- `const std::string& problem() const`: why the file did not load ("" = fine)
+- `uint64_t generation() const`: goes up on every change (a put, a changed file read again)
+- `[[nodiscard]] bool save(std::string* error = nullptr)`: writes the file (folders made); false with `error`
+- `std::vector<std::string> tagsFor(const Table& table, const std::string& asset, const std::string& copyKey, bool* own = nullptr)`: The tags that count for a copy: its own entry's ("copy:<copyKey>") when it has one, else its asset's.

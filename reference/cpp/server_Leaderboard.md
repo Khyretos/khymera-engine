@@ -1,0 +1,54 @@
+# khy/server/Leaderboard.h
+
+The leaderboard role (docs/SERVER_HOSTING.md): named boards, each a player's best score, kept in the server's store (docs/STORAGE.md; a saveDir/leaderboards.json from before is imported once). Higher is better unless a board is set lower-is-better (race times).
+
+- `class Leaderboard`: Games talk to it with game events (kEventLeaderboard* below): a query gets a reply to that player only; a submit from a client counts only when the server allows client scores (otherwise the server's own code, e.g. a server script, submits).
+- `struct Entry`: One player's best on a board.
+- `static bool validBoardName(const std::string& board)`: Board names: 1-32 of a-z 0-9 _ - . (they end up in a file and logs).
+- `bool submit(const std::string& board, const std::string& player, int32_t score, uint64_t time)`: The player's best on this board; true when it improved (or is new). false for a bad board or player name, or a new board past kMaxBoards.
+- `std::vector<Entry> top(const std::string& board, size_t count) const`: The best `count` entries, best first (none for an unknown board).
+- `[[nodiscard]] std::optional<size_t> rank(const std::string& board, const std::string& player) const`: 1-based rank, if the player is on the board.
+- `void setLowerIsBetter(const std::string& board, bool lower)`: Lower scores win on this board (times); makes the board if needed and re-sorts it.
+- `void replaceTop(const std::string& board, const std::vector<Entry>& entries)`: A shared leaderboard's copy (docs/SERVER_HOSTING.md "Shared leaderboards"): the board's entries become these, best first.
+- `std::function<void(const std::string& board, const std::string& player, int32_t score, uint64_t time)> onSubmit`: Every score that went in (submit() returned true): a game server passes them on to the shared leaderboard server.
+- `bool reset(const std::string& board)`: empties the board; false when there is none
+- `std::vector<std::string> boards() const`: the board names
+- `bool dirty() const`: changed since the last save
+- `std::string toJson() const`: The boards as JSON text.
+- `[[nodiscard]] bool fromJson(const std::string& text, std::vector<std::string>& errors)`: Reads boards from JSON text; false with the reasons in `errors`.
+- `bool load(const std::string& path, std::vector<std::string>& errors)`: Reads boards from a file; false with the reasons in `errors`.
+- `[[nodiscard]] bool save(const std::string& path, std::string* error = nullptr)`: clears dirty
+- `bool load(storage::Store& store, std::vector<std::string>& errors, bool* exists = nullptr)`: The same JSON as one value in a store (collection "server", key "leaderboards"). load: false with `exists` = false when it isn't there. What didn't load whole is set aside in "server.bad" first; when it can't be read or set aside, save() refuses, so it isn't written over (review R5).
+- `[[nodiscard]] bool save(storage::Store& store, std::string* error = nullptr)`: clears dirty
+- `struct LeaderboardSubmit`: A client sends a score for a board.
+- `struct LeaderboardQuery`: A client asks for the top entries of a board.
+- `struct LeaderboardReply`: The answer to a query: the board and its entries, or an error.
+- `struct RunUpload`: One part of a recorded run a client uploads for checking.
+- `struct RunResult`: The answer to an uploaded run.
+- `enum class Status : uint8_t`: What happened to a run: waiting to be checked, verified, rejected, or refused.
+- `std::vector<RunUpload> splitRun(const std::string& board, uint32_t upload, const std::string& replayText)`: A replay's text, cut into the parts to send (in order, a few a frame).
+- `struct ServiceHello`: A game server says hello to the leaderboard service with its key.
+- `struct ServiceSubmit`: A game server submits a player's score to the service.
+- `struct ServiceQuery`: A game server asks the service for a board.
+- `struct ServiceReply`: The service's answer to a game server.
+- `struct ServiceWelcome`: The service's answer to the hello: fine, or why not.
+- `std::vector<uint8_t> encode(const ServiceHello& m)`: Turns a ServiceHello into bytes.
+- `std::vector<uint8_t> encode(const ServiceSubmit& m)`: Turns a ServiceSubmit into bytes.
+- `std::vector<uint8_t> encode(const ServiceQuery& m)`: Turns a ServiceQuery into bytes.
+- `std::vector<uint8_t> encode(const ServiceReply& m)`: Turns a ServiceReply into bytes.
+- `std::vector<uint8_t> encode(const ServiceWelcome& m)`: Turns a ServiceWelcome into bytes.
+- `[[nodiscard]] std::optional<ServiceHello> decodeServiceHello(const std::vector<uint8_t>& payload)`: Reads a ServiceHello from bytes; empty when they are not one.
+- `[[nodiscard]] std::optional<ServiceSubmit> decodeServiceSubmit(const std::vector<uint8_t>& payload)`: Reads a ServiceSubmit from bytes; empty when they are not one.
+- `[[nodiscard]] std::optional<ServiceQuery> decodeServiceQuery(const std::vector<uint8_t>& payload)`: Reads a ServiceQuery from bytes; empty when they are not one.
+- `[[nodiscard]] std::optional<ServiceReply> decodeServiceReply(const std::vector<uint8_t>& payload)`: Reads a ServiceReply from bytes; empty when they are not one.
+- `[[nodiscard]] std::optional<ServiceWelcome> decodeServiceWelcome(const std::vector<uint8_t>& payload)`: Reads a ServiceWelcome from bytes; empty when they are not one.
+- `std::vector<uint8_t> encode(const LeaderboardSubmit& m)`: Turns a LeaderboardSubmit into bytes.
+- `std::vector<uint8_t> encode(const LeaderboardQuery& m)`: Turns a LeaderboardQuery into bytes.
+- `std::vector<uint8_t> encode(const LeaderboardReply& m)`: Turns a LeaderboardReply into bytes.
+- `[[nodiscard]] std::optional<LeaderboardSubmit> decodeLeaderboardSubmit(const std::vector<uint8_t>& payload)`: Reads a LeaderboardSubmit from bytes; empty when they are not one.
+- `[[nodiscard]] std::optional<LeaderboardQuery> decodeLeaderboardQuery(const std::vector<uint8_t>& payload)`: Reads a LeaderboardQuery from bytes; empty when they are not one.
+- `[[nodiscard]] std::optional<LeaderboardReply> decodeLeaderboardReply(const std::vector<uint8_t>& payload)`: Reads a LeaderboardReply from bytes; empty when they are not one.
+- `std::vector<uint8_t> encode(const RunUpload& m)`: Turns a RunUpload into bytes.
+- `std::vector<uint8_t> encode(const RunResult& m)`: Turns a RunResult into bytes.
+- `[[nodiscard]] std::optional<RunUpload> decodeRunUpload(const std::vector<uint8_t>& payload)`: Reads a RunUpload from bytes; empty when they are not one.
+- `[[nodiscard]] std::optional<RunResult> decodeRunResult(const std::vector<uint8_t>& payload)`: Reads a RunResult from bytes; empty when they are not one.

@@ -1,0 +1,118 @@
+# khy/RigidBreakables.h
+
+RigidBreakables: pre-cut objects that break on Jolt (ENG-F34).
+
+- `class RigidBreakables : public net::BreakableLink`: Multiplayer: it is a net::BreakableLink, so NetModule can make an object break the same way on every machine (net.replicateBreakable(id, breaks), docs/NETWORKING.md "Breakables"): the host's breaks from its hits, a client's copy follows the bonds the host's broke. The same cut and the same broken bonds give the same pieces; where they then fly is each machine's own.
+- `static void setPieceGravity(float times)`: Gravity times this for the loose pieces of every breakable made from now on, on top of each one's Options::gravity (1 = the world's). Lua breakable.gravity, the editor's Watch panel (a breakable's row). KD 2026-12-05: "less floaty".
+- `static float pieceGravity()`: The piece-gravity multiplier now in effect (setPieceGravity).
+- `struct Break`: Row 28 (destruction sounds): a body that came apart with loose pieces, for a crumble or shatter sound. Every RigidBreakables (scripts', props', 2D) adds to one queue while collectBreaks is on; AudioModule turns it on and takes the queue each frame. At most 256 wait: past that the oldest go (nobody is listening).
+- `static void collectBreaks(bool on)`: Turn the queue of breaks on or off (AudioModule turns it on; off empties it).
+- `static std::vector<Break> takeBreaks()`: The breaks since the last call, oldest first; the queue is empty after.
+- `struct Options`: How a breakable is made: density, friction and how strong.
+- `struct Fracture`: Real fracture (docs/BREAKABLES.md "Real fracture", task 144): a hard hit cuts the pieces round it with a pattern placed on the hit, small at the hit and growing away from it (Müller et al. 2013), before it damages the bonds; so what breaks off is shaped by where it was hit, how hard and what it is made of, not by how the object was cut when it was made. The crater's size comes from Hahn and Wojtan 2016: the hit's peak force from its Hertz contact time, against the material's tensile strength, capped by the volume its energy can crush. Local only (a networked copy keeps its own cut: turn it off there).
+- `ObjectId add(RigidFracture fracture, const glm::vec3& position, const glm::quat& rotation, const Options& options, const glm::vec3& velocity = glm::vec3(0.0f))`: Places an object (its pieces in object space) at position/rotation, moving at `velocity`. 0 when nothing could be made.
+- `void remove(ObjectId object)`: Removes an object and every body made from it.
+- `void clear()`: Removes every object.
+- `void forget()`: Drops every object without touching the world, for when the world may already be gone (its bodies go with it).
+- `void step(float dt, const std::vector<RigidWorld::Contact>& contacts)`: Once per frame, after the world stepped, with the contacts of those steps (RigidBodyModule::frameContacts, or RigidWorld::takeContacts).
+- `size_t blast(const glm::vec3& worldPoint, float impulse, float radius, float push = 0.0f)`: An explosion: `impulse` (N s) at a world point reaching `radius` m. Bonds broken. With `push` (m/s) the pieces that came loose (and any moving body of ours in reach) are thrown away from the point, that fast at its centre and less towards the edge; 0 = damage only (push other bodies yourself, e.g. physicsBlast).
+- `struct Blast`: Several explosions at once (charges on a building's columns): the same as one blast() each, but every body is rebuilt once, after all of them, not once per charge (a building of hundreds of pieces is one body: rebuilding it is the costly part).
+- `size_t blast(const std::vector<Blast>& blasts)`: Breaks things with blasts; returns how many broke.
+- `struct CrackSettings`: --- Real cracks that grow, hit by hit (Kees 2026-11-25: "hitting a spot causes a crack and repeatedly hitting the same spot causes it to crack more ... if the crack reaches the other side then if you hit it again the loose parts will fly out"). A sledgehammer, a pickaxe, a ram: each hit cuts the material round it into real pieces (the fracture pattern of what it is made of, as Options::fracture's hits), and opens the crack: the pieces inside it are pushed in and tilted a little, so their broken faces show as dark splits, the crack wider and deeper with every hit on the same spot. Once a crack goes all the way through, the next hit there breaks its pieces out and throws them along the swing. Works on any object, with Options::fracture on or off. All of these are a game's to tune.
+- `struct CrackField`: One setting of CrackSettings, for a tool or panel: its key, a label, what it does and its range.
+- `static const std::vector<CrackField>& crackFields()`: Every crack setting, in panel order (Lua breakable.crack and the demo panel read it).
+- `struct CrackHit`: What a hit did.
+- `CrackHit crackHit(const glm::vec3& worldPoint, const glm::vec3& dir, float impulse, float reach = 0.5f)`: A hit at a world point on the surface, going `dir` (into the object, need not be unit), with `impulse` (N s, for the cut). The object is the one with a piece nearest the point, within `reach` m.
+- `bool chunkCracked(ObjectId object, uint32_t chunk) const`: A piece pushed into a crack (crackHit): drawn moved in and tipped (chunkTransform has it), and its broken faces shown even though it is still in the wall.
+- `void clearCracks(ObjectId object)`: Every crack an object has is forgotten (pieces back in place); its pieces stay cut.
+- `size_t strike(ObjectId object, const glm::vec3& worldPoint, const glm::vec3& push, float radius = 0.0f, float speed = 0.0f)`: A blow to one object (a shot, a bat): `push` (N s) at a world point on it damages the bonds of the body nearest the point, and the piece it lands on gets the push (the whole body if nothing broke). radius 0 = the object's own reach. Bonds broken. `speed` (m/s, 0 = unknown): with Options::fracture on, the hit first cuts the pieces round it (fractureAt), then damages them.
+- `size_t fractureAt(ObjectId object, const glm::vec3& worldPoint, const glm::vec3& dir, float impulse, float speed, float reach = 0.0f, float contactRadius = 0.0f, float* crater = nullptr)`: Real fracture by hand (Options::fracture): the pieces round a hit at a world point, along `dir` (into the object), with `impulse` (N s) at `speed` (m/s), are cut with the material's pattern. `reach` > 0 sets the crater's radius (m) instead of working it out (a blast). Returns how many new pieces were made (0: too weak a hit, or nothing to cut). `crater` gets its radius (m) when something was cut: strike() and the contacts then damage only the bonds within Fracture::craterDamage x it, so what comes loose is the crater, not every fine piece in the old reach.
+- `size_t fracturesLastStep() const`: hits that cut pieces, since step() began
+- `size_t fracturePieces() const`: pieces cut, all time
+- `double fractureMsLastStep() const`: Milliseconds the fracture work took last step.
+- `struct Flying`: --- Flying debris (Kees 2026-11-24, Chaos Buddies: "these chunks ... fly with a certain velocity, and if they hit somebody ... make them unconscious, like a full blown slap"). A loose piece (not held, not lying still) moving faster than `minSpeed` m/s now.
+- `std::vector<Flying> flying(float minSpeed, bool resting = false) const`: The loose pieces faster than minSpeed now; with `resting` every loose piece, lying still ones too (a pile in a bin).
+- `struct DebrisHit`: A fast piece meeting a character's capsule (RigidWorld characters), found in step(): at least hitSpeed m/s against the character and hitEnergy joules (half its mass x that speed squared). The same piece and character again only after hitAgain seconds. hitSpeed 0 = not looked for. Flying pieces are on the debris layer, which characters walk through; this is how a game learns that one hit someone (ScriptModule: hook "DebrisHit").
+- `std::vector<DebrisHit> takeDebrisHits()`: The hits found since the last call (and forgets them).
+- `std::vector<glm::vec3> takeDust()`: Where cuts made dust (world, since the last call), and how much in all (m^3).
+- `float dustVolume() const`: Dust made by cuts so far, in cubic metres.
+- `size_t pulverize(const glm::vec3& worldPoint, float radius, size_t upTo = 2, std::vector<glm::vec3>* where = nullptr, bool evenHeld = false)`: Loose pieces near a point are blown to dust: removed (a demolition charge takes a section out of a column; cracked, it would still stand on its own pieces). Bodies of at most `upTo` pieces, not held, whose centre is within `radius`. Their centres go to `where` (to puff dust there). Call it after blast(). Returns how many went. `evenHeld`: held pieces too (a charge at a column's foot takes the foot out; otherwise what fell lands on the stub).
+- `size_t shatter(ObjectId object, const glm::vec3& dir = glm::vec3(0.0f), float push = 0.0f)`: Every bond goes and nothing is held any more: all of it falls apart where it is (tempered glass hit hard enough dices all at once and drops out of its frame). `push` (m/s) throws the pieces along `dir` a little. Returns the pieces now loose.
+- `bool takeChunk(ObjectId object, uint32_t chunk)`: Takes one piece out of an object: its bonds break and it is removed (held or not). What it held up is then on its own. ScriptBreakables::crumble puts smaller pieces in its place. False when it isn't there.
+- `void passOnBurst(RigidWorld::BodyId from, ObjectId parent, ObjectId made)`: `made` was made from body `from` of `parent` (a thrown piece broken into crumbs): if that piece was thrown by a burst, the crumbs go on as it did and can't hit `parent` as a blow (burstQuiet).
+- `size_t takeChunks(ObjectId object, const std::vector<uint32_t>& chunks)`: Many at once: each body they were in is split once, not once per piece (a breach takes dozens). Returns how many were taken.
+- `size_t detach(ObjectId object, const std::vector<uint32_t>& chunks)`: The editor's move of one piece (G943): every bond between `chunks` and the rest of the object breaks, so they are a body (or bodies) of their own, held by the world only where one of them is an anchor; nothing is taken out and nothing is pushed. Returns the bonds broken.
+- `bool has(ObjectId object) const`: True when the object is breakable here.
+- `RigidWorld& world()`: The physics world.
+- `const RigidWorld& world() const`: The physics world (read only).
+- `const RigidFracture* fracture(ObjectId object) const`: The pieces of an object, or null.
+- `glm::mat4 chunkTransform(ObjectId object, uint32_t chunk) const`: Object space -> world for one piece (where to draw it).
+- `bool chunkPresent(ObjectId object, uint32_t chunk) const`: False once the debris budget took the piece away.
+- `bool chunkHeld(ObjectId object, uint32_t chunk) const`: True while the piece stands held by the world: in a static body joined to an anchor (not a loose piece lying still, which is kinematic but not held).
+- `void guardBody(BodyId body, float minImpulse)`: A body that light bumps don't damage (a piece someone carries: KD 2026-11-30, a held plank bumping the hut at 0.5 m/s took 12 N·s, over the hut's 1 N·s, and split out of the hands). Contacts on it, or by it on another breakable, below `minImpulse` N·s break nothing. 0 takes the guard off; it goes with the body.
+- `void protectBody(BodyId body, bool on)`: A body nothing breaks while it is on (a piece in someone's hands: KD 2026-12-03, switching grips fast broke a held piece; Kees: "invulnerable while held, breakable again the moment you let go"). Its own contacts damage nothing of it; what it bumps still follows guardBody. Off again with false; it goes with the body.
+- `bool isProtected(BodyId body) const`: True while protectBody is on for `body`.
+- `bool anyAwake(ObjectId object) const`: True when any of its bodies is awake (moving, or able to). None awake and the same version: no piece of it can have moved since (fixed bodies never move, asleep ones only once woken).
+- `size_t bodyCount(ObjectId object) const`: How many bodies an object is in now (1 until it breaks; 0 for an unknown object).
+- `size_t sleep(ObjectId object)`: Puts every piece of it (and of the crumbs made from it) to sleep now, where it lies: a wreck set up by a simulated blow stays as it settled until something touches it, and the weight solver leaves it as it is until a bond breaks again (it was put to sleep weakened). Returns how many bodies it stopped. A piece put to sleep so has its wakes with nothing under it (supportedSleep) counted again from 0: once the game stops putting it to sleep, one left in the air is woken at once.
+- `struct Bends`: Bending steel (Options::bendGive): how many places are bent and holding now, how many gave, and the most any one place is bent (degrees).
+- `Bends bends(ObjectId object) const`: The bends of one object now (all zero for an unknown object).
+- `BodyId bodyOf(ObjectId object, uint32_t chunk) const`: The body a piece is in now (RigidWorld::kNoBody once removed).
+- `uint64_t version(ObjectId object) const`: Changes whenever the object splits or loses pieces.
+- `bool asleep(ObjectId object) const`: Every body of it asleep (nothing to redraw).
+- `size_t awakeBodies(ObjectId object) const`: G487: how many bodies of it, and of the crumbs made from it, are awake (moving, or not settled yet); 0 = all of it at rest, so a wrecked house may go back to its static stand-in.
+- `ObjectId ownerOf(BodyId body) const`: The object a body belongs to (0 = none of ours).
+- `bool follower(ObjectId object) const`: True when the piece follows its parent.
+- `void setParked(ObjectId object, bool parked)`: A parked object is out of the world for now (an editor delete, or Move into Scene's original while the scene's copy stands in for it): nothing breaks it, it is not stressed, settled or hung, as for a follower, and it is not pushed. Without this a blast or the weight solver broke the original while it was out, and an undo put it back in pieces (G1014: 15 more bodies after Move into Scene and its undo in a running editor).
+- `bool parked(ObjectId object) const`: true while setParked(object, true) holds
+- `std::vector<BodyId> releasePart(ObjectId object, uint32_t part, const glm::vec3& push = glm::vec3(0.0f))`: A structure's part comes off whole (Kreative Destruction: the last nail out frees the plank): every bond between the pieces of part `part` (its index in the parts makeStructure was given) and the other parts breaks, its own pieces stay bonded to each other, it is no longer held by the world, and its bodies get `push` (m/s). Returns the bodies it is now (none for an unknown object or part).
+- `struct JointDesc`: What addJoint takes: the type, the two parts, where a point joint sits and how many.
+- `struct JointInfo`: What a joint is now: its type, parts, strength and whether it is a surface joint.
+- `JointLibrary& jointTypes()`: The joint types (the seven standard ones, plus what a game loads); edit them any time: a type's new strength applies to the joints already made from it at the next jointTypesChanged().
+- `const JointLibrary& jointTypes() const`: The joint types this object set uses (the standard ones plus loaded rows).
+- `void useJointTypes(JointLibrary* library)`: Use `library` (owned by the caller, outliving this) instead of the built-in one: the game's list, which the editor edits before any structure exists. nullptr: the built-in one again.
+- `JointId addJoint(ObjectId object, const JointDesc& desc)`: Ties parts partA and partB of `object`. 0 when there is no such structure, type or parts, or they share no bond.
+- `std::string whyNoJoint(ObjectId object, const JointDesc& desc) const`: Why addJoint(object, desc) would make no joint, in words a game author or an editor user can act on ("a and b are the same part", "parts 4 and 3 share no face that still holds ..."); empty when it would make one. breakable.joint and the editor's Add a joint both say this.
+- `bool removeJoint(JointId id, const std::string& reason = "")`: Lets it go with `reason`; false when it is not there.
+- `bool unjoint(JointId id, const std::string& motion, bool force = false)`: The undo motion of its type ("pull", "twist", "pry", "cut") lets it go; another motion does nothing. False when it is not there or the motion is the wrong one (`force` lets any motion do it: a game's own rule).
+- `bool joint(JointId id, JointInfo& out) const`: Fills `out` with the joint called `id`; false when there is none.
+- `std::vector<JointInfo> joints(ObjectId object, uint32_t part = UINT32_MAX) const`: The joints still holding on `object` (only those on `part` when given), oldest first.
+- `struct JointAnchor`: Where a joint sits now: the middle of the bond it ties (a surface joint: the middle of the faces it covers) in world space, which follows the piece as it moves, and the face's normal (from the first part towards the second). False when the joint is gone or both its pieces are.
+- `bool jointAnchor(JointId id, JointAnchor& out) const`: Fills `out` with where joint `id` sits now (following its piece); false when it is gone.
+- `void jointTypesChanged()`: After editing jointTypes(): recompute every bond's joint strength from the types as they are now.
+- `std::function<void(const JointInfo&, const std::string& reason)> onJointLetGo`: Called for each joint that lets go: by overload, by its undo motion, because its bond broke. Not for removeJoint with reason "quiet". Runs after the step (or the call) that did it, never inside the solver.
+- `struct Snapshot`: A breakable as it lies now, to bake a wreck into a file and rebuild it later (G331, khy/BreakableBake.h): its pieces with every cut since it was made, each bond's health, the bodies its pieces are in and where they are, which are held by the world, and the joints still holding. Not kept: bent steel's hinges (Options::bendGive) and the shift of pieces in a crack (crackHit), which a baked wreck does not have.
+- `struct Body`: One per body: its pieces, where it is (object space -> world) and whether the world holds it.
+- `bool snapshot(ObjectId object, Snapshot& out, bool keepJointIds = false) const`: The object as it lies now. False for an unknown object. keepJointIds: its joints keep their ids (JointInfo::id), for a restore() in its own place (the editor taking a piece edit back, G943); a file never keeps them.
+- `ObjectId restore(const Snapshot& snapshot, const glm::vec3& offset, ObjectId from = 0, std::string* why = nullptr, ObjectId as = 0)`: Makes an object from a snapshot, every body where it was plus `offset`, all of them asleep (the weight solver leaves it as it lies until a bond breaks: sleep()). `from`: the object it was crumbled from (crumbs), 0 none. 0 when the snapshot does not hold together (a body names a piece it does not have) or the world is full; `why` says. `as`: made again in that object's place (it is removed first), keeping its id and its joints' kept ids, so whoever holds them (a script, the editor's selection) still has it (G943: a deleted or moved piece put back).
+- `ObjectId madeFrom(ObjectId object) const`: The object it was crumbled from (ScriptBreakables::crumble), 0: none or unknown.
+- `uint32_t partOfBody(ObjectId object, BodyId body, const glm::vec3& point) const`: The part (index into the parts given) a body's piece nearest `point` came from; UINT32_MAX when it isn't a structure's piece.
+- `bool bodyHeld(ObjectId object, BodyId body) const`: Whether `body` is one of the object's pieces held up (a static body joined to an anchor, as standing() counts).
+- `void setTrimView(const glm::vec3& eye, const glm::vec3& forward, float cosHalfAngle)`: G1029: where the player looks from, for the caps (out of view goes first): eye, unit view direction, cosine of the half angle that counts as in view. Set every frame by the game (ScriptModule, from the camera shown); unset, no piece is in view.
+- `size_t keptForSize() const`: G1029: times a cap passed over a piece too big to take
+- `size_t thaw(const glm::vec3& worldPoint, float radius)`: Still pieces (restAfter) within `radius` of a point move again: what a blow lands next to. strike() and blast() do it themselves. Returns how many.
+- `size_t stillPieces() const`: bodies made still by restAfter, now
+- `size_t removedBelow() const`: how many so far
+- `size_t restsLastStep() const`: pieces made still by restAfter last step
+- `size_t debrisCount() const`: Loose single pieces (not anchored) now.
+- `size_t solidifiedPieces() const`: rubble made solid at rest (Options::solidAfter), so far
+- `size_t splitsLastStep() const`: Bodies that split last step.
+- `bool anchored(ObjectId object, uint32_t chunk) const`: --- Weight and supports (Options::structural) Held by the world (an anchor piece, or still joined to one): fixed.
+- `std::vector<float> chunkStress(ObjectId object) const`: How close each piece's worst bond is to giving under weight (load over limit; >= 1 gives), for a stress view; empty when not structural.
+- `const StressSolver* stress(ObjectId object) const`: The solver (its bonds are the fracture's, same order), null when not structural.
+- `void setStrengthScale(ObjectId object, float scale)`: Changes the weight limits of a structural object (a game's knob, a fire weakening a beam): x its own limits. Rechecked next step.
+- `void setMinHitSpeed(ObjectId object, float metresPerSecond)`: Options::minHitSpeed of an object made already (a game's live knob); 0 = every reported touch counts.
+- `float minHitSpeed(ObjectId object) const`: its Options::minHitSpeed now (m/s)
+- `size_t stressBreaksLastStep() const`: bonds that gave under weight
+- `size_t neighboursSlept() const`: such bodies put to sleep so far
+- `size_t hangingWoken() const`: sleeping pieces woken with nothing under them, so far
+- `size_t hangingNow() const`: Sleeping loose pieces with nothing under them now (every piece checked: for logs and tests, not each frame).
+- `size_t settles() const`: times the rubble was put to sleep (Options::settleAfter)
+- `size_t forcedSettles() const`: of those, by Options::settleMax (still rocking)
+- `bool calming() const`: Options::settleCalm is taking the rocking out of the rubble
+- `float rubbleSpeed() const`: m/s, the awake loose pieces' mass-weighted speed
+- `double stressMsLastStep() const`: time the solver took
+- `int stressIterationsLastStep() const`: The stress solver's iterations last step.
+- `size_t earlyStressBreaks() const`: Weight breaks so far that an unsettled solve made (stressEarlyMargin), all objects.
+- `size_t sustainedLoadsLastStep() const`: Pieces (weight-solve nodes) under a steady push after the last step, and the largest push (N).
+- `float sustainedLoadMostLastStep() const`: The largest steady push on one piece after the last step (N).

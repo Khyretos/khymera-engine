@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>saves · Khymera manual</title><meta name="description" content="Save slots for a &quot;Load game&quot; menu, with versions and migrations (docs/SAVING.md)."><link rel="canonical" href="https://khyretos.github.io/khymera-engine/reference/lua/saves.html">
+<meta property="og:site_name" content="Khymera Engine"><meta property="og:title" content="saves · Khymera manual"><meta property="og:description" content="Save slots for a &quot;Load game&quot; menu, with versions and migrations (docs/SAVING.md)."><meta property="og:image" content="https://khyretos.github.io/khymera-engine/_static/og-image.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<link rel="alternate" type="text/markdown" href="saves.md" title="This page as Markdown">
+<link rel="icon" href="../../_static/favicon.ico" sizes="48x48"><link rel="icon" href="../../_static/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../../_static/apple-touch-icon.png"><meta name="theme-color" content="#0A0A0A">
+<link rel="stylesheet" href="../../_static/book.css">
+<script src="../../_static/theme.js"></script>
+</head><body class="kind-gen page-saves">
+<a class="skip" href="#content">Skip to the text</a>
+<div class="layout">
+<aside class="sidebar" id="sidebar" aria-label="The manual">
+<a class="brand" href="../../index.html"><img class="on-dark" src="../../_static/logo.png" alt=""><img class="on-light" src="../../_static/mark-light.svg" alt=""><span>Khymera Engine<small>Manual</small></span></a>
+<form class="search" action="../../search.html" role="search"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 10m-7 0a7 7 0 1 0 14 0a7 7 0 1 0 -14 0" /><path d="M21 21l-6 -6" /></svg><input name="q" type="search" autocomplete="off" placeholder="Search the manual" aria-label="Search the manual"><kbd>/</kbd><div class="results" hidden></div></form>
+<nav class="tree" data-up="../.." data-here="reference/lua/saves.html" aria-label="Chapters"><a href="../../contents.html">Contents</a></nav>
+</aside>
+<div class="main">
+<header class="topbar"><button type="button" class="menu" aria-label="Chapters" aria-controls="sidebar"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l16 0" /><path d="M4 12l16 0" /><path d="M4 18l16 0" /></svg></button><ol class="crumbs"><li><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l-2 0l9 -9l9 9l-2 0" /><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-7" /><path d="M9 21v-6a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v6" /></svg><span class="sr">Home</span></a></li><li><a href="../../parts/reference.html">Reference</a></li><li><a href="../lua-api.html">Lua API</a></li><li aria-current="page">saves</li></ol>
+<div class="tools"><a class="tool" href="saves.md" title="This page as plain Markdown (for AI tools)"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5m0 2a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2z" /><path d="M7 15v-6l2 2l2 -2v6" /><path d="M14 13l2 2l2 -2m-2 2v-6" /></svg><span>Markdown</span></a>
+<button type="button" class="tool theme" aria-label="Light or dark"><svg class="icon dark-only" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454z" /></svg><svg class="icon light-only" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 12m-4 0a4 4 0 1 0 8 0a4 4 0 1 0 -8 0" /><path d="M3 12h1m8 -9v1m8 8h1m-9 8v1m-6.4 -15.4l.7 .7m12.1 -.7l-.7 .7m0 11.4l.7 .7m-12.1 -.7l-.7 .7" /></svg></button></div></header>
+<div class="content-wrap"><main id="content"><article class="doc">
+<p class="kicker">Lua table · module ScriptStore</p>
+<h1 id="saves"><code>saves</code></h1>
+<p class="lead">Save slots for a &quot;Load game&quot; menu, with versions and migrations (docs/SAVING.md).</p>
+<h2 id="description">Description<a class="anchor" href="#description">#</a></h2>
+<p>Save slots (docs/SAVING.md) in the same store as store.*. Each save has a slot name, a title, the time it was saved, a play time and the game&#x27;s save version. Older saves are brought up to date on read by saves.migrate steps; a save from a newer version is refused.</p>
+<p class="see-guide"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 4v16h-12a2 2 0 0 1 -2 -2v-12a2 2 0 0 1 2 -2h12z" /><path d="M19 16h-12a2 2 0 0 0 -2 2" /><path d="M9 8h6" /></svg> The guide for this part of the engine: <a href="../../SAVING.html">docs/SAVING.md</a></p>
+<h2 id="functions">Functions<a class="anchor" href="#functions">#</a></h2>
+<div class="table-wrap"><table class="summary"><thead><tr><th>Returns</th><th>Function</th><th>What it does</th></tr></thead><tbody>
+<tr><td><code class="type">boolean</code></td><td><a href="#exists"><code>saves.exists(slot)</code></a></td><td>True when the slot has a save.</td></tr>
+<tr><td><code class="type">table[]</code></td><td><a href="#list"><code>saves.list()</code></a></td><td>Every slot&#x27;s info, newest first.</td></tr>
+<tr><td><code class="type">nothing</code></td><td><a href="#migrate"><code>saves.migrate(from, fn)</code></a></td><td>Registers how a version-from save becomes version from + 1.</td></tr>
+<tr><td><code class="type">any, table|string</code></td><td><a href="#read"><code>saves.read(slot)</code></a></td><td>The data and info in a slot, migrated to now; or nil and why.</td></tr>
+<tr><td><code class="type">boolean, string|nil</code></td><td><a href="#remove"><code>saves.remove(slot)</code></a></td><td>Deletes a slot; true, or false and why (an empty slot is fine).</td></tr>
+<tr><td><code class="type">integer</code></td><td><a href="#version"><code>saves.version(n?)</code></a></td><td>The save version saves.write stamps; give n to set it.</td></tr>
+<tr><td><code class="type">boolean, string|nil</code></td><td><a href="#write"><code>saves.write(slot, data, info?)</code></a></td><td>Saves data in a slot with a title and play time; true, or false and why.</td></tr>
+</tbody></table></div>
+<h2 id="function-descriptions">Function descriptions<a class="anchor" href="#function-descriptions">#</a></h2>
+<section class="api-fn" id="exists"><h3><code>saves.exists(slot) -&gt; exists</code><a class="anchor" href="#exists">#</a></h3><p class="api-meta"><span class="badge side">both</span></p>
+<p class="api-tip">True when the slot has a save.</p>
+<p>Whether there is a save in the slot.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>slot</code></td><td><code>string</code>|<code>integer</code></td><td></td><td>Slot name (1-64 letters, digits, spaces, _ - .); a number means that slot</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>exists</code> <code>boolean</code>: A save is there</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptStore.cpp#L316">engine/src/ScriptStore.cpp:316</a></p>
+</section>
+<section class="api-fn" id="list"><h3><code>saves.list() -&gt; infos</code><a class="anchor" href="#list">#</a></h3><p class="api-meta"><span class="badge side">both</span></p>
+<p class="api-tip">Every slot&#x27;s info, newest first.</p>
+<p>The info of every save, newest first, for a Load menu.</p>
+
+<p class="api-label">Gives back</p><ul class="returns"><li><code>infos</code> <code>table[]</code>: Each {slot, title, time (seconds since 1970), version, playtime (seconds), bytes}</li></ul>
+<div class="code" data-lang="lua"><div class="code-bar"><span>Example</span><button type="button" class="copy" aria-label="Copy the code"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></svg><span>Copy</span></button></div><pre><code class="language-lua"><span class="t-k">for</span> _, s <span class="t-k">in</span> <span class="t-bi">ipairs</span>(<a class="t-api" href="saves.html#list" title="Engine function: open its page">saves.list</a>()) <span class="t-k">do</span> <span class="t-bi">print</span>(s.slot, s.title, <span class="t-bi">math.floor</span>(s.playtime / <span class="t-n">60</span>) .. <span class="t-s">" min played"</span>) <span class="t-k">end</span></code></pre></div>
+<p class="api-label">Used in these recipes</p><div class="recipe-strip">
+<a class="recipe" href="../../cookbook/systems.html"><img loading="lazy" alt="" src="../../cookbook/media/saves.jpg"><span>Save the game and load it back</span></a>
+</div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptStore.cpp#L306">engine/src/ScriptStore.cpp:306</a></p>
+</section>
+<section class="api-fn" id="migrate"><h3><code>saves.migrate(from, fn)</code><a class="anchor" href="#migrate">#</a></h3><p class="api-meta"><span class="badge side">both</span></p>
+<p class="api-tip">Registers how a version-from save becomes version from + 1.</p>
+<p>fn(data) brings data saved at version from up to from + 1; it returns the new data, or changes the table and returns nothing. saves.read runs every step needed in order.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>from</code></td><td><code>integer</code></td><td></td><td>The version it starts from (1 or more)</td></tr><tr><td><code>fn</code></td><td><code>function</code></td><td></td><td>fn(data) -&gt; data or nothing</td></tr></tbody></table></div>
+<div class="code" data-lang="lua"><div class="code-bar"><span>Example</span><button type="button" class="copy" aria-label="Copy the code"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></svg><span>Copy</span></button></div><pre><code class="language-lua"><a class="t-api" href="saves.html#migrate" title="Engine function: open its page">saves.migrate</a>(<span class="t-n">1</span>, <span class="t-k">function</span>(d) d.hp = d.health; d.health = <span class="t-k">nil</span> <span class="t-k">end</span>)</code></pre></div>
+<p class="api-label">Used in these recipes</p><div class="recipe-strip">
+<a class="recipe" href="../../cookbook/systems.html"><img loading="lazy" alt="" src="../../cookbook/media/saves.jpg"><span>Save the game and load it back</span></a>
+</div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptStore.cpp#L231">engine/src/ScriptStore.cpp:231</a></p>
+</section>
+<section class="api-fn" id="read"><h3><code>saves.read(slot) -&gt; data, info</code><a class="anchor" href="#read">#</a></h3><p class="api-meta"><span class="badge side">both</span></p>
+<p class="api-tip">The data and info in a slot, migrated to now; or nil and why.</p>
+<p>Reads a save. An older version is migrated; a newer one, a missing migration step or a damaged file gives nil and the reason.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>slot</code></td><td><code>string</code>|<code>integer</code></td><td></td><td>Slot name</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>data</code> <code>any</code>: What was saved, or nil</li><li><code>info</code> <code>table</code>|<code>string</code>: Its info {slot, title, time, version, playtime, bytes}, or why it can&#x27;t be read</li></ul>
+<div class="code" data-lang="lua"><div class="code-bar"><span>Example</span><button type="button" class="copy" aria-label="Copy the code"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></svg><span>Copy</span></button></div><pre><code class="language-lua"><span class="t-k">local</span> state, info = <a class="t-api" href="saves.html#read" title="Engine function: open its page">saves.read</a>(<span class="t-s">"slot 1"</span>)
+<span class="t-k">if</span> <span class="t-k">not</span> state <span class="t-k">then</span> <span class="t-bi">print</span>(<span class="t-s">"can't load:"</span>, info) <span class="t-k">end</span></code></pre></div>
+<p class="api-label">Used in these recipes</p><div class="recipe-strip">
+<a class="recipe" href="../../cookbook/systems.html"><img loading="lazy" alt="" src="../../cookbook/media/saves.jpg"><span>Save the game and load it back</span></a>
+</div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptStore.cpp#L273">engine/src/ScriptStore.cpp:273</a></p>
+</section>
+<section class="api-fn" id="remove"><h3><code>saves.remove(slot) -&gt; ok, reason</code><a class="anchor" href="#remove">#</a></h3><p class="api-meta"><span class="badge side">both</span></p>
+<p class="api-tip">Deletes a slot; true, or false and why (an empty slot is fine).</p>
+<p>Removes the save in the slot.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>slot</code></td><td><code>string</code>|<code>integer</code></td><td></td><td>Slot name</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>ok</code> <code>boolean</code>: True when done</li><li><code>reason</code> <code>string</code>|<code>nil</code>: Why not</li></ul>
+<p class="api-label">Used in these recipes</p><div class="recipe-strip">
+<a class="recipe" href="../../cookbook/systems.html"><img loading="lazy" alt="" src="../../cookbook/media/saves.jpg"><span>Save the game and load it back</span></a>
+</div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptStore.cpp#L322">engine/src/ScriptStore.cpp:322</a></p>
+</section>
+<section class="api-fn" id="version"><h3><code>saves.version(n?) -&gt; version</code><a class="anchor" href="#version">#</a></h3><p class="api-meta"><span class="badge side">both</span></p>
+<p class="api-tip">The save version saves.write stamps; give n to set it.</p>
+<p>The game&#x27;s current save version (1 by default). Raise it when the shape of the saved data changes, and add a saves.migrate step.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>n</code> <span class="badge">optional</span></td><td><code>integer</code></td><td></td><td>1..1000000</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>version</code> <code>integer</code>: The version now</li></ul>
+<p class="api-label">Used in these recipes</p><div class="recipe-strip">
+<a class="recipe" href="../../cookbook/systems.html"><img loading="lazy" alt="" src="../../cookbook/media/saves.jpg"><span>Save the game and load it back</span></a>
+</div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptStore.cpp#L219">engine/src/ScriptStore.cpp:219</a></p>
+</section>
+<section class="api-fn" id="write"><h3><code>saves.write(slot, data, info?) -&gt; ok, reason</code><a class="anchor" href="#write">#</a></h3><p class="api-meta"><span class="badge side">both</span></p>
+<p class="api-tip">Saves data in a slot with a title and play time; true, or false and why.</p>
+<p>Writes data to the slot, stamped with the save version and the time.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>slot</code></td><td><code>string</code>|<code>integer</code></td><td></td><td>Slot name</td></tr><tr><td><code>data</code></td><td><code>any</code></td><td></td><td>What to save (not nil: saves.remove clears a slot)</td></tr><tr><td><code>info</code> <span class="badge">optional</span></td><td><code>table</code></td><td></td><td>Shown in a Load menu</td></tr><tr><td><code>info.title</code> <span class="badge">optional</span></td><td><code>string</code></td><td></td><td>&quot;The docks&quot;</td></tr><tr><td><code>info.playtime</code> <span class="badge">optional</span></td><td><code>number</code></td><td></td><td>Seconds played</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>ok</code> <code>boolean</code>: True when saved</li><li><code>reason</code> <code>string</code>|<code>nil</code>: Why not</li></ul>
+<p class="api-label">Errors</p><ul class="errors"><li>data is nil</li><li>the third argument is not a table</li><li>data that can&#x27;t be saved or is too big</li></ul>
+<div class="code" data-lang="lua"><div class="code-bar"><span>Example</span><button type="button" class="copy" aria-label="Copy the code"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></svg><span>Copy</span></button></div><pre><code class="language-lua"><a class="t-api" href="saves.html#write" title="Engine function: open its page">saves.write</a>(<span class="t-s">"slot 1"</span>, state, {title = <span class="t-s">"The docks"</span>, playtime = <span class="t-n">3600</span>})</code></pre></div>
+<p class="api-label">Used in these recipes</p><div class="recipe-strip">
+<a class="recipe" href="../../cookbook/systems.html"><img loading="lazy" alt="" src="../../cookbook/media/saves.jpg"><span>Save the game and load it back</span></a>
+</div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptStore.cpp#L247">engine/src/ScriptStore.cpp:247</a></p>
+</section>
+</article><nav class="pager" aria-label="Previous and next"><a class="prev" href="rules.html"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l14 0" /><path d="M5 12l6 6" /><path d="M5 12l6 -6" /></svg><span><small>Previous</small>rules</span></a><a class="next" href="scene.html"><span><small>Next</small>scene</span><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l14 0" /><path d="M13 18l6 -6" /><path d="M13 6l6 6" /></svg></a></nav><section class="backlinks"><h2>Pages that link here</h2><ul><li><a href="../../SAVING.html">Saving games</a></li></ul></section>
+<footer class="foot"><a href="https://kreative-kompas.com/"><img class="kk-sig on-light" src="../../_static/kk-signature-light.png" alt="A product of Kreative Kompas"><img class="kk-sig on-dark" src="../../_static/kk-signature-dark.png" alt="A product of Kreative Kompas"></a><p>Khymera Engine manual · built 2026-12-26 from <code>docs/</code> by <code>tools/docs_site/book.py</code> ·
+MIT licence · <a href="../../contents.html">Contents</a> · <a href="../../llms.txt">llms.txt</a></p></footer></main>
+<aside class="toc" aria-label="On this page"><p>On this page</p><ul><li class="l2"><a href="#description">Description</a></li><li class="l2"><a href="#functions">Functions</a></li><li class="l2"><a href="#function-descriptions">Function descriptions</a></li><li class="l3"><a href="#exists">saves.exists</a></li><li class="l3"><a href="#list">saves.list</a></li><li class="l3"><a href="#migrate">saves.migrate</a></li><li class="l3"><a href="#read">saves.read</a></li><li class="l3"><a href="#remove">saves.remove</a></li><li class="l3"><a href="#version">saves.version</a></li><li class="l3"><a href="#write">saves.write</a></li></ul></aside></div></div></div>
+<script src="../../nav.js"></script><script src="../../_static/book.js"></script>
+</body></html>

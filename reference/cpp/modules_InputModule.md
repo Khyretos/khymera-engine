@@ -1,0 +1,67 @@
+# khy/modules/InputModule.h
+
+Owns the input devices and one InputMap per local player (split screen: each player's map listens to the devices assigned to them). Polls and evaluates in frameStart, so bindings work while the game is paused.
+
+- `class InputModule : public Module`: Built-in "ui" context actions (ui.up/down/left/right/accept/back/ prev/next) drive RmlUi navigation from a controller (UiModule reads them); remap them like any other action. See docs/INPUT.md.
+- `InputDevices& devices()`: The devices.
+- `int padCount() const`: The gamepads plugged in now, in the order they were found (0 is the first). For code that needs a raw stick or the pad itself (a pad as a pointer); actions and bindings (map()) are the usual way.
+- `float padAxisValue(PadAxis axis, int pad = 0) const`: -1..1 (triggers 0..1); 0 if there is no such pad
+- `std::string padName(int pad = 0) const`: The pad's name as the system gives it ("Xbox Wireless Controller"); "" if there is no such pad.
+- `InputMap& map(int player = 0)`: Player `player`'s actions and bindings (0 is player 1).
+- `HapticMixer& haptics(int player = 0)`: Haptics (ENG-F48, khy/Haptics.h): what player `p`'s controllers feel. Mixed and sent every frame to the pads the player uses (the assigned ones; with one player and none assigned, every connected pad).
+- `HapticMix hapticOutput(int player = 0) const`: The last mix sent to player `p` (tests, debug panels).
+- `int players() const`: How many players have their own bindings.
+- `void setPlayers(int count)`: 1..8 players; a new one starts with player 1's actions and bindings.
+- `void setPlayerFeel(const InputMap::PlayerFeel& feel)`: The player's feel from Settings > Controls (InputMap::PlayerFeel) on every player's map, and on players added later.
+- `void assignDevices(int player, std::vector<uint32_t> devices)`: Split screen: which devices player `p` listens to (empty = all).
+- `PromptStyle promptStyle(int player = 0) const`: Button prompts (khy/ButtonPrompts.h): which glyphs player `p` should see, following the device they touched last (a key or the mouse: keyboard; a pad button or a stick pushed past half: that pad's make; a finger on the screen: touch). Starts as touch on phones, as the Deck on a Steam Deck, else keyboard. promptSerial() changes whenever any player's style does. KHY_PROMPT_STYLE=xbox|playstation|switch| steamdeck|steamcontroller|keyboard|touch forces one (developer builds; games can offer the same as a setting with forcePromptStyle).
+- `bool cursorFree() const`: The mouse back on screen in any game (task 208, docs/INPUT.md "Free the mouse"): the "cursor.free" action (F6, rebindable) lets go of a game's grabbed mouse so menus, panels and the editor are reachable; the mouse then neither turns the camera nor shoots. F6 again, a click in the game view (not on a menu), a controller's button or the game grabbing the mouse itself takes it back. The click that takes it back is not a shot.
+- `void setPadsTyping(bool on)`: The on-screen keyboard has the pads (a controller types a name): pad buttons and sticks reach no action until it lets go.
+- `bool padsTyping() const`: True while a pad types on the on-screen keyboard.
+- `void setCursorFree(bool free)`: Frees the mouse (true) or gives it back to the game (false), as F6 does.
+- `uint32_t promptSerial() const`: A number that changes when the button prompts change.
+- `void forcePromptStyle(std::optional<PromptStyle> style)`: Forces a prompt style, or lets it follow the device with none.
+- `ButtonPrompts& prompts()`: The button prompts, to change.
+- `const ButtonPrompts& prompts() const`: The button prompts.
+- `static PromptStyle promptStyleFor(const InputDevices::Device& d)`: The style of one device (for "press A to join" under a pad that was just plugged in, before it belongs to anyone).
+- `std::string promptRml(const std::string& action, const std::string& label = {}, int player = 0) const`: Markup for an action as player `p` sees it right now (see ButtonPrompts::rml / format).
+- `std::string promptText(const std::string& text, int player = 0) const`: Plain text with the actions' keys or buttons filled in (ButtonPrompts::format).
+- `void setScreenButtonFinder(ScreenButtonFinder finder)`: Sets what finds an on-screen button.
+- `TouchControls& touch()`: On-screen touch controls (khy/TouchControls.h, docs/TOUCH.md): a stick, a look drag, buttons and a pause button for player 1, on by default in every game. They take fingers while the "game" context is on and nothing hides them, and show once a finger touched the screen (from the start on phones). The layout is guessed from the game's actions; setTouchLayout() steers the guess, or set your own with touch().setDefaults(). Players' edits are saved in the input file.
+- `const TouchControls& touch() const`: The touch controls, to read.
+- `void setTouchLayout(const TouchLayoutOptions& options)`: Steers the guessed layout of the touch controls (khy/TouchControls.h TouchLayoutOptions).
+- `void setTouchKeepClear(std::function<float()> barTopPx)`: G267: a game with a bar along the bottom gives where its top edge is (screen pixels, 0 = none shown); the bottom touch controls stand above it with TouchLayoutOptions::keepClearMarginDp to spare, whatever the screen and the bar's height. Logged as "touch keep-clear: bar top .. px, controls bottom .. px, margin .. px: PASS|FAIL" when it changes.
+- `void addTouchHider(std::function<bool()> hides)`: Something that has the screen (a lobby, a menu) hides the controls while `hides` says so.
+- `bool touchEnabled() const`: Taking fingers now (also while editing).
+- `bool touchShown() const`: Drawn now: enabled, and the player plays with fingers (or editing).
+- `int touchDownCount() const`: Fingers on the screen now (every finger, whoever takes it): the first number of the readout that shows a phone's own multitouch limit (218-6a).
+- `int touchMostSeen() const`: The most fingers seen at once since the start: the second number of that readout.
+- `static bool touchCountShown()`: Whether the readout is shown over the game (KHY_TOUCH_COUNT=1 or KHY_TOUCH_TRACE=1 is set).
+- `static bool traceTouch()`: Whether to log this press and who took it (the finger, SDL's mouse copy, the UI element under it): always with KHY_TOUCH_TRACE=1, and on Android for the first 80 presses of a run, so a phone's logcat (tag khy) shows why a tap went nowhere. Each true answer counts one press.
+- `bool touchHasMouse() const`: The first finger (the one SDL also turns into the mouse) is on the controls: code reading the mouse state directly should ignore it.
+- `const std::vector<TouchGesture>& gestures() const`: Taps, holds and swipes (ENG-F47, khy/TouchGestures.h): what fingers did this frame on the game (not on the UI or the touch controls), and actions bound to them: bindGesture("swipe_up", "jump") presses jump for one frame per swipe (and the touch prompts show the swipe).
+- `[[nodiscard]] bool bindGesture(const std::string& gesture, const std::string& action)`: Binds a gesture by name ("tap", "swipe_up", ...; khy/TouchGestures.h) to an action; false for an unknown name or an empty action.
+- `void unbindGestures(const std::string& action)`: Takes every gesture off the action.
+- `GestureRecognizer& gestureRecognizer()`: What turns fingers into gestures, to tune (khy/TouchGestures.h).
+- `void editTouch(bool editing)`: Editing the layout: drag to move; the overlay's bar does the rest. Leaving saves the input file.
+- `void setUiHitTest(UiHitTest test)`: Sets what tells whether the pointer is over the interface.
+- `void setTouchControlsAbove(float y)`: The touch controls (stick, buttons, look) take no finger that lands below this height (0..1 of the window, -1: none): an on-screen keyboard there gets its fingers, not the stick (VirtualInputModule). touches below y (0..1 of the window) go to the on-screen keyboard
+- `void commitDefaults()`: The bindings now are the defaults (Reset goes back to them), then the player's file is loaded over them. Safe to call again after more actions are defined: actions committed before keep their defaults.
+- `bool save() const`: Writes every player's bindings, the devices and the touch layout to path(); false when the file can't be written.
+- `[[nodiscard]] bool load()`: Reads path() over the defaults; false when there is no file or it can't be read (the defaults stay).
+- `const std::string& path() const`: The input file.
+- `static Binding bind(const std::string& action, InputSource s, Trigger t = Trigger::Press)`: Convenience for defaults: bind(action, source, trigger).
+- `static InputSource key(int scancode)`: a khy::Key number (SDL's scancodes)
+- `static InputSource mouse(int button)`: A mouse button by number (a khy::MouseButton number).
+- `static InputSource key(Key k)`: The engine's own names (khy/InputKeys.h): what games use, so a game never includes SDL (task 158-20).
+- `static InputSource mouse(MouseButton b)`: A mouse button.
+- `static InputSource pad(PadButton b)`: A controller button.
+- `static InputSource padAxis(PadAxis a, int8_t half = 0)`: A stick or trigger axis; half +1 or -1 uses one direction only.
+- `static InputSource pad(int button)`: a khy::PadButton number
+- `static InputSource padAxis(int axis, int8_t half = 0)`: a khy::PadAxis number
+- `static void defineCharacterActions(InputMap& m)`: The usual third/first-person character actions and their default bindings (keyboard+mouse and gamepad): move, look (mouse), look.rate (stick/gyro, 1 = full speed), jump, sprint, walk, crouch, fire, aim, interact, camera.toggle, camera.zoom. Games add their own on top.
+- `static void mirrorKeyboard(InputMap& m)`: Left-handed layout: every keyboard binding moves to its mirror image across the keyboard (W->O, A->;, D->K, Q->P, LShift->RShift, 1->0), with left/right axis directions swapped back so "left" stays left. Mouse and controller bindings are untouched.
+- `static int mirrorScancode(int scancode)`: The key across the keyboard from this one (W gives O); any other key gives itself.
+- `void attachVirtualDevices(const std::string& spec)`: Virtual devices (SDL virtual joysticks) for testing without hardware: KHY_VIRTUAL_INPUT=hosas,pad attaches two identical flight sticks and a gamepad with gyro (pad,pad,pad: three gamepads, for local multiplayer); KHY_VIRTUAL_INPUT_ANIMATE=1 moves them; KHY_VIRTUAL_INPUT_LATE=<s>:<spec> plugs <spec> in <s> seconds in (hot-plugging: "controller connected" prompts); KHY_VIRTUAL_PAD_SCRIPT="3:back,3.6:dpad_down,4:leftx=1,5:leftx=0" plays presses on the first virtual pad, or pad<N>.<control> on the N-th (<seconds>:<button> taps it for 0.1 s, <seconds>:<button>*<hold> holds it that long; <seconds>:<axis>=<value> sets leftx, lefty, rightx, righty, lt or rt until the next change): driving a game's menus and controls headless. KHY_VIRTUAL_TOUCH_SCRIPT="3:down 1 0.15 0.8,3.5:move 1 0.15 0.6, 5:up 1,6:tap 0.95 0.08" plays fingers (0..1 of the window) as SDL finger events: the touch controls headless (docs/TOUCH.md). Used by CI and screenshots. Developer builds only: shipping builds ignore these variables (khy/DevTools.h).
+- `InputSanity& sanity()`: Every local key, mouse button, pad button and pad stick, judged for input no human makes: rapid-fire mods, macros, scripted sticks (khy/InputSanity.h, docs/ANTI_CHEAT.md). Findings are logged at info level (evidence, not an engine fault); games read them here (or set sanity().onFinding) to send them to their server or show them to moderators. Never acts alone.
+- `static uint32_t sanityControl(const InputEvent& event)`: The control ids it reports: kind in the top 4 bits (1 key, 2 mouse button, 3 pad button, 4 pad axis), then the pad (low 12 bits of its id) and the SDL scancode / button / axis in the low 8 or 16 bits.

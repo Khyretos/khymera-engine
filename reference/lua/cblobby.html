@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>cblobby · Khymera manual</title><meta name="description" content="The Chaos Buddies lobby&#x27;s players and its walk-out"><link rel="canonical" href="https://khyretos.github.io/khymera-engine/reference/lua/cblobby.html">
+<meta property="og:site_name" content="Khymera Engine"><meta property="og:title" content="cblobby · Khymera manual"><meta property="og:description" content="The Chaos Buddies lobby&#x27;s players and its walk-out"><meta property="og:image" content="https://khyretos.github.io/khymera-engine/_static/og-image.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<link rel="alternate" type="text/markdown" href="cblobby.md" title="This page as Markdown">
+<link rel="icon" href="../../_static/favicon.ico" sizes="48x48"><link rel="icon" href="../../_static/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../../_static/apple-touch-icon.png"><meta name="theme-color" content="#0A0A0A">
+<link rel="stylesheet" href="../../_static/book.css">
+<script src="../../_static/theme.js"></script>
+</head><body class="kind-gen page-cblobby">
+<a class="skip" href="#content">Skip to the text</a>
+<div class="layout">
+<aside class="sidebar" id="sidebar" aria-label="The manual">
+<a class="brand" href="../../index.html"><img class="on-dark" src="../../_static/logo.png" alt=""><img class="on-light" src="../../_static/mark-light.svg" alt=""><span>Khymera Engine<small>Manual</small></span></a>
+<form class="search" action="../../search.html" role="search"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 10m-7 0a7 7 0 1 0 14 0a7 7 0 1 0 -14 0" /><path d="M21 21l-6 -6" /></svg><input name="q" type="search" autocomplete="off" placeholder="Search the manual" aria-label="Search the manual"><kbd>/</kbd><div class="results" hidden></div></form>
+<nav class="tree" data-up="../.." data-here="reference/lua/cblobby.html" aria-label="Chapters"><a href="../../contents.html">Contents</a></nav>
+</aside>
+<div class="main">
+<header class="topbar"><button type="button" class="menu" aria-label="Chapters" aria-controls="sidebar"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l16 0" /><path d="M4 12l16 0" /><path d="M4 18l16 0" /></svg></button><ol class="crumbs"><li><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l-2 0l9 -9l9 9l-2 0" /><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-7" /><path d="M9 21v-6a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v6" /></svg><span class="sr">Home</span></a></li><li><a href="../../parts/reference.html">Reference</a></li><li><a href="../lua-api.html">Lua API</a></li><li aria-current="page">cblobby</li></ol>
+<div class="tools"><a class="tool" href="cblobby.md" title="This page as plain Markdown (for AI tools)"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5m0 2a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2z" /><path d="M7 15v-6l2 2l2 -2v6" /><path d="M14 13l2 2l2 -2m-2 2v-6" /></svg><span>Markdown</span></a>
+<button type="button" class="tool theme" aria-label="Light or dark"><svg class="icon dark-only" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454z" /></svg><svg class="icon light-only" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 12m-4 0a4 4 0 1 0 8 0a4 4 0 1 0 -8 0" /><path d="M3 12h1m8 -9v1m8 8h1m-9 8v1m-6.4 -15.4l.7 .7m12.1 -.7l-.7 .7m0 11.4l.7 .7m-12.1 -.7l-.7 .7" /></svg></button></div></header>
+<div class="content-wrap"><main id="content"><article class="doc">
+<p class="kicker">Lua table · module </p>
+<h1 id="cblobby"><code>cblobby</code></h1>
+<p class="lead">The Chaos Buddies lobby&#x27;s players and its walk-out</p>
+<h2 id="description">Description<a class="anchor" href="#description">#</a></h2>
+<p>Chaos Buddies&#x27; lobby (games/chaos_buddies/src/Versus.cpp, scripts/lobby_room.lua): the colours each joined player picked, and the end of the walk out of the lobby room. A game table, not the engine.</p>
+<h2 id="functions">Functions<a class="anchor" href="#functions">#</a></h2>
+<div class="table-wrap"><table class="summary"><thead><tr><th>Returns</th><th>Function</th><th>What it does</th></tr></thead><tbody>
+<tr><td><code class="type">boolean</code></td><td><a href="#act"><code>cblobby.act(i)</code></a></td><td>True once per press of a walking player&#x27;s act button.</td></tr>
+<tr><td><code class="type">nothing</code></td><td><a href="#done"><code>cblobby.done()</code></a></td><td>Ends the walk out of the lobby room; the match&#x27;s own view and split screen come back.</td></tr>
+<tr><td><code class="type">boolean</code></td><td><a href="#isopen"><code>cblobby.isOpen()</code></a></td><td>Whether the lobby card is up.</td></tr>
+<tr><td><code class="type">number, number</code></td><td><a href="#move"><code>cblobby.move(i)</code></a></td><td>A walking player&#x27;s stick.</td></tr>
+<tr><td><code class="type">nothing</code></td><td><a href="#open"><code>cblobby.open()</code></a></td><td>Opens the lobby again.</td></tr>
+<tr><td><code class="type">table</code></td><td><a href="#options"><code>cblobby.options()</code></a></td><td>Each lobby row&#x27;s choice, counted from 0.</td></tr>
+<tr><td><code class="type">integer</code></td><td><a href="#rerolls"><code>cblobby.rerolls()</code></a></td><td>How many times &quot;Roll again&quot; was pressed on the lobby card.</td></tr>
+<tr><td><code class="type">nothing</code></td><td><a href="#roamallowed"><code>cblobby.roamAllowed(on)</code></a></td><td>Lets players walk about in the lobby room (Y on a pad, Tab on the keyboard).</td></tr>
+<tr><td><code class="type">boolean</code></td><td><a href="#roaming"><code>cblobby.roaming(i)</code></a></td><td>Whether a player walks about now.</td></tr>
+<tr><td><code class="type">string</code></td><td><a href="#room"><code>cblobby.room()</code></a></td><td>The name of the lobby room picked.</td></tr>
+<tr><td><code class="type">table</code></td><td><a href="#seats"><code>cblobby.seats()</code></a></td><td>Each joined player&#x27;s lobby colours and body, in seat order.</td></tr>
+<tr><td><code class="type">nothing</code></td><td><a href="#set"><code>cblobby.set(id, value)</code></a></td><td>Picks a lobby row&#x27;s choice (from 0), as its arrows do.</td></tr>
+<tr><td><code class="type">nothing</code></td><td><a href="#setnetteams"><code>cblobby.setNetTeams(paints?)</code></a></td><td>Online, a joiner paints every team with the host&#x27;s colours.</td></tr>
+<tr><td><code class="type">nothing</code></td><td><a href="#start"><code>cblobby.start()</code></a></td><td>Presses Start in the open lobby on the next frame (tests).</td></tr>
+<tr><td><code class="type">table</code></td><td><a href="#teams"><code>cblobby.teams()</code></a></td><td>Each team&#x27;s main and second colour, never two teams the same.</td></tr>
+</tbody></table></div>
+<h2 id="function-descriptions">Function descriptions<a class="anchor" href="#function-descriptions">#</a></h2>
+<section class="api-fn" id="act"><h3><code>cblobby.act(i) -&gt; pressed</code><a class="anchor" href="#act">#</a></h3><p class="api-meta"><span class="badge side">client</span> <span class="badge warn">experimental</span></p>
+<p class="api-tip">True once per press of a walking player&#x27;s act button.</p>
+<p>A on a pad, F or Space on the keyboard; scripts/lobby_play.lua slaps or throws with it.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>i</code></td><td><code>integer</code></td><td></td><td>the joined player, from 1</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>pressed</code> <code>boolean</code>: true once for each press</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/games/chaos_buddies/src/Versus.cpp#L679">games/chaos_buddies/src/Versus.cpp:679</a></p>
+</section>
+<section class="api-fn" id="done"><h3><code>cblobby.done()</code><a class="anchor" href="#done">#</a></h3><p class="api-meta"><span class="badge side">client</span> <span class="badge warn">experimental</span></p>
+<p class="api-tip">Ends the walk out of the lobby room; the match&#x27;s own view and split screen come back.</p>
+<p>scripts/lobby_room.lua calls it when the walk-out timeline is over (or when there is no room to walk out of).</p>
+
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/games/chaos_buddies/src/Versus.cpp#L684">games/chaos_buddies/src/Versus.cpp:684</a></p>
+</section>
+<section class="api-fn" id="isopen"><h3><code>cblobby.isOpen() -&gt; open</code><a class="anchor" href="#isopen">#</a></h3><p class="api-meta"><span class="badge side">client</span> <span class="badge warn">experimental</span></p>
+<p class="api-tip">Whether the lobby card is up.</p>
+<p>A script loaded again while the lobby is open shows the room at once.</p>
+
+<p class="api-label">Gives back</p><ul class="returns"><li><code>open</code> <code>boolean</code>: true while the lobby is up</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/games/chaos_buddies/src/Versus.cpp#L632">games/chaos_buddies/src/Versus.cpp:632</a></p>
+</section>
+<section class="api-fn" id="move"><h3><code>cblobby.move(i) -&gt; x, y</code><a class="anchor" href="#move">#</a></h3><p class="api-meta"><span class="badge side">client</span> <span class="badge warn">experimental</span></p>
+<p class="api-tip">A walking player&#x27;s stick.</p>
+<p>-1..1 each way with the dead zone taken out; y is forward (away from the camera). 0, 0 when not walking.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>i</code></td><td><code>integer</code></td><td></td><td>the joined player, from 1</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>x</code> <code>number</code>: right is positive</li><li><code>y</code> <code>number</code>: forward is positive</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/games/chaos_buddies/src/Versus.cpp#L672">games/chaos_buddies/src/Versus.cpp:672</a></p>
+</section>
+<section class="api-fn" id="open"><h3><code>cblobby.open()</code><a class="anchor" href="#open">#</a></h3><p class="api-meta"><span class="badge side">client</span> <span class="badge warn">experimental</span></p>
+<p class="api-tip">Opens the lobby again.</p>
+<p>The win screen&#x27;s &quot;Back to the lobby&quot; uses it.</p>
+
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/games/chaos_buddies/src/Versus.cpp#L644">games/chaos_buddies/src/Versus.cpp:644</a></p>
+</section>
+<section class="api-fn" id="options"><h3><code>cblobby.options() -&gt; options</code><a class="anchor" href="#options">#</a></h3><p class="api-meta"><span class="badge side">client</span> <span class="badge warn">experimental</span></p>
+<p class="api-tip">Each lobby row&#x27;s choice, counted from 0.</p>
+<p>The match setup picked on the lobby card (room, mode, map, rival, crates, win, time); scripts/setup.lua turns it into the match&#x27;s settings.</p>
+
+<p class="api-label">Gives back</p><ul class="returns"><li><code>options</code> <code>table</code>: {room = 0, map = 0, rival = 1, ...}</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/games/chaos_buddies/src/Versus.cpp#L604">games/chaos_buddies/src/Versus.cpp:604</a></p>
+</section>
+<section class="api-fn" id="rerolls"><h3><code>cblobby.rerolls() -&gt; count</code><a class="anchor" href="#rerolls">#</a></h3><p class="api-meta"><span class="badge side">client</span> <span class="badge warn">experimental</span></p>
+<p class="api-tip">How many times &quot;Roll again&quot; was pressed on the lobby card.</p>
+<p>The Random map&#x27;s row shows a &quot;Roll again&quot; button; scripts/setup.lua rolls a new seed when this count changes.</p>
+
+<p class="api-label">Gives back</p><ul class="returns"><li><code>count</code> <code>integer</code>: Presses since the game started</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/games/chaos_buddies/src/Versus.cpp#L627">games/chaos_buddies/src/Versus.cpp:627</a></p>
+</section>
+<section class="api-fn" id="roamallowed"><h3><code>cblobby.roamAllowed(on)</code><a class="anchor" href="#roamallowed">#</a></h3><p class="api-meta"><span class="badge side">client</span> <span class="badge warn">experimental</span></p>
+<p class="api-tip">Lets players walk about in the lobby room (Y on a pad, Tab on the keyboard).</p>
+<p>scripts/lobby_room.lua turns it on while a room is shown. Each player then toggles between their card and their body; while walking, the left stick / WASD moves and A / F / Space acts, the d-pad and arrows still drive the card.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>on</code></td><td><code>boolean</code></td><td></td><td>true to allow walking about</td></tr></tbody></table></div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/games/chaos_buddies/src/Versus.cpp#L657">games/chaos_buddies/src/Versus.cpp:657</a></p>
+</section>
+<section class="api-fn" id="roaming"><h3><code>cblobby.roaming(i) -&gt; walking</code><a class="anchor" href="#roaming">#</a></h3><p class="api-meta"><span class="badge side">client</span> <span class="badge warn">experimental</span></p>
+<p class="api-tip">Whether a player walks about now.</p>
+<p>i is the joined player, from 1, in the order of cblobby.seats().</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>i</code></td><td><code>integer</code></td><td></td><td>the joined player, from 1</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>walking</code> <code>boolean</code>: true while that player has their body</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/games/chaos_buddies/src/Versus.cpp#L667">games/chaos_buddies/src/Versus.cpp:667</a></p>
+</section>
+<section class="api-fn" id="room"><h3><code>cblobby.room() -&gt; room</code><a class="anchor" href="#room">#</a></h3><p class="api-meta"><span class="badge side">client</span> <span class="badge warn">experimental</span></p>
+<p class="api-tip">The name of the lobby room picked.</p>
+<p>&quot;Site office&quot;, &quot;Garage clubhouse&quot; or &quot;Treehouse&quot;; &quot;&quot; when there is no room row.</p>
+
+<p class="api-label">Gives back</p><ul class="returns"><li><code>room</code> <code>string</code>: the room&#x27;s name</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/games/chaos_buddies/src/Versus.cpp#L637">games/chaos_buddies/src/Versus.cpp:637</a></p>
+</section>
+<section class="api-fn" id="seats"><h3><code>cblobby.seats() -&gt; seats</code><a class="anchor" href="#seats">#</a></h3><p class="api-meta"><span class="badge side">client</span> <span class="badge warn">experimental</span></p>
+<p class="api-tip">Each joined player&#x27;s lobby colours and body, in seat order.</p>
+<p>A list of {main = Vec, trim = Vec, body = &quot;male&quot;|&quot;female&quot;}: the main and second colour and the body each player picked on their card.</p>
+
+<p class="api-label">Gives back</p><ul class="returns"><li><code>seats</code> <code>table</code>: {{main = Vec, trim = Vec, body = string}, ...}</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/games/chaos_buddies/src/Versus.cpp#L536">games/chaos_buddies/src/Versus.cpp:536</a></p>
+</section>
+<section class="api-fn" id="set"><h3><code>cblobby.set(id, value)</code><a class="anchor" href="#set">#</a></h3><p class="api-meta"><span class="badge side">client</span> <span class="badge warn">experimental</span></p>
+<p class="api-tip">Picks a lobby row&#x27;s choice (from 0), as its arrows do.</p>
+<p>For tests and proofs (KHY_OPTION_PROOF=lobbylive). The row&#x27;s change runs too (the Game row hides Win and Time in Sandbox). Ids as cblobby.options() lists them.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>id</code></td><td><code>string</code></td><td></td><td>The row: room, mode, map, rival, crates, win, time, foes</td></tr><tr><td><code>value</code></td><td><code>integer</code></td><td></td><td>The choice, from 0</td></tr></tbody></table></div>
+<p class="api-label">Errors</p><ul class="errors"><li>no lobby row</li><li>the row has fewer choices</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/games/chaos_buddies/src/Versus.cpp#L617">games/chaos_buddies/src/Versus.cpp:617</a></p>
+</section>
+<section class="api-fn" id="setnetteams"><h3><code>cblobby.setNetTeams(paints?)</code><a class="anchor" href="#setnetteams">#</a></h3><p class="api-meta"><span class="badge side">client</span> <span class="badge warn">experimental</span></p>
+<p class="api-tip">Online, a joiner paints every team with the host&#x27;s colours.</p>
+<p>scripts/online.lua passes the host&#x27;s palette indices, main then trim for each team in cblobby.teams() order (red, blue, green, yellow, orange, purple, pink, teal). cblobby.teams() and every body painted afterwards use them. nil goes back to this lobby&#x27;s own picks.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>paints</code> <span class="badge">optional</span></td><td><code>table</code></td><td></td><td>16 palette indices: main1, trim1, main2, trim2, ...; nil to clear</td></tr></tbody></table></div>
+<p class="api-label">Errors</p><ul class="errors"><li>an entry is not a colour</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/games/chaos_buddies/src/Versus.cpp#L585">games/chaos_buddies/src/Versus.cpp:585</a></p>
+</section>
+<section class="api-fn" id="start"><h3><code>cblobby.start()</code><a class="anchor" href="#start">#</a></h3><p class="api-meta"><span class="badge side">client</span> <span class="badge warn">experimental</span></p>
+<p class="api-tip">Presses Start in the open lobby on the next frame (tests).</p>
+<p>As KHY_OPTION_LOBBY=start does: the match starts with the lobby&#x27;s rows and the room&#x27;s walk out. Nothing while the lobby is shut. scripts/setup.lua uses it for the 2-PC run&#x27;s next match (KHY_OPTION_NETCHECK_MATCHES).</p>
+
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/games/chaos_buddies/src/Versus.cpp#L650">games/chaos_buddies/src/Versus.cpp:650</a></p>
+</section>
+<section class="api-fn" id="teams"><h3><code>cblobby.teams() -&gt; teams</code><a class="anchor" href="#teams">#</a></h3><p class="api-meta"><span class="badge side">client</span> <span class="badge warn">experimental</span></p>
+<p class="api-tip">Each team&#x27;s main and second colour, never two teams the same.</p>
+<p>A table keyed red, blue, green, yellow: {main = Vec, trim = Vec, name = &quot;Red&quot;, index = 0, trimIndex = 9}. Red takes player 1&#x27;s picks, blue player 2&#x27;s or the &quot;Other team&quot; lobby row; a team whose main colour is taken gets the next free one. scripts/_colours.lua hands them to the bases, the HUD, the rival and the allies.</p>
+
+<p class="api-label">Gives back</p><ul class="returns"><li><code>teams</code> <code>table</code>: {red = {main = Vec, trim = Vec, name = string, index = number, trimIndex = number}, blue = ..., green = ..., yellow = ...}</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/games/chaos_buddies/src/Versus.cpp#L562">games/chaos_buddies/src/Versus.cpp:562</a></p>
+</section>
+</article><nav class="pager" aria-label="Previous and next"><a class="prev" href="cb.html"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l14 0" /><path d="M5 12l6 6" /><path d="M5 12l6 -6" /></svg><span><small>Previous</small>cb</span></a><a class="next" href="cbnet.html"><span><small>Next</small>cbnet</span><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l14 0" /><path d="M13 18l6 -6" /><path d="M13 6l6 6" /></svg></a></nav>
+<footer class="foot"><a href="https://kreative-kompas.com/"><img class="kk-sig on-light" src="../../_static/kk-signature-light.png" alt="A product of Kreative Kompas"><img class="kk-sig on-dark" src="../../_static/kk-signature-dark.png" alt="A product of Kreative Kompas"></a><p>Khymera Engine manual · built 2026-12-26 from <code>docs/</code> by <code>tools/docs_site/book.py</code> ·
+MIT licence · <a href="../../contents.html">Contents</a> · <a href="../../llms.txt">llms.txt</a></p></footer></main>
+<aside class="toc" aria-label="On this page"><p>On this page</p><ul><li class="l2"><a href="#description">Description</a></li><li class="l2"><a href="#functions">Functions</a></li><li class="l2"><a href="#function-descriptions">Function descriptions</a></li><li class="l3"><a href="#act">cblobby.act</a></li><li class="l3"><a href="#done">cblobby.done</a></li><li class="l3"><a href="#isopen">cblobby.isOpen</a></li><li class="l3"><a href="#move">cblobby.move</a></li><li class="l3"><a href="#open">cblobby.open</a></li><li class="l3"><a href="#options">cblobby.options</a></li><li class="l3"><a href="#rerolls">cblobby.rerolls</a></li><li class="l3"><a href="#roamallowed">cblobby.roamAllowed</a></li><li class="l3"><a href="#roaming">cblobby.roaming</a></li><li class="l3"><a href="#room">cblobby.room</a></li><li class="l3"><a href="#seats">cblobby.seats</a></li><li class="l3"><a href="#set">cblobby.set</a></li><li class="l3"><a href="#setnetteams">cblobby.setNetTeams</a></li><li class="l3"><a href="#start">cblobby.start</a></li><li class="l3"><a href="#teams">cblobby.teams</a></li></ul></aside></div></div></div>
+<script src="../../nav.js"></script><script src="../../_static/book.js"></script>
+</body></html>

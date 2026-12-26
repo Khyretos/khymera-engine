@@ -1,0 +1,62 @@
+# khy/MusicDirector.h
+
+Adaptive music (ENG-F39, docs/AUDIO.md "Adaptive music"): what Wwise and FMOD's music systems and Unreal's MetaSounds music do, as data.
+
+- `enum class MusicWhen : uint8_t`: When a change in the music happens: at once, on the next beat, the next bar, on a grid, or at the end of the segment.
+- `const char* musicWhenName(MusicWhen w)`: The name of a timing.
+- `bool musicWhenFromName(const std::string& name, MusicWhen& out)`: Finds a timing from its name; false when unknown.
+- `struct MusicLayerDef`: One layer of a segment: a sound, the parameter that fades it in and out, and its gain.
+- `struct MusicTempoChange`: A change of tempo or metre inside a segment, at the start of bar `bar` (0-based, 1 or later). The stems are recorded with it; this tells the director where the beats and bars fall so events, transitions and stingers stay on them. `ramp` glides the tempo there from the one before, evenly by the beat (an accelerando or ritardando), instead of a jump.
+- `struct MusicSegmentDef`: A piece of music: its tempo, bars, loop, what plays after it and its layers.
+- `class MusicTempoMap`: Where the beats and bars of a segment fall in time, with its tempo changes. A ramp's tempo grows evenly per beat, so its time is a logarithm and its beat an exponential (both exact, nothing summed frame by frame).
+- `double secondsAtBeat(double beat) const`: The seconds at a beat of the tempo map.
+- `double beatAt(double seconds) const`: fractional beats from the start
+- `double beatOfBar(int bar) const`: the beat a bar starts on
+- `double secondsAtBar(int bar) const`: The seconds a bar (0-based) starts at.
+- `int barAt(double beat, double* beatInBar = nullptr) const`: The bar a beat is in, and (optionally) the beat inside it, both 0-based.
+- `float bpmAt(double beat) const`: The tempo at a beat.
+- `int beatsPerBarAt(double beat) const`: The beats in a bar at a beat.
+- `struct MusicTransitionDef`: How the music moves from one segment to another: when, and the fades.
+- `struct MusicStingerDef`: A short sound played on the beat over the music.
+- `struct MusicVoiceSpec`: What a music voice plays: a sound, its gain, loop and fade in.
+- `class MusicBackend`: What the director plays through.
+- `virtual std::vector<uint32_t> start(const std::vector<MusicVoiceSpec>& voices, uint32_t reference, double atSeconds, const std::vector<uint32_t>& fadeOut, float fadeOutSeconds) = 0`: Starts the voices together when `reference` (0: now) has played `atSeconds` of its sound, and fades `fadeOut` out then. An id per voice in order (0 for one that did not start).
+- `virtual void setGain(uint32_t voice, float gain, float seconds) = 0`: Fades a voice to `gain` over `seconds`.
+- `virtual void stop(uint32_t voice, float fadeSeconds) = 0`: Stops a voice, fading out over `fadeSeconds` (0: at once).
+- `virtual double position(uint32_t voice) const = 0`: seconds into its sound
+- `virtual double length(uint32_t voice) const = 0`: the sound's length in seconds
+- `virtual bool playing(uint32_t voice) const = 0`: false once it has ended (a voice waiting to start is playing)
+- `class MixerMusicBackend : public MusicBackend`: The mixer as a backend. `load` turns a name into a sound (AudioModule's cachedSound, usually); a sound it cannot load is a voice that does not start.
+- `class MusicDirector`: Plays adaptive music: segments with layers that fade in and out with a parameter, and transitions on the beat.
+- `void setBackend(MusicBackend* b)`: Sets what plays the sounds.
+- `bool defineSegment(const MusicSegmentDef& segment, std::string* error = nullptr)`: ---- definitions (false with a reason for a wrong one)
+- `bool defineTransition(const MusicTransitionDef& transition, std::string* error = nullptr)`: Adds a transition rule (rules are tried in the order added).
+- `bool defineStinger(const MusicStingerDef& stinger, std::string* error = nullptr)`: Adds a stinger by its name.
+- `[[nodiscard]] bool fromJson(const nlohmann::json& j, std::string* error = nullptr)`: { "segments": [...], "transitions": [...], "stingers": [...] }
+- `bool hasSegment(const std::string& name) const`: True when a segment of this name is defined.
+- `const MusicSegmentDef* segment(const std::string& name) const`: The segment of this name, or null.
+- `void clear()`: stops everything and forgets every definition
+- `bool play(const std::string& segment, std::string* error = nullptr)`: ---- control Goes to a segment by the first transition rule that fits (the next bar by default). Nothing playing: it starts at once. The same segment again does nothing. A request made while one is waiting replaces it.
+- `bool playNow(const std::string& segment, float fadeIn = 0.0f, std::string* error = nullptr)`: At once, whatever the rules say.
+- `bool playFrom(const std::string& segment, double seconds, float fadeIn = 0.0f, std::string* error = nullptr)`: At once, part way in: `seconds` into the segment, or from a bar (0-based; the tempo map says where it is). A loop wraps a number past its end.
+- `bool playFromBar(const std::string& segment, int bar, float fadeIn = 0.0f, std::string* error = nullptr)`: The same, from a bar.
+- `void stop(float fade = 1.0f)`: Stops the music, fading over `fade` seconds (a waiting transition is dropped).
+- `bool stinger(const std::string& name, std::string* error = nullptr)`: A one-shot on the next beat or bar (by its definition).
+- `void setParameter(const std::string& name, float value)`: Sets a named parameter that layers follow.
+- `float parameter(const std::string& name) const`: A named parameter's value.
+- `void setIntensity(float v)`: Sets the intensity parameter, 0 to 1.
+- `float intensity() const`: The intensity.
+- `void update(float dt)`: Call every frame.
+- `const std::string& current() const`: ---- state
+- `std::string pending() const`: The segment a transition is waiting to start ("" when none).
+- `bool playing() const`: True while a segment plays.
+- `float beat() const`: Where the current segment is: the beat from its start (fractional), and the bar.
+- `int bar() const`: The bar (0-based) of the current segment.
+- `float bpm() const`: The current tempo and metre (they change inside a segment with a tempo map).
+- `int beatsPerBar() const`: The beats in the current bar.
+- `const MusicTempoMap* tempoMap(const std::string& segment) const`: A segment's beats and bars in time (nullptr for an unknown name).
+- `double position() const`: Seconds into the current segment's loop.
+- `float layerGain(size_t layer) const`: The gain layer `layer` of the current segment is heading for (0 past the last).
+- `struct Event`: Something the music did: a beat, a bar, a new segment, the end or a stinger.
+- `enum class Kind : uint8_t`: Beat, Bar, Segment, Ended or Stinger.
+- `std::vector<Event> takeEvents()`: What happened since the last call: beats, bars, segments that began or ended, stingers.

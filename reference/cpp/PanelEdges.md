@@ -1,0 +1,11 @@
+# khy/PanelEdges.h
+
+One look for every panel's scrolled parts (19 Dec, Kees: "Why is the margin of the scroll bar of the project and the scene viewer so far to the left? ... the scroll bar should be tied to the corner always ... If you have a divider, make it ... get to the end"). Plain numbers, no UI library: gui::beginChild and gui::separator (khy/Gui.h) use them, so every panel gets the same edges without code of its own, and tests check the rules.
+
+- `struct Room`: Where the parent panel's room ends, in screen pixels: its work area (inside the padding) and its inner area (inside its border and its own scroll bars).
+- `struct Grow`: How far a part ending at (right, bottom) grows to the panel's edges: `fillsHeight` when it was asked for the rest of the height (size y 0), `parentScrolls` when the panel itself scrolls up and down (then growing down would scroll it).
+- `inline Grow grow(float right, float bottom, const Room& r, bool fillsHeight, bool parentScrolls)`: The part's growth: over the padding only, to the right when it ends at the work area's right side, down too when it fills the rest of a panel that does not scroll.
+- `struct Span`: A divider's ends: from the panel's left edge to its right edge, each `inset` in (the inner area, less the inset).
+- `inline Span divider(float innerLeft, float innerRight, float inset)`: The divider's span for a panel whose inner area runs from innerLeft to innerRight.
+- `struct TreeRow`: One row of a tree drawn as an indented list (bones, states, files): which guide lines pass it (Kees 19 Dec 16:09 NL: "everything that is a tree view ... should have the indicator lines ... where you can actually see where it stems from"). A row at depth 0 has none; a row deeper down has its own column (depth - 1): from its top to its middle when it is the last of its parent's rows (`last`), to its bottom otherwise, and a dash to its icon. A column further out (d below depth - 1) runs on past it while the row's ancestor at depth d + 1 still has rows after it (`through[d]`).
+- `inline std::vector<TreeRow> treeRows(const std::vector<int>& depth)`: The guide lines of every row, from the rows' depths in the order they are drawn (a child right under its parent, one level deeper). One pass from the bottom up.

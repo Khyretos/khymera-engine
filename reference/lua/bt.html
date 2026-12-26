@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>bt · Khymera manual</title><meta name="description" content="Behaviour trees - sequences, selectors, decorators and leaves that tick once a frame."><link rel="canonical" href="https://khyretos.github.io/khymera-engine/reference/lua/bt.html">
+<meta property="og:site_name" content="Khymera Engine"><meta property="og:title" content="bt · Khymera manual"><meta property="og:description" content="Behaviour trees - sequences, selectors, decorators and leaves that tick once a frame."><meta property="og:image" content="https://khyretos.github.io/khymera-engine/_static/og-image.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<link rel="alternate" type="text/markdown" href="bt.md" title="This page as Markdown">
+<link rel="icon" href="../../_static/favicon.ico" sizes="48x48"><link rel="icon" href="../../_static/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../../_static/apple-touch-icon.png"><meta name="theme-color" content="#0A0A0A">
+<link rel="stylesheet" href="../../_static/book.css">
+<script src="../../_static/theme.js"></script>
+</head><body class="kind-gen page-bt">
+<a class="skip" href="#content">Skip to the text</a>
+<div class="layout">
+<aside class="sidebar" id="sidebar" aria-label="The manual">
+<a class="brand" href="../../index.html"><img class="on-dark" src="../../_static/logo.png" alt=""><img class="on-light" src="../../_static/mark-light.svg" alt=""><span>Khymera Engine<small>Manual</small></span></a>
+<form class="search" action="../../search.html" role="search"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 10m-7 0a7 7 0 1 0 14 0a7 7 0 1 0 -14 0" /><path d="M21 21l-6 -6" /></svg><input name="q" type="search" autocomplete="off" placeholder="Search the manual" aria-label="Search the manual"><kbd>/</kbd><div class="results" hidden></div></form>
+<nav class="tree" data-up="../.." data-here="reference/lua/bt.html" aria-label="Chapters"><a href="../../contents.html">Contents</a></nav>
+</aside>
+<div class="main">
+<header class="topbar"><button type="button" class="menu" aria-label="Chapters" aria-controls="sidebar"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l16 0" /><path d="M4 12l16 0" /><path d="M4 18l16 0" /></svg></button><ol class="crumbs"><li><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l-2 0l9 -9l9 9l-2 0" /><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-7" /><path d="M9 21v-6a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v6" /></svg><span class="sr">Home</span></a></li><li><a href="../../parts/reference.html">Reference</a></li><li><a href="../lua-api.html">Lua API</a></li><li aria-current="page">bt</li></ol>
+<div class="tools"><a class="tool" href="bt.md" title="This page as plain Markdown (for AI tools)"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5m0 2a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2z" /><path d="M7 15v-6l2 2l2 -2v6" /><path d="M14 13l2 2l2 -2m-2 2v-6" /></svg><span>Markdown</span></a>
+<button type="button" class="tool theme" aria-label="Light or dark"><svg class="icon dark-only" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454z" /></svg><svg class="icon light-only" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 12m-4 0a4 4 0 1 0 8 0a4 4 0 1 0 -8 0" /><path d="M3 12h1m8 -9v1m8 8h1m-9 8v1m-6.4 -15.4l.7 .7m12.1 -.7l-.7 .7m0 11.4l.7 .7m-12.1 -.7l-.7 .7" /></svg></button></div></header>
+<div class="content-wrap"><main id="content"><article class="doc">
+<p class="kicker">Lua table · module ScriptBehavior</p>
+<h1 id="bt"><code>bt</code></h1>
+<p class="lead">Behaviour trees - sequences, selectors, decorators and leaves that tick once a frame.</p>
+<h2 id="description">Description<a class="anchor" href="#description">#</a></h2>
+<p>Behaviour trees (khy/ai/BehaviorTree.h, docs/AI.md &quot;Behaviour trees&quot;): scripted behaviour with steps and fallbacks (&quot;try melee, else ranged, else flee&quot;). A tree is a nested table whose first item is the node type: composites (sequence, selector, reactive_sequence, reactive_selector, parallel, random_selector, random_sequence), decorators (inverter, succeeder, failer, repeat, retry, until_fail, cooldown, timeout, delay) and leaves (action, condition, check, set, wait, chance, success, failure, subtree). Every node answers &quot;success&quot;, &quot;failure&quot; or &quot;running&quot;; nodes share a blackboard. 512 trees at most.</p>
+<p class="see-guide"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 4v16h-12a2 2 0 0 1 -2 -2v-12a2 2 0 0 1 2 -2h12z" /><path d="M19 16h-12a2 2 0 0 0 -2 2" /><path d="M9 8h6" /></svg> The guide for this part of the engine: <a href="../../AI.html">docs/AI.md</a></p>
+<h2 id="functions">Functions<a class="anchor" href="#functions">#</a></h2>
+<div class="table-wrap"><table class="summary"><thead><tr><th>Returns</th><th>Function</th><th>What it does</th></tr></thead><tbody>
+<tr><td><code class="type">integer</code></td><td><a href="#count"><code>bt.count()</code></a></td><td>How many trees exist now, every script&#x27;s.</td></tr>
+<tr><td><code class="type">integer</code></td><td><a href="#create"><code>bt.create(tree, opts?)</code></a></td><td>Makes a behaviour tree from nested tables; returns its id.</td></tr>
+<tr><td><code class="type">nothing</code></td><td><a href="#define"><code>bt.define(name, tree)</code></a></td><td>Names a tree other trees use as &quot;name&quot; or {&quot;subtree&quot;, &quot;name&quot;}.</td></tr>
+<tr><td><code class="type">string</code></td><td><a href="#describe"><code>bt.describe(tree)</code></a></td><td>The tree as readable text, each node with its last answer (for debugging).</td></tr>
+<tr><td><code class="type">nothing</code></td><td><a href="#destroy"><code>bt.destroy(tree)</code></a></td><td>Removes a tree.</td></tr>
+<tr><td><code class="type">boolean</code></td><td><a href="#exists"><code>bt.exists(tree)</code></a></td><td>True when the id is a tree that still exists.</td></tr>
+<tr><td><code class="type">any</code></td><td><a href="#get"><code>bt.get(tree, key)</code></a></td><td>A value from a tree&#x27;s blackboard, or nil.</td></tr>
+<tr><td><code class="type">nothing</code></td><td><a href="#reset"><code>bt.reset(tree)</code></a></td><td>Starts a tree over; running nodes get their abort callback.</td></tr>
+<tr><td><code class="type">nothing</code></td><td><a href="#set"><code>bt.set(tree, key, value)</code></a></td><td>Stores a value on a tree&#x27;s blackboard (nil removes it).</td></tr>
+<tr><td><code class="type">string</code></td><td><a href="#status"><code>bt.status(tree)</code></a></td><td>What the tree answered on its last tick (&quot;success&quot;, &quot;failure&quot;, &quot;running&quot;).</td></tr>
+<tr><td><code class="type">string</code></td><td><a href="#tick"><code>bt.tick(tree, dt)</code></a></td><td>Runs a tree for one frame; returns &quot;success&quot;, &quot;failure&quot; or &quot;running&quot;.</td></tr>
+</tbody></table></div>
+<h2 id="function-descriptions">Function descriptions<a class="anchor" href="#function-descriptions">#</a></h2>
+<section class="api-fn" id="count"><h3><code>bt.count() -&gt; n</code><a class="anchor" href="#count">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">How many trees exist now, every script&#x27;s.</p>
+<p>512 at most.</p>
+
+<p class="api-label">Gives back</p><ul class="returns"><li><code>n</code> <code>integer</code>: Trees</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptBehavior.cpp#L600">engine/src/ScriptBehavior.cpp:600</a></p>
+</section>
+<section class="api-fn" id="create"><h3><code>bt.create(tree, opts?) -&gt; tree</code><a class="anchor" href="#create">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Makes a behaviour tree from nested tables; returns its id.</p>
+<p>Actions are function(bb, dt) returning &quot;success&quot;, &quot;failure&quot; or &quot;running&quot;; conditions are function(bb) returning true or false. seed makes random nodes repeatable.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>tree</code></td><td><code>table</code></td><td></td><td>{&quot;selector&quot;, child, child, ...}</td></tr><tr><td><code>opts</code> <span class="badge">optional</span></td><td><code>table</code></td><td></td><td>Options</td></tr><tr><td><code>opts.seed</code> <span class="badge">optional</span></td><td><code>integer</code></td><td><code>1</code></td><td>For the random nodes</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>tree</code> <code>integer</code>: The tree</li></ul>
+<p class="api-label">Errors</p><ul class="errors"><li>trees already (bt.destroy the ones you don&#x27;t need)</li></ul>
+<div class="code" data-lang="lua"><div class="code-bar"><span>Example</span><button type="button" class="copy" aria-label="Copy the code"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></svg><span>Copy</span></button></div><pre><code class="language-lua"><span class="t-k">local</span> guard = <a class="t-api" href="bt.html#create" title="Engine function: open its page">bt.create</a>({<span class="t-s">"selector"</span>,
+  {<span class="t-s">"sequence"</span>, {<span class="t-s">"check"</span>, <span class="t-s">"seesPlayer"</span>}, {<span class="t-s">"action"</span>, <span class="t-k">function</span>(bb, dt) <span class="t-k">return</span> <span class="t-s">"running"</span> <span class="t-k">end</span>}},
+  {<span class="t-s">"wait"</span>, <span class="t-n">2</span>}})</code></pre></div>
+<p class="api-label">Used in these recipes</p><div class="recipe-strip">
+<a class="recipe" href="../../cookbook/ai.html"><img loading="lazy" alt="" src="../../cookbook/media/sentry.jpg"><span>A guard run by a behaviour tree</span></a>
+</div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptBehavior.cpp#L476">engine/src/ScriptBehavior.cpp:476</a></p>
+</section>
+<section class="api-fn" id="define"><h3><code>bt.define(name, tree)</code><a class="anchor" href="#define">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Names a tree other trees use as &quot;name&quot; or {&quot;subtree&quot;, &quot;name&quot;}.</p>
+<p>For parts many trees share (a &quot;flee&quot; branch).</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>name</code></td><td><code>string</code></td><td></td><td>The tree&#x27;s name</td></tr><tr><td><code>tree</code></td><td><code>table</code></td><td></td><td>Nested node tables</td></tr></tbody></table></div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptBehavior.cpp#L505">engine/src/ScriptBehavior.cpp:505</a></p>
+</section>
+<section class="api-fn" id="describe"><h3><code>bt.describe(tree) -&gt; text</code><a class="anchor" href="#describe">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">The tree as readable text, each node with its last answer (for debugging).</p>
+<p>Print it, or show it in a debug panel.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>tree</code></td><td><code>integer</code></td><td></td><td>The tree</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>text</code> <code>string</code>: Lines of text</li></ul>
+<p class="api-label">Used in these recipes</p><div class="recipe-strip">
+<a class="recipe" href="../../cookbook/ai.html"><img loading="lazy" alt="" src="../../cookbook/media/sentry.jpg"><span>A guard run by a behaviour tree</span></a>
+</div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptBehavior.cpp#L632">engine/src/ScriptBehavior.cpp:632</a></p>
+</section>
+<section class="api-fn" id="destroy"><h3><code>bt.destroy(tree)</code><a class="anchor" href="#destroy">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Removes a tree.</p>
+<p>Not while it is ticking.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>tree</code></td><td><code>integer</code></td><td></td><td>The tree</td></tr></tbody></table></div>
+<p class="api-label">Errors</p><ul class="errors"><li>this tree is ticking</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptBehavior.cpp#L586">engine/src/ScriptBehavior.cpp:586</a></p>
+</section>
+<section class="api-fn" id="exists"><h3><code>bt.exists(tree) -&gt; exists</code><a class="anchor" href="#exists">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">True when the id is a tree that still exists.</p>
+<p>False after bt.destroy or when its script reloaded.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>tree</code></td><td><code>integer</code></td><td></td><td>The tree</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>exists</code> <code>boolean</code>: It exists</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptBehavior.cpp#L595">engine/src/ScriptBehavior.cpp:595</a></p>
+</section>
+<section class="api-fn" id="get"><h3><code>bt.get(tree, key) -&gt; value</code><a class="anchor" href="#get">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">A value from a tree&#x27;s blackboard, or nil.</p>
+<p>As bt.set or a set node stored it.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>tree</code></td><td><code>integer</code></td><td></td><td>The tree</td></tr><tr><td><code>key</code></td><td><code>string</code></td><td></td><td>The value&#x27;s name</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>value</code> <code>any</code>: The value, or nil</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptBehavior.cpp#L618">engine/src/ScriptBehavior.cpp:618</a></p>
+</section>
+<section class="api-fn" id="reset"><h3><code>bt.reset(tree)</code><a class="anchor" href="#reset">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Starts a tree over; running nodes get their abort callback.</p>
+<p>Not while the tree is ticking.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>tree</code></td><td><code>integer</code></td><td></td><td>The tree</td></tr></tbody></table></div>
+<p class="api-label">Errors</p><ul class="errors"><li>this tree is ticking</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptBehavior.cpp#L572">engine/src/ScriptBehavior.cpp:572</a></p>
+</section>
+<section class="api-fn" id="set"><h3><code>bt.set(tree, key, value)</code><a class="anchor" href="#set">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Stores a value on a tree&#x27;s blackboard (nil removes it).</p>
+<p>check nodes and the tree&#x27;s functions read it.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>tree</code></td><td><code>integer</code></td><td></td><td>The tree</td></tr><tr><td><code>key</code></td><td><code>string</code></td><td></td><td>The value&#x27;s name</td></tr><tr><td><code>value</code></td><td><code>number</code>|<code>boolean</code>|<code>string</code>|<a href="../lua-types.html#vec"><code>Vec</code></a>|<code>nil</code></td><td></td><td>The value, or nil</td></tr></tbody></table></div>
+<p class="api-label">Errors</p><ul class="errors"><li>a value is a number, boolean, string or Vec(x, y, z)</li></ul>
+<div class="code" data-lang="lua"><div class="code-bar"><span>Example</span><button type="button" class="copy" aria-label="Copy the code"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></svg><span>Copy</span></button></div><pre><code class="language-lua"><a class="t-api" href="bt.html#set" title="Engine function: open its page">bt.set</a>(guard, <span class="t-s">"seesPlayer"</span>, <span class="t-k">true</span>)</code></pre></div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptBehavior.cpp#L605">engine/src/ScriptBehavior.cpp:605</a></p>
+</section>
+<section class="api-fn" id="status"><h3><code>bt.status(tree) -&gt; status</code><a class="anchor" href="#status">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">What the tree answered on its last tick (&quot;success&quot;, &quot;failure&quot;, &quot;running&quot;).</p>
+<p>Without ticking it again.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>tree</code></td><td><code>integer</code></td><td></td><td>The tree</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>status</code> <code>string</code>: Its last answer</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptBehavior.cpp#L626">engine/src/ScriptBehavior.cpp:626</a></p>
+</section>
+<section class="api-fn" id="tick"><h3><code>bt.tick(tree, dt) -&gt; status</code><a class="anchor" href="#tick">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Runs a tree for one frame; returns &quot;success&quot;, &quot;failure&quot; or &quot;running&quot;.</p>
+<p>A running node is ticked again next frame where it left off. Not from inside the tree&#x27;s own leaves.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>tree</code></td><td><code>integer</code></td><td></td><td>The tree</td></tr><tr><td><code>dt</code></td><td><code>number</code></td><td></td><td>Seconds this frame</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>status</code> <code>string</code>: &quot;success&quot;, &quot;failure&quot; or &quot;running&quot;</li></ul>
+<p class="api-label">Errors</p><ul class="errors"><li>the time step must be a number</li><li>this tree is already ticking</li></ul>
+<div class="code" data-lang="lua"><div class="code-bar"><span>Example</span><button type="button" class="copy" aria-label="Copy the code"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></svg><span>Copy</span></button></div><pre><code class="language-lua"><a class="t-api" href="hook.html#add" title="Engine function: open its page">hook.Add</a>(<span class="t-s">"Think"</span>, <span class="t-s">"guard"</span>, <span class="t-k">function</span>(dt) <a class="t-api" href="bt.html#tick" title="Engine function: open its page">bt.tick</a>(guard, dt) <span class="t-k">end</span>)</code></pre></div>
+<p class="api-label">Used in these recipes</p><div class="recipe-strip">
+<a class="recipe" href="../../cookbook/ai.html"><img loading="lazy" alt="" src="../../cookbook/media/sentry.jpg"><span>A guard run by a behaviour tree</span></a>
+</div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptBehavior.cpp#L545">engine/src/ScriptBehavior.cpp:545</a></p>
+</section>
+</article><nav class="pager" aria-label="Previous and next"><a class="prev" href="breakable.html"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l14 0" /><path d="M5 12l6 6" /><path d="M5 12l6 -6" /></svg><span><small>Previous</small>breakable</span></a><a class="next" href="bullet.html"><span><small>Next</small>bullet</span><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l14 0" /><path d="M13 18l6 -6" /><path d="M13 6l6 6" /></svg></a></nav><section class="backlinks"><h2>Pages that link here</h2><ul><li><a href="../../AI.html">Gameplay and AI</a></li></ul></section>
+<footer class="foot"><a href="https://kreative-kompas.com/"><img class="kk-sig on-light" src="../../_static/kk-signature-light.png" alt="A product of Kreative Kompas"><img class="kk-sig on-dark" src="../../_static/kk-signature-dark.png" alt="A product of Kreative Kompas"></a><p>Khymera Engine manual · built 2026-12-26 from <code>docs/</code> by <code>tools/docs_site/book.py</code> ·
+MIT licence · <a href="../../contents.html">Contents</a> · <a href="../../llms.txt">llms.txt</a></p></footer></main>
+<aside class="toc" aria-label="On this page"><p>On this page</p><ul><li class="l2"><a href="#description">Description</a></li><li class="l2"><a href="#functions">Functions</a></li><li class="l2"><a href="#function-descriptions">Function descriptions</a></li><li class="l3"><a href="#count">bt.count</a></li><li class="l3"><a href="#create">bt.create</a></li><li class="l3"><a href="#define">bt.define</a></li><li class="l3"><a href="#describe">bt.describe</a></li><li class="l3"><a href="#destroy">bt.destroy</a></li><li class="l3"><a href="#exists">bt.exists</a></li><li class="l3"><a href="#get">bt.get</a></li><li class="l3"><a href="#reset">bt.reset</a></li><li class="l3"><a href="#set">bt.set</a></li><li class="l3"><a href="#status">bt.status</a></li><li class="l3"><a href="#tick">bt.tick</a></li></ul></aside></div></div></div>
+<script src="../../nav.js"></script><script src="../../_static/book.js"></script>
+</body></html>

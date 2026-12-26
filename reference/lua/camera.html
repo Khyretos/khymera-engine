@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>camera · Khymera manual</title><meta name="description" content="What the player sees - read the view, run cutscene paths, hold shots, shake."><link rel="canonical" href="https://khyretos.github.io/khymera-engine/reference/lua/camera.html">
+<meta property="og:site_name" content="Khymera Engine"><meta property="og:title" content="camera · Khymera manual"><meta property="og:description" content="What the player sees - read the view, run cutscene paths, hold shots, shake."><meta property="og:image" content="https://khyretos.github.io/khymera-engine/_static/og-image.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<link rel="alternate" type="text/markdown" href="camera.md" title="This page as Markdown">
+<link rel="icon" href="../../_static/favicon.ico" sizes="48x48"><link rel="icon" href="../../_static/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../../_static/apple-touch-icon.png"><meta name="theme-color" content="#0A0A0A">
+<link rel="stylesheet" href="../../_static/book.css">
+<script src="../../_static/theme.js"></script>
+</head><body class="kind-gen page-camera">
+<a class="skip" href="#content">Skip to the text</a>
+<div class="layout">
+<aside class="sidebar" id="sidebar" aria-label="The manual">
+<a class="brand" href="../../index.html"><img class="on-dark" src="../../_static/logo.png" alt=""><img class="on-light" src="../../_static/mark-light.svg" alt=""><span>Khymera Engine<small>Manual</small></span></a>
+<form class="search" action="../../search.html" role="search"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 10m-7 0a7 7 0 1 0 14 0a7 7 0 1 0 -14 0" /><path d="M21 21l-6 -6" /></svg><input name="q" type="search" autocomplete="off" placeholder="Search the manual" aria-label="Search the manual"><kbd>/</kbd><div class="results" hidden></div></form>
+<nav class="tree" data-up="../.." data-here="reference/lua/camera.html" aria-label="Chapters"><a href="../../contents.html">Contents</a></nav>
+</aside>
+<div class="main">
+<header class="topbar"><button type="button" class="menu" aria-label="Chapters" aria-controls="sidebar"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l16 0" /><path d="M4 12l16 0" /><path d="M4 18l16 0" /></svg></button><ol class="crumbs"><li><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l-2 0l9 -9l9 9l-2 0" /><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-7" /><path d="M9 21v-6a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v6" /></svg><span class="sr">Home</span></a></li><li><a href="../../parts/reference.html">Reference</a></li><li><a href="../lua-api.html">Lua API</a></li><li aria-current="page">camera</li></ol>
+<div class="tools"><a class="tool" href="camera.md" title="This page as plain Markdown (for AI tools)"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5m0 2a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2z" /><path d="M7 15v-6l2 2l2 -2v6" /><path d="M14 13l2 2l2 -2m-2 2v-6" /></svg><span>Markdown</span></a>
+<button type="button" class="tool theme" aria-label="Light or dark"><svg class="icon dark-only" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454z" /></svg><svg class="icon light-only" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 12m-4 0a4 4 0 1 0 8 0a4 4 0 1 0 -8 0" /><path d="M3 12h1m8 -9v1m8 8h1m-9 8v1m-6.4 -15.4l.7 .7m12.1 -.7l-.7 .7m0 11.4l.7 .7m-12.1 -.7l-.7 .7" /></svg></button></div></header>
+<div class="content-wrap"><main id="content"><article class="doc">
+<p class="kicker">Lua table · module ScriptModule</p>
+<h1 id="camera"><code>camera</code></h1>
+<p class="lead">What the player sees - read the view, run cutscene paths, hold shots, shake.</p>
+<h2 id="description">Description<a class="anchor" href="#description">#</a></h2>
+<p>The camera (docs/cookbook/cameras.md). position/target/forward/fov read what the player saw last frame, during a cutscene the cutscene&#x27;s shot. path, hold and release direct the camera in any game; CameraDone runs when a path ends.</p>
+<p class="see-guide"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 4v16h-12a2 2 0 0 1 -2 -2v-12a2 2 0 0 1 2 -2h12z" /><path d="M19 16h-12a2 2 0 0 0 -2 2" /><path d="M9 8h6" /></svg> The guide for this part of the engine: <a href="../../cookbook/cameras.html">docs/cookbook/cameras.md</a></p>
+<h2 id="functions">Functions<a class="anchor" href="#functions">#</a></h2>
+<div class="table-wrap"><table class="summary"><thead><tr><th>Returns</th><th>Function</th><th>What it does</th></tr></thead><tbody>
+<tr><td><code class="type">Vec</code></td><td><a href="#clear"><code>camera.clear(from, to, opts?)</code></a></td><td>A camera spot from <code>from</code> toward <code>to</code> that stays off walls, poles and loose pieces.</td></tr>
+<tr><td><code class="type">boolean</code></td><td><a href="#directing"><code>camera.directing()</code></a></td><td>True while a path or a held shot has the camera.</td></tr>
+<tr><td><code class="type">Vec</code></td><td><a href="#forward"><code>camera.forward()</code></a></td><td>The way the camera looks, one metre long.</td></tr>
+<tr><td><code class="type">number</code></td><td><a href="#fov"><code>camera.fov()</code></a></td><td>The camera&#x27;s vertical field of view, in degrees.</td></tr>
+<tr><td><code class="type">nothing</code></td><td><a href="#hold"><code>camera.hold(pos, look?, opts?)</code></a></td><td>Holds one shot (pos looking at look) until camera.release.</td></tr>
+<tr><td><code class="type">number</code></td><td><a href="#path"><code>camera.path(shots, opts?)</code></a></td><td>Flies the camera along shots ({pos, look, fov, t}); returns its length in seconds.</td></tr>
+<tr><td><code class="type">Vec</code></td><td><a href="#position"><code>camera.position()</code></a></td><td>Where the camera was last frame.</td></tr>
+<tr><td><code class="type">number</code></td><td><a href="#range"><code>camera.range(metres?)</code></a></td><td>How far the camera draws, metres (10..20000, default 100); give one to set it.</td></tr>
+<tr><td><code class="type">nothing</code></td><td><a href="#release"><code>camera.release(blend?)</code></a></td><td>Gives the camera back to gameplay, blending over seconds (default 0.5).</td></tr>
+<tr><td><code class="type">nothing</code></td><td><a href="#shake"><code>camera.shake(strength, seconds?)</code></a></td><td>Shakes the camera; strength 0..1 (1 = a big explosion next to you).</td></tr>
+<tr><td><code class="type">Vec</code></td><td><a href="#target"><code>camera.target()</code></a></td><td>The point the camera looked at last frame.</td></tr>
+<tr><td><code class="type">number|nil, number|nil</code></td><td><a href="#toscreen"><code>camera.toScreen(pos, view?)</code></a></td><td>Where a world point shows on screen (0..1 across and down), nil when behind the camera.</td></tr>
+<tr><td><code class="type">nothing</code></td><td><a href="#use"><code>camera.use(inst?)</code></a></td><td>The game looks from a placed model (a scene camera) until camera.use(nil).</td></tr>
+<tr><td><code class="type">InstanceId|nil</code></td><td><a href="#using"><code>camera.using()</code></a></td><td>The model the game looks from (a scene camera), or nil.</td></tr>
+</tbody></table></div>
+<h2 id="function-descriptions">Function descriptions<a class="anchor" href="#function-descriptions">#</a></h2>
+<section class="api-fn" id="clear"><h3><code>camera.clear(from, to, opts?) -&gt; eye</code><a class="anchor" href="#clear">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">A camera spot from <code>from</code> toward <code>to</code> that stays off walls, poles and loose pieces.</p>
+<p>The chase camera&#x27;s own wall test, for shots a script holds: walks from <code>from</code> (the head) toward <code>to</code> (the wanted eye) and returns the farthest point that stays <code>radius</code> off anything solid, using one ray down the middle and <code>rays</code> more round it, so thin poles and cracks between loose pieces stop it too. Feed the result to camera.hold.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>from</code></td><td><a href="../lua-types.html#vec"><code>Vec</code></a></td><td></td><td>Where the view starts, usually the head</td></tr><tr><td><code>to</code></td><td><a href="../lua-types.html#vec"><code>Vec</code></a></td><td></td><td>Where the camera wants to be</td></tr><tr><td><code>opts</code> <span class="badge">optional</span></td><td><code>table</code></td><td></td><td>How</td></tr><tr><td><code>opts.radius</code> <span class="badge">optional</span></td><td><code>number</code></td><td><code>0.2</code></td><td>Metres to stay off walls, 0..5</td></tr><tr><td><code>opts.rays</code> <span class="badge">optional</span></td><td><code>number</code></td><td><code>6</code></td><td>Rays round the middle one, 0..32</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>eye</code> <a href="../lua-types.html#vec"><code>Vec</code></a>: The safe camera spot on the line from <code>from</code> to <code>to</code></li></ul>
+<p class="api-label">Errors</p><ul class="errors"><li>radius outside 0..5</li><li>rays outside 0..32</li></ul>
+<div class="code" data-lang="lua"><div class="code-bar"><span>Example</span><button type="button" class="copy" aria-label="Copy the code"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></svg><span>Copy</span></button></div><pre><code class="language-lua"><a class="t-api" href="camera.html#hold" title="Engine function: open its page">camera.hold</a>(<a class="t-api" href="camera.html#clear" title="Engine function: open its page">camera.clear</a>(<a class="t-api" href="Vec.html#vec">Vec</a>(<span class="t-n">0</span>, <span class="t-n">1.6</span>, <span class="t-n">0</span>), <a class="t-api" href="Vec.html#vec">Vec</a>(<span class="t-n">0</span>, <span class="t-n">3</span>, <span class="t-n">4</span>)), <a class="t-api" href="Vec.html#vec">Vec</a>(<span class="t-n">0</span>, <span class="t-n">1.6</span>, <span class="t-n">0</span>), {blend = <span class="t-n">0</span>})</code></pre></div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/modules/ScriptCamera.cpp#L181">engine/src/modules/ScriptCamera.cpp:181</a></p>
+</section>
+<section class="api-fn" id="directing"><h3><code>camera.directing() -&gt; directing</code><a class="anchor" href="#directing">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">True while a path or a held shot has the camera.</p>
+<p>Whether a cutscene (camera.path or camera.hold) is showing instead of the gameplay camera.</p>
+
+<p class="api-label">Gives back</p><ul class="returns"><li><code>directing</code> <code>boolean</code>: A cutscene has the camera</li></ul>
+<p class="api-label">Used in these recipes</p><div class="recipe-strip">
+<a class="recipe" href="../../cookbook/cameras.html"><img loading="lazy" alt="" src="../../cookbook/media/cutscene.jpg"><span>A fly-around of a crate tower that ends on a close-up and holds it</span></a>
+</div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/modules/ScriptCamera.cpp#L208">engine/src/modules/ScriptCamera.cpp:208</a></p>
+</section>
+<section class="api-fn" id="forward"><h3><code>camera.forward() -&gt; dir</code><a class="anchor" href="#forward">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">The way the camera looks, one metre long.</p>
+<p>The unit vector from the camera toward its target (Vec(0, 0, -1) if they coincide).</p>
+
+<p class="api-label">Gives back</p><ul class="returns"><li><code>dir</code> <a href="../lua-types.html#vec"><code>Vec</code></a>: Unit vector</li></ul>
+<p class="api-label">Used in these recipes</p><div class="recipe-strip">
+<a class="recipe" href="../../cookbook/input.html"><span>Your own controls</span></a>
+<a class="recipe" href="../../cookbook/moving.html"><img loading="lazy" alt="" src="../../cookbook/media/roll_ball.jpg"><span>A ball you steer with the arrow keys, relative to where the camera looks, and hop with Right Ctrl</span></a>
+<a class="recipe" href="../../cookbook/gameplay.html"><span>Low mist that parts round you, swirls behind you when you run and closes again; balls thrown through it leave their own trails, a swing throws it aside, and a breeze rolls it along</span></a>
+<a class="recipe" href="../../cookbook/gameplay.html"><img loading="lazy" alt="" src="../../cookbook/media/shooter.jpg"><span>Click to shoot where the camera looks</span></a>
+<a class="recipe" href="../../cookbook/algorithms.html"><img loading="lazy" alt="" src="../../cookbook/media/compass.jpg"><span>A compass to a beacon, in vector maths</span></a>
+<a class="recipe" href="../../cookbook/physics.html"><img loading="lazy" alt="" src="../../cookbook/media/bullets.jpg"><span>Bullets that go through what they hit by what it is made of (bullet.fire, docs/MATERIALS.md &quot;bullet_limit&quot;)</span></a>
+</div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/modules/ScriptCamera.cpp#L67">engine/src/modules/ScriptCamera.cpp:67</a></p>
+</section>
+<section class="api-fn" id="fov"><h3><code>camera.fov() -&gt; degrees</code><a class="anchor" href="#fov">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">The camera&#x27;s vertical field of view, in degrees.</p>
+<p>The vertical field of view of what is shown.</p>
+
+<p class="api-label">Gives back</p><ul class="returns"><li><code>degrees</code> <code>number</code>: Vertical FOV</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/modules/ScriptCamera.cpp#L72">engine/src/modules/ScriptCamera.cpp:72</a></p>
+</section>
+<section class="api-fn" id="hold"><h3><code>camera.hold(pos, look?, opts?)</code><a class="anchor" href="#hold">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Holds one shot (pos looking at look) until camera.release.</p>
+<p>Blends to a fixed shot and stays there until camera.release.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>pos</code></td><td><a href="../lua-types.html#vec"><code>Vec</code></a></td><td></td><td>Where the camera is</td></tr><tr><td><code>look</code> <span class="badge">optional</span></td><td><a href="../lua-types.html#vec"><code>Vec</code></a></td><td></td><td>What it looks at (default 1 m ahead along -z)</td></tr><tr><td><code>opts</code> <span class="badge">optional</span></td><td><code>table</code></td><td></td><td>How</td></tr><tr><td><code>opts.fov</code> <span class="badge">optional</span></td><td><code>number</code></td><td><code>0</code></td><td>Degrees, 5..150; 0 = the gameplay camera&#x27;s</td></tr><tr><td><code>opts.blend</code> <span class="badge">optional</span></td><td><code>number</code></td><td><code>0.5</code></td><td>Seconds to blend in</td></tr></tbody></table></div>
+<p class="api-label">Errors</p><ul class="errors"><li>fov outside 5..150</li></ul>
+<div class="code" data-lang="lua"><div class="code-bar"><span>Example</span><button type="button" class="copy" aria-label="Copy the code"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></svg><span>Copy</span></button></div><pre><code class="language-lua"><a class="t-api" href="camera.html#hold" title="Engine function: open its page">camera.hold</a>(<a class="t-api" href="Vec.html#vec">Vec</a>(<span class="t-n">0</span>, <span class="t-n">3</span>, <span class="t-n">6</span>), <a class="t-api" href="Vec.html#vec">Vec</a>(<span class="t-n">0</span>, <span class="t-n">1</span>, <span class="t-n">0</span>), {fov = <span class="t-n">40</span>, blend = <span class="t-n">1</span>})</code></pre></div>
+<p class="api-label">Used in these recipes</p><div class="recipe-strip">
+<a class="recipe" href="../../cookbook/gameplay.html"><span>Instant bounce: a room lit only by light bouncing in through its door and off its walls, with a lamp that switches on and off and walks along the room, and the sun going round fast</span></a>
+<a class="recipe" href="../../cookbook/gameplay.html"><span>A living sky: twinkling stars, the Milky Way, shooting stars, and clouds that change shape, take the sun&#x27;s and the moon&#x27;s light and drop shadows that drift over the ground</span></a>
+<a class="recipe" href="../../cookbook/gameplay.html"><span>Natural light, every way the engine lights a scene, on one courtyard under a living sky: the sun by day and the moon by night, with volumetric clouds drifting over (their shadows dim the direct light and, through each probe&#x27;s sun share, the bounce light too)</span></a>
+<a class="recipe" href="../../cookbook/gameplay.html"><img loading="lazy" alt="" src="../../cookbook/media/rays.jpg"><span>ENG-F86: sun and moon shadows, shadow map against ray query against our software rays, on one scene</span></a>
+<a class="recipe" href="../../cookbook/gameplay.html"><span>ENG-F06: variable-rate shading, each mode in turn on one scene, with what it saves</span></a>
+</div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/modules/ScriptCamera.cpp#L165">engine/src/modules/ScriptCamera.cpp:165</a></p>
+</section>
+<section class="api-fn" id="path"><h3><code>camera.path(shots, opts?) -&gt; seconds</code><a class="anchor" href="#path">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Flies the camera along shots ({pos, look, fov, t}); returns its length in seconds.</p>
+<p>Plays a cutscene path through up to 256 shots, blending between them. Give every shot a t (seconds from the start) or none, then they are spread evenly over seconds. Ends with the CameraDone hook and a blend back to gameplay, unless loop or hold.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>shots</code></td><td><code>table[]</code></td><td></td><td>Each {pos = Vec, look = Vec, fov = degrees (0 = gameplay&#x27;s), t = seconds}</td></tr><tr><td><code>opts</code> <span class="badge">optional</span></td><td><code>table</code></td><td></td><td>How it plays</td></tr><tr><td><code>opts.loop</code> <span class="badge">optional</span></td><td><code>boolean</code></td><td><code>false</code></td><td>Round and round until release (no CameraDone)</td></tr><tr><td><code>opts.hold</code> <span class="badge">optional</span></td><td><code>boolean</code></td><td><code>false</code></td><td>Stay on the last shot until release</td></tr><tr><td><code>opts.blend</code> <span class="badge">optional</span></td><td><code>number</code></td><td><code>0.5</code></td><td>Seconds from what was shown to the path</td></tr><tr><td><code>opts.blendOut</code> <span class="badge">optional</span></td><td><code>number</code></td><td></td><td>Seconds back to gameplay (default: blend)</td></tr><tr><td><code>opts.seconds</code> <span class="badge">optional</span></td><td><code>number</code></td><td></td><td>Length when the shots have no t (default 2 per shot gap)</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>seconds</code> <code>number</code>: How long the path is</li></ul>
+<p class="api-label">Errors</p><ul class="errors"><li>no shots</li><li>more than 256 shots</li><li>some shots with t and some without</li><li>fov outside 5..150</li></ul>
+<div class="code" data-lang="lua"><div class="code-bar"><span>Example</span><button type="button" class="copy" aria-label="Copy the code"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></svg><span>Copy</span></button></div><pre><code class="language-lua"><a class="t-api" href="camera.html#path" title="Engine function: open its page">camera.path</a>({
+  {pos = <a class="t-api" href="Vec.html#vec">Vec</a>(-<span class="t-n">10</span>, <span class="t-n">6</span>, <span class="t-n">10</span>), look = <a class="t-api" href="Vec.html#vec">Vec</a>(<span class="t-n">0</span>, <span class="t-n">0</span>, <span class="t-n">0</span>)},
+  {pos = <a class="t-api" href="Vec.html#vec">Vec</a>(<span class="t-n">10</span>, <span class="t-n">4</span>, <span class="t-n">10</span>), look = <a class="t-api" href="Vec.html#vec">Vec</a>(<span class="t-n">0</span>, <span class="t-n">1</span>, <span class="t-n">0</span>), fov = <span class="t-n">35</span>},
+}, {seconds = <span class="t-n">6</span>})</code></pre></div>
+<p class="api-label">Used in these recipes</p><div class="recipe-strip">
+<a class="recipe" href="../../cookbook/cameras.html"><img loading="lazy" alt="" src="../../cookbook/media/cutscene.jpg"><span>A fly-around of a crate tower that ends on a close-up and holds it</span></a>
+</div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/modules/ScriptCamera.cpp#L128">engine/src/modules/ScriptCamera.cpp:128</a></p>
+</section>
+<section class="api-fn" id="position"><h3><code>camera.position() -&gt; pos</code><a class="anchor" href="#position">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Where the camera was last frame.</p>
+<p>The camera position the player saw last frame.</p>
+
+<p class="api-label">Gives back</p><ul class="returns"><li><code>pos</code> <a href="../lua-types.html#vec"><code>Vec</code></a>: World position</li></ul>
+<p class="api-label">Used in these recipes</p><div class="recipe-strip">
+<a class="recipe" href="../../cookbook/input.html"><span>Your own controls</span></a>
+<a class="recipe" href="../../cookbook/gameplay.html"><span>Low mist that parts round you, swirls behind you when you run and closes again; balls thrown through it leave their own trails, a swing throws it aside, and a breeze rolls it along</span></a>
+<a class="recipe" href="../../cookbook/gameplay.html"><img loading="lazy" alt="" src="../../cookbook/media/shooter.jpg"><span>Click to shoot where the camera looks</span></a>
+<a class="recipe" href="../../cookbook/physics.html"><img loading="lazy" alt="" src="../../cookbook/media/bullets.jpg"><span>Bullets that go through what they hit by what it is made of (bullet.fire, docs/MATERIALS.md &quot;bullet_limit&quot;)</span></a>
+<a class="recipe" href="../../cookbook/physics.html"><span>Things that really break (FEMFX)</span></a>
+<a class="recipe" href="../../cookbook/audio.html"><img loading="lazy" alt="" src="../../cookbook/media/sounds.jpg"><span>One crate of every sound material, dropped in a row</span></a>
+</div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/modules/ScriptCamera.cpp#L65">engine/src/modules/ScriptCamera.cpp:65</a></p>
+</section>
+<section class="api-fn" id="range"><h3><code>camera.range(metres?) -&gt; metres</code><a class="anchor" href="#range">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">How far the camera draws, metres (10..20000, default 100); give one to set it.</p>
+<p>The far plane. Streamed terrain and impostor forests need more; the depth buffer gets coarser the further it reaches.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>metres</code> <span class="badge">optional</span></td><td><code>number</code></td><td></td><td>10..20000</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>metres</code> <code>number</code>: The range now</li></ul>
+<p class="api-label">Errors</p><ul class="errors"><li>outside 10..20000</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/modules/ScriptCamera.cpp#L117">engine/src/modules/ScriptCamera.cpp:117</a></p>
+</section>
+<section class="api-fn" id="release"><h3><code>camera.release(blend?)</code><a class="anchor" href="#release">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Gives the camera back to gameplay, blending over seconds (default 0.5).</p>
+<p>Ends a held shot or a path and blends back to the gameplay camera.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>blend</code> <span class="badge">optional</span></td><td><code>number</code></td><td><code>0.5</code></td><td>Seconds</td></tr></tbody></table></div>
+<p class="api-label">Used in these recipes</p><div class="recipe-strip">
+<a class="recipe" href="../../cookbook/cameras.html"><img loading="lazy" alt="" src="../../cookbook/media/cutscene.jpg"><span>A fly-around of a crate tower that ends on a close-up and holds it</span></a>
+</div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/modules/ScriptCamera.cpp#L204">engine/src/modules/ScriptCamera.cpp:204</a></p>
+</section>
+<section class="api-fn" id="shake"><h3><code>camera.shake(strength, seconds?)</code><a class="anchor" href="#shake">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Shakes the camera; strength 0..1 (1 = a big explosion next to you).</p>
+<p>Adds camera shake. Shakes stack up to 1. With reduced motion on (accessibility.reduceMotion) there is no shake.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>strength</code></td><td><code>number</code></td><td></td><td>0..1</td></tr><tr><td><code>seconds</code> <span class="badge">optional</span></td><td><code>number</code></td><td><code>0.4</code></td><td>How long</td></tr></tbody></table></div>
+<div class="code" data-lang="lua"><div class="code-bar"><span>Example</span><button type="button" class="copy" aria-label="Copy the code"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></svg><span>Copy</span></button></div><pre><code class="language-lua"><a class="t-api" href="camera.html#shake" title="Engine function: open its page">camera.shake</a>(<span class="t-n">0.6</span>, <span class="t-n">0.5</span>)</code></pre></div>
+<p class="api-label">Used in these recipes</p><div class="recipe-strip">
+<a class="recipe" href="../../cookbook/gameplay.html"><img loading="lazy" alt="" src="../../cookbook/media/explosion.jpg"><span>Press B to blow up the heap</span></a>
+</div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/modules/ScriptCamera.cpp#L209">engine/src/modules/ScriptCamera.cpp:209</a></p>
+</section>
+<section class="api-fn" id="target"><h3><code>camera.target() -&gt; pos</code><a class="anchor" href="#target">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">The point the camera looked at last frame.</p>
+<p>The camera&#x27;s target point the player saw last frame.</p>
+
+<p class="api-label">Gives back</p><ul class="returns"><li><code>pos</code> <a href="../lua-types.html#vec"><code>Vec</code></a>: World position</li></ul>
+<p class="api-label">Used in these recipes</p><div class="recipe-strip">
+<a class="recipe" href="../../cookbook/gameplay.html"><span>Low mist that parts round you, swirls behind you when you run and closes again; balls thrown through it leave their own trails, a swing throws it aside, and a breeze rolls it along</span></a>
+</div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/modules/ScriptCamera.cpp#L66">engine/src/modules/ScriptCamera.cpp:66</a></p>
+</section>
+<section class="api-fn" id="toscreen"><h3><code>camera.toScreen(pos, view?) -&gt; x, y</code><a class="anchor" href="#toscreen">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Where a world point shows on screen (0..1 across and down), nil when behind the camera.</p>
+<p>Projects a world position through the camera the player saw last frame: x from the left edge, y from the top, both 0..1 (outside that range is off screen). For health bars and markers over things (the dungeon demo&#x27;s sparring bars). In split screen the point goes through one view&#x27;s camera (the first, player 1&#x27;s, unless <code>view</code> says) and lands inside that view&#x27;s part of the window, so a marker drawn for a player stays in their part. A view in a window of its own (players.windows, G640) answers from x 1 up: beside the main window, where the HUD draws over it.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>pos</code></td><td><a href="../lua-types.html#vec"><code>Vec</code></a></td><td></td><td>The world point</td></tr><tr><td><code>view</code> <span class="badge">optional</span></td><td><code>integer</code></td><td></td><td>Split screen: which view (1 = the first drawn, player 1&#x27;s; the default). nil comes back for a view that isn&#x27;t there</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>x</code> <code>number</code>|<code>nil</code>: 0 left .. 1 right; nil when the point is behind the camera</li><li><code>y</code> <code>number</code>|<code>nil</code>: 0 top .. 1 bottom</li></ul>
+<div class="code" data-lang="lua"><div class="code-bar"><span>Example</span><button type="button" class="copy" aria-label="Copy the code"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></svg><span>Copy</span></button></div><pre><code class="language-lua"><span class="t-k">local</span> x, y = <a class="t-api" href="camera.html#toscreen" title="Engine function: open its page">camera.toScreen</a>(<a class="t-api" href="Vec.html#vec">Vec</a>(<span class="t-n">0</span>, <span class="t-n">2</span>, <span class="t-n">0</span>))
+<span class="t-k">if</span> x <span class="t-k">then</span> <span class="t-bi">print</span>(x, y) <span class="t-k">end</span></code></pre></div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/modules/ScriptCamera.cpp#L79">engine/src/modules/ScriptCamera.cpp:79</a></p>
+</section>
+<section class="api-fn" id="use"><h3><code>camera.use(inst?)</code><a class="anchor" href="#use">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">The game looks from a placed model (a scene camera) until camera.use(nil).</p>
+<p>A camera made with + Add, or any placed model (its &quot;view&quot; part when it has one); the editor&#x27;s &quot;The game looks from here&quot; does the same. A cutscene (camera.path, camera.hold) still wins while it plays.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>inst</code> <span class="badge">optional</span></td><td><a href="../lua-types.html#instanceid"><code>InstanceId</code></a>|<code>string</code>|<code>nil</code></td><td></td><td>The model, its name, or nil for the game&#x27;s own camera</td></tr></tbody></table></div>
+<p class="api-label">Errors</p><ul class="errors"><li>no placed model has that name</li></ul>
+<div class="code" data-lang="lua"><div class="code-bar"><span>Example</span><button type="button" class="copy" aria-label="Copy the code"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></svg><span>Copy</span></button></div><pre><code class="language-lua"><a class="t-api" href="camera.html#use" title="Engine function: open its page">camera.use</a>(<span class="t-s">"Door camera"</span>)</code></pre></div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/modules/ScriptNesting.cpp#L361">engine/src/modules/ScriptNesting.cpp:361</a></p>
+</section>
+<section class="api-fn" id="using"><h3><code>camera.using() -&gt; inst</code><a class="anchor" href="#using">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">The model the game looks from (a scene camera), or nil.</p>
+<p>Set by camera.use or the editor&#x27;s &quot;The game looks from here&quot;.</p>
+
+<p class="api-label">Gives back</p><ul class="returns"><li><code>inst</code> <a href="../lua-types.html#instanceid"><code>InstanceId</code></a>|<code>nil</code>: The model, nil for the game&#x27;s own camera</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/modules/ScriptNesting.cpp#L380">engine/src/modules/ScriptNesting.cpp:380</a></p>
+</section>
+</article><nav class="pager" aria-label="Previous and next"><a class="prev" href="callout.html"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l14 0" /><path d="M5 12l6 6" /><path d="M5 12l6 -6" /></svg><span><small>Previous</small>callout</span></a><a class="next" href="carry.html"><span><small>Next</small>carry</span><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l14 0" /><path d="M13 18l6 -6" /><path d="M13 6l6 6" /></svg></a></nav><section class="backlinks"><h2>Pages that link here</h2><ul><li><a href="../../tutorials/02-break-things.html">2. Break things</a></li><li><a href="../../AI.html">Gameplay and AI</a></li><li><a href="../../manual/lesson-0d-make-the-cube-a-player.html">Lesson 0d: make the cube a player</a></li><li><a href="../../manual/lesson-1-3d-base.html">Lesson 1 (coding): the 3D base from nothing</a></li><li><a href="../../SCRIPTING.html">Scripting in Lua</a></li><li><a href="../../TERRAIN.html">Terrain</a></li><li><a href="../../skills/lua-scripting/SKILL.html">The Lua skill (for people and AI)</a></li><li><a href="../../manual/lessons-plan.html">The lessons plan</a></li><li><a href="../../VOXELS.html">Voxels</a></li><li><a href="../../lessons/testing/a-reactive-effect-needs-proof-it-was-reached.html">A Reactive Effect Needs Proof It Was Reached</a></li></ul></section>
+<footer class="foot"><a href="https://kreative-kompas.com/"><img class="kk-sig on-light" src="../../_static/kk-signature-light.png" alt="A product of Kreative Kompas"><img class="kk-sig on-dark" src="../../_static/kk-signature-dark.png" alt="A product of Kreative Kompas"></a><p>Khymera Engine manual · built 2026-12-26 from <code>docs/</code> by <code>tools/docs_site/book.py</code> ·
+MIT licence · <a href="../../contents.html">Contents</a> · <a href="../../llms.txt">llms.txt</a></p></footer></main>
+<aside class="toc" aria-label="On this page"><p>On this page</p><ul><li class="l2"><a href="#description">Description</a></li><li class="l2"><a href="#functions">Functions</a></li><li class="l2"><a href="#function-descriptions">Function descriptions</a></li><li class="l3"><a href="#clear">camera.clear</a></li><li class="l3"><a href="#directing">camera.directing</a></li><li class="l3"><a href="#forward">camera.forward</a></li><li class="l3"><a href="#fov">camera.fov</a></li><li class="l3"><a href="#hold">camera.hold</a></li><li class="l3"><a href="#path">camera.path</a></li><li class="l3"><a href="#position">camera.position</a></li><li class="l3"><a href="#range">camera.range</a></li><li class="l3"><a href="#release">camera.release</a></li><li class="l3"><a href="#shake">camera.shake</a></li><li class="l3"><a href="#target">camera.target</a></li><li class="l3"><a href="#toscreen">camera.toScreen</a></li><li class="l3"><a href="#use">camera.use</a></li><li class="l3"><a href="#using">camera.using</a></li></ul></aside></div></div></div>
+<script src="../../nav.js"></script><script src="../../_static/book.js"></script>
+</body></html>

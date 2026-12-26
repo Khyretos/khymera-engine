@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A Callback That Keeps A Reference · Khymera manual</title><meta name="description" content="What went wrong. People made a catalog as a local variable, asked packLoadOptions(catalog, asset) for load options, and kept those options to load a person later. The options hold small functions (lam"><link rel="canonical" href="https://khyretos.github.io/khymera-engine/lessons/process/a-callback-that-keeps-a-reference.html">
+<meta property="og:site_name" content="Khymera Engine"><meta property="og:title" content="A Callback That Keeps A Reference · Khymera manual"><meta property="og:description" content="What went wrong. People made a catalog as a local variable, asked packLoadOptions(catalog, asset) for load options, and kept those options to load a person later. The options hold small functions (lam"><meta property="og:image" content="https://khyretos.github.io/khymera-engine/_static/og-image.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<link rel="alternate" type="text/markdown" href="a-callback-that-keeps-a-reference.md" title="This page as Markdown">
+<link rel="icon" href="../../_static/favicon.ico" sizes="48x48"><link rel="icon" href="../../_static/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../../_static/apple-touch-icon.png"><meta name="theme-color" content="#0A0A0A">
+<link rel="stylesheet" href="../../_static/book.css">
+<script src="../../_static/theme.js"></script>
+</head><body class="kind-doc page-a-callback-that-keeps-a-reference">
+<a class="skip" href="#content">Skip to the text</a>
+<div class="layout">
+<aside class="sidebar" id="sidebar" aria-label="The manual">
+<a class="brand" href="../../index.html"><img class="on-dark" src="../../_static/logo.png" alt=""><img class="on-light" src="../../_static/mark-light.svg" alt=""><span>Khymera Engine<small>Manual</small></span></a>
+<form class="search" action="../../search.html" role="search"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 10m-7 0a7 7 0 1 0 14 0a7 7 0 1 0 -14 0" /><path d="M21 21l-6 -6" /></svg><input name="q" type="search" autocomplete="off" placeholder="Search the manual" aria-label="Search the manual"><kbd>/</kbd><div class="results" hidden></div></form>
+<nav class="tree" data-up="../.." data-here="lessons/process/a-callback-that-keeps-a-reference.html" aria-label="Chapters"><a href="../../contents.html">Contents</a></nav>
+</aside>
+<div class="main">
+<header class="topbar"><button type="button" class="menu" aria-label="Chapters" aria-controls="sidebar"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l16 0" /><path d="M4 12l16 0" /><path d="M4 18l16 0" /></svg></button><ol class="crumbs"><li><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l-2 0l9 -9l9 9l-2 0" /><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-7" /><path d="M9 21v-6a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v6" /></svg><span class="sr">Home</span></a></li><li><a href="../../parts/lessons.html">Lessons</a></li><li><a href="../index.html">Lessons</a></li><li><a href="index.html">Process</a></li><li aria-current="page">A Callback That Keeps A Reference</li></ol>
+<div class="tools"><a class="tool" href="https://github.com/Khyretos/khymera-engine/blob/main/docs/lessons/process/a-callback-that-keeps-a-reference.md" title="This page's source in the repository: docs/lessons/process/a-callback-that-keeps-a-reference.md"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 4h2.5a3 3 0 0 1 3 3v10a3 3 0 0 1 -3 3h-10a3 3 0 0 1 -3 -3v-5" /><path d="M6 5l-2 2l2 2" /><path d="M10 9l2 -2l-2 -2" /></svg><span>Source</span></a><a class="tool" href="a-callback-that-keeps-a-reference.md" title="This page as plain Markdown (for AI tools)"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5m0 2a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2z" /><path d="M7 15v-6l2 2l2 -2v6" /><path d="M14 13l2 2l2 -2m-2 2v-6" /></svg><span>Markdown</span></a>
+<button type="button" class="tool theme" aria-label="Light or dark"><svg class="icon dark-only" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454z" /></svg><svg class="icon light-only" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 12m-4 0a4 4 0 1 0 8 0a4 4 0 1 0 -8 0" /><path d="M3 12h1m8 -9v1m8 8h1m-9 8v1m-6.4 -15.4l.7 .7m12.1 -.7l-.7 .7m0 11.4l.7 .7m-12.1 -.7l-.7 .7" /></svg></button></div></header>
+<div class="content-wrap"><main id="content"><article class="doc">
+<h2 id="the-lesson-as-written-by-its-thread">The lesson as written by its thread<a class="anchor" href="#the-lesson-as-written-by-its-thread" aria-label="Link to this section">#</a></h2>
+<p><strong>What went wrong.</strong> <code>People</code> made a catalog as a local variable, asked <code>packLoadOptions(catalog, asset)</code> for load options, and kept those options to load a person later. The options hold small functions (lambdas) that look up textures in <code>catalog</code> by reference (<code>[&amp;catalog]</code>). When the constructor returned, the catalog was destroyed, but the lambdas still pointed at it. The first person loaded a few frames later read freed memory, and the game crashed at address 0.</p>
+<p><strong>Why it looked like a pad bug.</strong> The last log line before the crash was &quot;pads connected&quot;. The last log line only tells you when the crash happened, not why. The crash report&#x27;s backtrace, read with <code>addr2line</code> on the same binary, named <code>People::rig</code>.</p>
+<p><strong>The fix.</strong> For options that live longer than the call, the catalog lives in a <code>std::shared_ptr</code>, and the lambdas copy that pointer. The catalog then lasts as long as the last copy of the options.</p>
+<p><strong>Try it (tested in the cloud, 2026-11-09).</strong></p>
+<div class="code" data-lang="cpp"><div class="code-bar"><span>C++</span><button type="button" class="copy" aria-label="Copy the code"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></svg><span>Copy</span></button></div><pre><code class="language-cpp"><span class="t-p">#include &lt;functional&gt;</span>
+<span class="t-p">#include &lt;memory&gt;</span>
+<span class="t-p">#include &lt;string&gt;</span>
+<span class="t-p">#include &lt;iostream&gt;</span>
+
+<span class="t-ty">std::function</span>&lt;<span class="t-k">size_t</span>()&gt; <span class="t-f">byRef</span>() {
+    <span class="t-ty">std::string</span> name = <span class="t-s">"POLYGON_City"</span>;
+    <span class="t-k">return</span> [&amp;name] { <span class="t-k">return</span> name.<span class="t-f">size</span>(); }; <span class="t-c">// name dies when byRef returns</span>
+}
+<span class="t-ty">std::function</span>&lt;<span class="t-k">size_t</span>()&gt; <span class="t-f">shared</span>() {
+    <span class="t-k">auto</span> name = <span class="t-ty">std::make_shared</span>&lt;<span class="t-k">const</span> <span class="t-ty">std::string</span>&gt;(<span class="t-s">"POLYGON_City"</span>);
+    <span class="t-k">return</span> [name] { <span class="t-k">return</span> name-&gt;<span class="t-f">size</span>(); }; <span class="t-c">// the lambda keeps it alive</span>
+}
+<span class="t-k">int</span> <span class="t-f">main</span>() { <span class="t-ty">std::cout</span> &lt;&lt; <span class="t-f">shared</span>()() &lt;&lt; <span class="t-s">"\n"</span>; <span class="t-c">/* byRef()() is undefined behaviour */</span> }</code></pre></div>
+<p>Build it with <code>g++ -std=c++20 -fsanitize=address -g lesson.cpp</code> and it prints 12. Change main to call <code>byRef()()</code> and run with <code>ASAN_OPTIONS=detect_stack_use_after_return=1</code>: AddressSanitizer stops with &quot;stack-use-after-return&quot;. On the engine test, <code>valgrind ./khy_tests --gtest_filter=AssetCatalog.KeptPackOptionsOutliveTheirCatalog</code> showed &quot;Invalid read of size 8&quot; with the old reference version and no errors with the new one.</p>
+<p><strong>Rule of thumb.</strong> A lambda that captures <code>&amp;</code> must not outlive the scope it was made in. If you store it, capture by value or with a shared owner.</p>
+<p>Sources: the cppreference page on lambda captures (dangling references under &quot;Lambda capture&quot;); the SDL3 docs for <code>SDL_HINT_AUTO_UPDATE_JOYSTICKS</code> and <code>SDL_UpdateJoysticks</code>, used for the events split.</p>
+<hr>
+<h3 id="lesson-pf6b-part-2-dont-read-under-someone-elses-slow-lock">Lesson PF6b part 2: don&#x27;t read under someone else&#x27;s slow lock<a class="anchor" href="#lesson-pf6b-part-2-dont-read-under-someone-elses-slow-lock" aria-label="Link to this section">#</a></h3>
+<p><strong>What went wrong.</strong> SDL holds one lock while it updates the controllers, and every &quot;what is button 3?&quot; call takes that same lock. After a USB replug the update took ~15 ms, so the frame waited ~15 ms just to read a button.</p>
+<p><strong>The fix.</strong> A thread of our own does the slow update <em>and</em> the reads, then copies the result under a second, tiny lock. The frame only takes the tiny lock. Slow work and fast reads never share a lock.</p>
+<p><strong>Try it (tested in the cloud, 2026-11-09).</strong></p>
+<div class="code" data-lang="cpp"><div class="code-bar"><span>C++</span><button type="button" class="copy" aria-label="Copy the code"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></svg><span>Copy</span></button></div><pre><code class="language-cpp"><span class="t-p">#include &lt;chrono&gt;</span>
+<span class="t-p">#include &lt;cstdio&gt;</span>
+<span class="t-p">#include &lt;mutex&gt;</span>
+<span class="t-p">#include &lt;thread&gt;</span>
+<span class="t-ty">std::mutex</span> slowLock;   <span class="t-c">// like SDL's joystick lock</span>
+<span class="t-ty">std::mutex</span> copyLock;   <span class="t-c">// ours: only held to copy</span>
+<span class="t-k">int</span> device = <span class="t-n">0</span>, copy = <span class="t-n">0</span>;
+<span class="t-k">int</span> <span class="t-f">main</span>() {
+    <span class="t-ty">std::thread</span> <span class="t-f">reader</span>([] {
+        <span class="t-ty">std::lock_guard</span>&lt;<span class="t-ty">std::mutex</span>&gt; <span class="t-f">g</span>(slowLock);           <span class="t-c">// a slow update holds it 50 ms</span>
+        <span class="t-ty">std::this_thread::sleep_for</span>(<span class="t-ty">std::chrono::milliseconds</span>(<span class="t-n">50</span>));
+        device = <span class="t-n">7</span>;
+        <span class="t-ty">std::lock_guard</span>&lt;<span class="t-ty">std::mutex</span>&gt; <span class="t-f">c</span>(copyLock);
+        copy = device;
+    });
+    <span class="t-ty">std::this_thread::sleep_for</span>(<span class="t-ty">std::chrono::milliseconds</span>(<span class="t-n">5</span>));
+    <span class="t-k">auto</span> t0 = <span class="t-ty">std::chrono::steady_clock::now</span>();
+    { <span class="t-ty">std::lock_guard</span>&lt;<span class="t-ty">std::mutex</span>&gt; <span class="t-f">c</span>(copyLock); (<span class="t-k">void</span>)copy; } <span class="t-c">// the frame reads the copy</span>
+    <span class="t-k">auto</span> ms = <span class="t-ty">std::chrono::duration</span>&lt;<span class="t-k">double</span>, <span class="t-ty">std::milli</span>&gt;(<span class="t-ty">std::chrono::steady_clock::now</span>() - t0).<span class="t-f">count</span>();
+    <span class="t-ty">std::printf</span>(<span class="t-s">"frame waited %.2f ms\n"</span>, ms);
+    reader.<span class="t-f">join</span>();
+}</code></pre></div>
+<p><code>g++ -std=c++20 -pthread lesson2.cpp &amp;&amp; ./a.out</code> prints &quot;frame waited 0.00 ms&quot;. Change the read line to lock <code>slowLock</code> and read <code>device</code>, and it prints ~45 ms. On soucouyant after a replug: sandbox 0 stalls with the thread, 7 stalls (worst 14.8 ms) with <code>KHY_PAD_THREAD=0</code>.</p>
+<p>Sources: SDL3 source <code>SDL_joystick.c</code> (<code>SDL_UpdateJoysticks</code> and the getters take <code>SDL_LockJoysticks</code>), the SDL3 wiki pages for <code>SDL_HINT_AUTO_UPDATE_JOYSTICKS</code> and <code>SDL_LockJoysticks</code>.</p>
+<p>From the thread lesson file perf/pf6b/lesson.md.</p>
+</article><nav class="pager" aria-label="Previous and next"><a class="prev" href="a-build-break-the-cloud-cannot-see-gets-a-static-check.html"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l14 0" /><path d="M5 12l6 6" /><path d="M5 12l6 -6" /></svg><span><small>Previous</small>A Build Break The Cloud Cannot See Gets A Static Check</span></a><a class="next" href="a-diagram-runs-as-tokens-on-a-fixed-tick.html"><span><small>Next</small>A Diagram Runs As Tokens On A Fixed Tick</span><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l14 0" /><path d="M13 18l6 -6" /><path d="M13 6l6 6" /></svg></a></nav><section class="backlinks"><h2>Pages that link here</h2><ul><li><a href="../index.html">Lessons</a></li></ul></section>
+<footer class="foot"><a href="https://kreative-kompas.com/"><img class="kk-sig on-light" src="../../_static/kk-signature-light.png" alt="A product of Kreative Kompas"><img class="kk-sig on-dark" src="../../_static/kk-signature-dark.png" alt="A product of Kreative Kompas"></a><p>Khymera Engine manual · built 2026-12-26 from <code>docs/</code> by <code>tools/docs_site/book.py</code> ·
+MIT licence · <a href="../../contents.html">Contents</a> · <a href="../../llms.txt">llms.txt</a></p></footer></main>
+<aside class="toc" aria-label="On this page"><p>On this page</p><ul><li class="l2"><a href="#the-lesson-as-written-by-its-thread">The lesson as written by its thread</a></li><li class="l3"><a href="#lesson-pf6b-part-2-dont-read-under-someone-elses-slow-lock">Lesson PF6b part 2: don&#x27;t read under someone else&#x27;s slow lock</a></li></ul></aside></div></div></div>
+<script src="../../nav.js"></script><script src="../../_static/book.js"></script>
+</body></html>

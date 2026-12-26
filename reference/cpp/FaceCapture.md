@@ -1,0 +1,26 @@
+# khy/FaceCapture.h
+
+G893 face capture (docs/FACIAL_ANIMATION.md "Face capture"): a recorded face, as blend shape weights per frame, moved onto a character's own blend shapes through a table, and baked into a clip that plays like any other. A capture tool (tools/face/capture_face.py: MediaPipe Face Landmarker or Google GNM, run on a PC) writes a take file; the engine only reads takes. Pure logic: no GPU, no camera.
+
+- `const std::array<const char*, kFaceShapes>& faceShapeNames()`: Their names here: the spec's without its prefix, in camelCase ("browLowererL" .. "tongueDown").
+- `int faceShapeIndex(const std::string& name)`: The index of an OpenXR shape by name (case, '_', '-', '.' and spaces ignored), or -1.
+- `enum class FaceRegion : uint8_t`: The spec's three confidence regions: the lower face, and the upper face (eyes, brows) left and right.
+- `FaceRegion faceShapeRegion(size_t shape)`: Which region a shape is in.
+- `size_t faceShapeMirror(size_t shape)`: The shape that is the same movement on the other side of the face ("eyesClosedL" <-> "eyesClosedR"); itself for a middle one (jawDrop). Used by FaceRetarget::mirror.
+- `bool addArkitShape(const std::string& arkitName, float weight, std::array<float, kFaceShapes>& openXr)`: Adds an Apple ARKit (or MediaPipe) blend shape's weight to the OpenXR weights it stands for ("jawOpen" -> jawDrop, "browInnerUp" -> both innerBrowRaisers). False for a name that is not one of the 52 (or "_neutral", which adds nothing but is known).
+- `struct FaceTake`: One recorded face: the 68 OpenXR weights per frame, 0..1.
+- `float duration() const`: Seconds from the first frame to the last.
+- `bool readFaceTake(const std::string& csv, FaceTake& out, std::string* error = nullptr)`: Reads a take from CSV text (the *.face.csv format, docs/FACIAL_ANIMATION.md): a first line "# khy face take 1, rate 30, source mediapipe", then a header of column names and one line per frame. Columns go by name: OpenXR names, ARKit/MediaPipe names (converted with addArkitShape), "time" (seconds; frames are resampled to `rate`), confLower/confUpperL/confUpperR; any other column is ignored. False (with `error`) on text that has no frames.
+- `std::string writeFaceTake(const FaceTake& take)`: The take as CSV in the same format (OpenXR columns, then the three confidences when it has them).
+- `void holdUnconfidentFaceRegions(FaceTake& take, float cut = 0.3f)`: Holds a region's weights at their last confident frame while its confidence is under `cut` (the spec suggests 0.3). A take without confidences is left as it is.
+- `struct FaceRetarget`: How a take's 68 shapes move a character's own blend shapes: each row adds weight(from) x scale to the morph `to`, the sum clamped to 0..1. Several rows may feed one morph and one shape may feed several.
+- `struct Row`: One shape's share of one of the character's morphs.
+- `FaceRetarget guessFaceRetarget(const std::vector<std::string>& morphNames)`: A table guessed from the character's morph names, best first for each OpenXR shape: the OpenXR name itself, its ARKit name (a two-to-one ARKit shape takes half of each side), then VRoid / VRM / viseme names (Fcl_EYE_Close_L, blinkLeft, aa ...). Names match ignoring case, '_', '-', '.' and spaces. Shapes it can't place get no row (faceShapesUnmapped).
+- `std::vector<std::string> faceShapesUnmapped(const FaceRetarget& table)`: The OpenXR shapes no row of `table` takes from (what the character can't show).
+- `std::vector<float> retargetFaceFrame(const std::array<float, kFaceShapes>& weights, const FaceRetarget& table, const std::vector<std::string>& morphs)`: One frame's morph weights by name from 68 OpenXR weights (no smoothing): the names in `morphs` order.
+- `std::vector<std::string> faceRetargetMorphs(const FaceRetarget& table)`: The morphs a table writes, each once, in the order its rows first name them.
+- `std::string writeFaceRetarget(const FaceRetarget& table)`: The table as JSON ({"version": 1, "mirror", "smoothing", "rows": [{"from", "to", "scale"}]}) and back. Reading keeps rows whose shape is known; false (with `error`) on text that is not such a table.
+- `bool readFaceRetarget(const std::string& json, FaceRetarget& out, std::string* error = nullptr)`: Reads a table written by writeFaceRetarget (or by hand in that shape).
+- `ModelAnimation faceClip(const FaceTake& take, const FaceRetarget& table, const ModelData& model, const std::string& name)`: Bakes a take onto a character: a clip named `name` whose morphFrames are the retargeted weights (smoothed by the table) and whose bone frames are `model`'s rest pose, so it plays through ModelModule like a glTF weights clip. Play it on a layer above the body's (a face layer) to keep the body moving; its morph weights add to the others'.
+- `std::string writeFaceClip(const ModelAnimation& clip)`: A baked clip as CSV ("# khy face clip 1, rate 30", then "time" and the clip's morph names) and back: what the editor's "Save clip" writes. readFaceClip gives the clip `model`'s rest-pose bone frames.
+- `bool readFaceClip(const std::string& csv, const ModelData& model, const std::string& name, ModelAnimation& out, std::string* error = nullptr)`: Reads writeFaceClip's text into a clip for `model` (named `name`); false (with `error`) when it is not a face clip.

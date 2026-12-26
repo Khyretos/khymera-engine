@@ -1,0 +1,96 @@
+# khy/ui/Element.h
+
+Learned from (idea only, nothing copied): Godot's Theme (https://docs.godotengine.org/en/stable/classes/class_theme.html) and Unity's USS (https://docs.unity3d.com/Manual/UIE-USS.html): a game restyles an engine page with its own sheet.
+
+- `enum class Area : uint8_t`: Which edge of an element's box a size or position is measured to (the CSS box model).
+- `enum class Curve : uint8_t`: The curve of an animation (Element::animate). In, Out, InOut say which end is eased.
+- `enum class Ease : uint8_t`: Which end of the curve is eased: the start (In), the end (Out) or both (InOut).
+- `struct Box`: Where an element is, in the UI's pixels (the same space as ElementEvent::x, y).
+- `glm::vec2 at() const`: Top-left corner, in pixels.
+- `glm::vec2 size() const`: Width and height, in pixels.
+- `struct Edges`: The four edge widths of one area of a box (padding, border, margin).
+- `struct ElementEvent`: What an element event tells: which element, where the pointer is, and for a drop what was dragged onto it.
+- `std::function<std::string(const std::string&)> attr`: Attributes (data-slot="b3") of the element that heard it, of the one dragged (dragdrop and dragend), and of the one dropped on.
+- `std::function<std::string(const std::string&)> draggedAttr`: 
+- `std::function<std::string(const std::string&)> dropTargetAttr`: 
+- `std::function<Element()> target`: The elements themselves (empty when there is none): the innermost one the event started at, the one listening, the one dragged.
+- `std::function<Element()> current`: 
+- `std::function<Element()> dragged`: 
+- `std::function<void()> stop`: Stops the event here: parents and the page's other listeners don't hear it.
+- `struct Mesh`: Triangles an element draws itself (Element::onDraw): curves, dotted grids, what markup can't. Points are the element's own pixels (0, 0 is its top left); colours are 0..1, not premultiplied.
+- `struct Vertex`: One corner: where (the element's pixels) and its colour.
+- `void quad(const glm::vec2& a, const glm::vec2& b, const glm::vec2& c, const glm::vec2& d, const glm::vec4& colour)`: Adds a four-cornered shape, corners in order around it.
+- `class Element`: One element of a page. Empty (false) when a lookup found nothing. Element and Document are handles, like pointers: copying one is cheap, and const is about the handle, so a const Element can still be changed (setProperty, setText ...). A handle to an element that was removed must not be used.
+- `std::string id() const`: The element's id attribute ("" if none).
+- `void setId(const std::string& id) const`: Sets the id attribute.
+- `std::string tag() const`: The tag name ("div", "button" ...).
+- `std::string attribute(const std::string& name, const std::string& fallback = {}) const`: An attribute's text, or `fallback` when it is not set.
+- `int attributeInt(const std::string& name, int fallback = 0) const`: An attribute as a number (data-row="3"), or the fallback when it is missing or not a number.
+- `float attributeFloat(const std::string& name, float fallback = 0.0f) const`: The same as a decimal number.
+- `bool hasAttribute(const std::string& name) const`: True when the attribute is set.
+- `void setAttribute(const std::string& name, const std::string& value) const`: Sets an attribute's text.
+- `void removeAttribute(const std::string& name) const`: Takes the attribute off.
+- `bool setProperty(const std::string& name, const std::string& value) const`: A style property (RCSS): setProperty("width", "40%"), false when it isn't one. property() reads the value in effect, as text.
+- `void removeProperty(const std::string& name) const`: Takes off a property setProperty set; the style sheet's value applies again.
+- `std::string property(const std::string& name) const`: The value of the property in effect now, as text.
+- `std::string localProperty(const std::string& name) const`: The value set for this element itself: its style="", setProperty, or a style sheet rule that matches it. Empty when it only inherits the value or has the default.
+- `void setMarkup(const std::string& markup) const`: Markup inside the element ("<b>4</b> left"). setText escapes, so a player's name never becomes markup.
+- `std::string markup() const`: The markup inside the element.
+- `void setText(const std::string& text) const`: Puts plain text inside (escaped: < and & show as themselves).
+- `std::string text() const`: The plain text of a text node (what a player reads), empty for other elements.
+- `void setClass(const std::string& name, bool on) const`: Adds (`on`) or removes a class.
+- `bool hasClass(const std::string& name) const`: Is the class set?
+- `std::string classes() const`: Every class, space separated.
+- `Element parent() const`: The parent element (empty for the root).
+- `Element offsetParent() const`: The element its position is measured from (the nearest positioned one it is inside).
+- `size_t childCount() const`: How many elements are directly inside it.
+- `Element child(size_t index) const`: The child at `index` (from 0), or empty.
+- `Element find(const std::string& id) const`: Another element of the same page by its id.
+- `std::vector<Element> findByClass(const std::string& name) const`: Elements inside this one with the class.
+- `Element add(const std::string& tag) const`: Adds a new <tag> element as the last child and gives it back.
+- `void remove(Element child) const`: Removes a child of this element (and everything inside it).
+- `Document document() const`: The page it is on.
+- `bool visible() const`: Shown, counting its parents (false inside a hidden panel).
+- `Box box(Area area = Area::Border) const`: Where it is on screen, measured to the given edge.
+- `float width(Area area = Area::Border) const`: Its size alone, measured to the given edge.
+- `float height(Area area = Area::Border) const`: Its height alone, measured to the given edge.
+- `Edges edges(Area area) const`: The widths of one area's four edges (padding, border or margin), UI pixels.
+- `float textWidth(const std::string& text) const`: The width of the text with this element's font, in UI pixels.
+- `bool isField() const`: Form fields (<input>, <select>, <textarea>): whether it is one, and what is in it.
+- `std::string value() const`: What is in the field now ("" for other elements).
+- `void setValue(const std::string& value) const`: Puts a value in the field.
+- `void scrollIntoView() const`: Scrolls its containers so it is in view.
+- `float scrollTop() const`: How far its content is scrolled down, in UI pixels.
+- `void setScrollTop(float pixels) const`: Scrolls its content to that many UI pixels down.
+- `void focus() const`: Gives it keyboard and pad focus.
+- `void blur() const`: Takes keyboard and pad focus away from it.
+- `void click() const`: Clicks it, as a player would (its click listeners run).
+- `bool animate(const std::string& property, const std::string& to, float seconds, Curve curve = Curve::Linear, Ease ease = Ease::InOut, int repeat = 1, bool alternate = false, float delay = 0.0f) const`: Animates a style property from its value now to `to` over `seconds`. False if the property can't animate.
+- `bool onDraw(std::function<void(Mesh&)> fn) const`: A <draw> element (in the .rml: <draw id="wires"/>) calls fn each frame it is shown and draws what fn put in the mesh, under its children. False for any other element.
+- `int listen(const std::string& event, ElementHandler fn, bool capture = false) const`: Hears an event at this element or any inside it ("click", "mouseover", "dragdrop", "keydown", ...). The listener goes when the document closes, or with unlisten(the number this returns). capture: hear it on the way in, before the element it is for (for events that don't bubble up, such as blur).
+- `static void unlisten(int id)`: Stops the listener listen() returned that number for.
+- `void* native() const`: The library's own element, for engine/src/backends only.
+- `static Element fromNative(void* e)`: A handle on the library's own element (backends only).
+- `class Document`: One loaded page.
+- `std::string attribute(const std::string& name, const std::string& fallback = {}) const`: An attribute of the document's root element, or `fallback`.
+- `void show(bool focus = false) const`: Shows it (focus: true moves keyboard and pad focus onto it, for menus).
+- `void hide() const`: Hides it; it stays loaded.
+- `bool visible() const`: Shown now.
+- `void toFront() const`: Draws it over the other pages.
+- `void toBack() const`: Draws it under the other pages.
+- `void close()`: Closes it for good: its elements and listeners go, every handle to it is empty from now on.
+- `void update() const`: Lays it out now instead of before the frame draws (to read box() right after a change).
+- `bool addStyle(const std::string& rcss) const`: Adds RCSS after the document's own sheets, so its rules win (a game's look for an engine page, like a Godot Theme or a Unity USS file). False when the text does not parse. A style sheet hot reload (UiModule::reloadStyleSheets) drops it: add it again then.
+- `Element root() const`: The document's root element.
+- `Element find(const std::string& id) const`: The element with this id anywhere in the document (empty if none).
+- `bool setProperty(const std::string& name, const std::string& value) const`: The same as on root(): the page's own style and classes.
+- `void setClass(const std::string& name, bool on) const`: Adds (`on`) or removes a class on the page's root.
+- `bool hasClass(const std::string& name) const`: Is the class set on the page's root?
+- `std::vector<Element> findByClass(const std::string& name) const`: Elements of the page with the class.
+- `glm::vec2 viewSize() const`: The UI it is in: its size in pixels, and how many pixels a dp is.
+- `float dpRatio() const`: How many pixels one dp is.
+- `std::string source() const`: The file it came from (or the name loadText gave).
+- `std::string title() const`: Its <title> ("" when it has none).
+- `void* native() const`: The backend's own document pointer (backends only).
+- `static Document fromNative(void* d)`: A handle on a backend document pointer (backends only).
+- `bool isProperty(const std::string& name, const std::string& value)`: True when `name: value` is a style property the UI understands ("width", "40%").

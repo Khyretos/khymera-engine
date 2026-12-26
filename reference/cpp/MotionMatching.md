@@ -1,0 +1,52 @@
+# khy/MotionMatching.h
+
+Motion matching (task 46d, docs/MOTION_MATCHING.md): instead of a graph of states and blends that says which clip plays when, every frame of a set of clips goes into a database with a few numbers that describe it: where the feet are and how fast they move, how fast the hips move, and where the character will be (and face) a third, two thirds and one second later. While the game runs, a query made of the pose playing now and the path the player asks for is compared with every frame, and the closest one is where the animation jumps to. The switch is covered by inertialization (khy/Inertialization.h), so it does not pop. More clips give more choices; nothing has to be wired by hand.
+
+- `enum class Group : uint8_t`: The feature groups, in the order they sit in a feature vector.
+- `const char* groupName(Group g)`: Readable names of the groups ("foot positions").
+- `int groupStart(Group g)`: The first number of a group in a feature vector, and how many it has.
+- `int groupSize(Group g)`: (see groupStart)
+- `struct DatabaseOptions`: What goes into a database and how much each part counts.
+- `std::array<float, int(Group::Count)> weights`: per group, after normalising (path 2: task 46d-b)
+- `struct Entry`: One frame of the database: which clip, which time.
+- `struct Match`: The result of a search.
+- `std::array<float, int(Group::Count)> groupCost`: the cost split per group (for the editor)
+- `class Database`: The database: every frame's feature vector, normalised. Built once per model and clip list.
+- `[[nodiscard]] bool build(const AnimationSet& set, const ModelData& model, const DatabaseOptions& options, std::string& error)`: Reads the clips. Needs the model's bones: the feet ("foot_l"/"foot_r" or any name canonicalBoneName maps there, Mixamo's LeftFoot...), the hips ("pelvis"). False with `error` when they are missing or no clip has frames. The trajectory comes from root motion (AnimationSet::extractRootMotion), else the hips' drift, else (a clip played in place) the pace its planted foot slides back at.
+- `int frameCount() const`: Frames in the database.
+- `const Entry& entry(int frame) const`: Which clip and time a frame is.
+- `const float* features(int frame) const`: A frame's feature vector, normalised and weighted (kFeatures numbers).
+- `const float* rawFeatures(int frame) const`: A frame's feature vector as measured: metres, metres per second, unit directions (the editor draws these).
+- `const std::vector<int>& clips() const`: The clips it was built from. (AnimationSet indexes)
+- `int frameOf(int clip, float time) const`: The frame of `clip` nearest `time`, or -1 when the clip is not in the database.
+- `void normalise(const float* raw, float* out) const`: A measured feature vector -> the normalised, weighted form `search` compares.
+- `Match search(const float* query, int skipClip = -1, float skipTime = 0.0f, float skipWindow = 0.2f, std::vector<Match>* best = nullptr) const`: The nearest frame to `query` (normalised). Frames of `skipClip` within `skipWindow` seconds of `skipTime` are passed over: no jumping to where the animation already is (Clavet). `best` (optional, up to its size) gets the closest few. (see above)
+- `Match cost(const float* query, int frame) const`: Squared distance of `query` to one frame, per group.
+- `int leftFoot() const`: The bones it measures (model bone indexes).
+- `int rightFoot() const`: (as leftFoot)
+- `int hips() const`: the pelvis bone
+- `glm::vec3 pace(int clip) const`: A clip played in place: the velocity its feet say it walks at (model space, m/s); zero for one that travels by itself (root motion, hips) or stands.
+- `[[nodiscard]] bool ready() const`: True once build() has succeeded.
+- `float topSpeed() const`: The fastest any frame travels over the path ahead (m/s): the matcher's own velocity never runs past it (task 46d-b).
+- `float ankleFloor() const`: How low the clips ever put each foot's ankle and ball (model space y, m): the floor they stand on (task 46d-d).
+- `float ballFloor() const`: (the balls', as ankleFloor)
+- `int leftBall() const`: The balls of the feet (model bone indexes; -1 when the rig has none).
+- `int rightBall() const`: (as leftBall)
+- `float keepFeetAboveFloor(const ModelData& model, const Database& db, Pose& pose)`: No foot through the floor (task 46d-d, the body rule "no clipping"): a jump between frames blends the old pose into the new one for a moment, and that blend can bend a leg so its toes go under the ground (15 cm on the UAL mannequin from a jog into a sprint). This lifts the whole body (the hips) just enough that neither foot's ankle nor ball is lower than the clips ever put it (Database::ankleFloor, ballFloor). Call it on the matcher's pose, with the model the database was built from. Returns the lift (m, model space up; 0 when the feet were above the floor).
+- `struct Trajectory`: The path the player asks for, in the character's own space (x right, z forward along its facing, metres): where it will be and which way it will face at kTrajTimes. Made by predict().
+- `Trajectory predict(glm::vec2 velocity, glm::vec2 desiredVelocity, glm::vec2 desiredFacing, float halfLife = 0.25f)`: Predicts the path with a spring (Holden, "Spring-It-On"): the velocity goes from `velocity` toward `desiredVelocity` with half of the gap closed every `halfLife` seconds, and the facing likewise from straight ahead toward `desiredFacing`. All in the character's own space (z = forward); facings are unit vectors.
+- `class Matcher`: Plays a database: give it the path the player wants each frame, it picks frames and makes the pose.
+- `void start(const AnimationSet& set, const Database& db)`: Uses `db` (kept by pointer: it has to outlive the matcher) and starts on its first frame.
+- `void setGoal(glm::vec2 velocity, glm::vec2 facing)`: What the player asks for, in the character's own space (z forward): a velocity in metres per second and the way to face (a unit vector; zero keeps the facing).
+- `void update(float dt, Pose& out)`: Moves on by dt: searches when it is time, advances the clip time, samples and inertializes into `out`.
+- `glm::vec3 travel() const`: The ground travel the playing clip made during the last update, in model space (root motion: the character moves by it, turned by the instance like AnimPlayer::rootMotion). A clip played in place moves at its pace().
+- `int clip() const`: Where it is now.
+- `float time() const`: seconds into clip()
+- `const Match& lastMatch() const`: The last search: what it picked (frame -1 when it stayed) and what it compared.
+- `const std::vector<Match>& lastBest() const`: the closest few it compared
+- `const Trajectory& goal() const`: the path the player asked for
+- `const std::array<float, kFeatures>& lastQuery() const`: the query it searched with (normalised)
+- `uint64_t searches() const`: Searches and jumps since start.
+- `uint64_t jumps() const`: searches that moved it to another frame
+- `const Database* database() const`: The database and the clips it plays (null before start).
+- `const AnimationSet* clips() const`: (see database)

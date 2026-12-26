@@ -1,0 +1,22 @@
+# khy/Cloth.h
+
+Cloth: capes, flags, curtains, blankets, sheets, nets. Simulated by Jolt Physics' soft bodies (MIT, the same solver as the rigid bodies, so cloth collides with everything in a khy::RigidWorld), plus the engine's own clipping protection on top. docs/CLOTH.md.
+
+- `enum class ClothProtection : uint8_t`: How well cloth is kept from going through things: off, basic or full.
+- `struct Fabric`: How a fabric behaves and looks. Density is real (kg/m^2). Stretch, shear and bend are softness: 0 = as stiff as the solver can make it, 1 = each solver sub-step fixes about two thirds of the error, 100 = about 2% (very floppy). Softness is scaled by each vertex's mass and the sub-step, so a fabric feels the same at any mesh resolution. clothFabric("silk") etc. give tuned presets; tweak a copy.
+- `Fabric clothFabric(const std::string& name)`: Presets: "silk", "satin", "cotton", "linen", "denim", "wool", "fleece", "leather", "canvas", "net", "rubber". Unknown names give cotton.
+- `std::vector<std::string> clothFabricNames()`: The preset names clothFabric() knows, in the order above.
+- `struct ClothMesh`: A cloth's shape in its rest pose, world space. Faces are what's drawn and what collides; without faces (a net), `lines` are the threads.
+- `ClothMesh clothGrid(const glm::vec3& center, float width, float height, int columns, int rows, const glm::vec3& right = glm::vec3(1, 0, 0), const glm::vec3& down = glm::vec3(0, -1, 0))`: A rectangle of `columns` x `rows` vertices, `width` x `height` metres, centred on `center`, spanning `right` and `down` (unit vectors): down = (0,-1,0) hangs it like a curtain, down = (0,0,1) lays it flat.
+- `ClothMesh clothNet(const glm::vec3& center, float width, float height, int columns, int rows, const glm::vec3& right = glm::vec3(1, 0, 0), const glm::vec3& down = glm::vec3(0, -1, 0))`: A net: the same grid, but only threads (every `step`-th row and column of vertices), knots where they cross. Drawn as threads.
+- `ClothMesh clothPillow(const glm::vec3& center, const glm::vec3& halfExtents, float spacing = 0.04f)`: A closed bag the shape of a box (a pillow, a cushion, a bean bag): six sides of nearly square triangles about `spacing` apart, sewn at the edges, wound outwards. Give it ClothDesc::fill to have something in it.
+- `inline uint32_t clothGridIndex(const ClothMesh& m, int column, int row)`: Grid vertex index helpers (for pinning).
+- `struct ClothDesc`: What a piece of cloth is: its mesh, fabric, protection and pinned points.
+- `struct SkinVertex`: Skinning (capes, skirts): per vertex, up to 4 joints and weights into `bindPose` (the joints' world matrices at the rest pose). A vertex with maxDistance 0 is glued to its skinned position; with maxDistance > 0 it may swing that far. Back-stops keep skinned vertices out of the body (protection Full or Basic). < 0 = not skinned
+- `struct ClothStats`: Counts of the cloth: points, triangles and contacts.
+- `struct ClothStepParts`: Where one physics update's cloth and hair time went (RigidWorld:: lastClothParts, PF3), in ms summed over the update's sub-steps. The benchmark report shows each as a part ("Cloth: narrow"), and a profiler capture has a zone of the same name (Cloth.narrow) for each but `solve`, which is what is left of Jolt's update.
+- `void clothNormals(const std::vector<glm::vec3>& positions, const std::vector<uint32_t>& indices, std::vector<glm::vec3>& normals)`: Smooth per-vertex normals of a triangle list (for drawing).
+- `struct ClothDrawMesh`: Drawn finer than simulated: every triangle split into level x level (level 1: as it is), curved through its corners and their normals (curved PN triangles, Vlachos et al. 2001). A cloth bending over a table's edge is drawn as a round fold instead of a crease between two big triangles, for no simulation cost. Flat cloth stays flat; a convex fold bulges outwards, away from what it lies over. Edges are shared exactly, so there are no cracks. `uvs` may be empty.
+- `void clothSmooth(const std::vector<glm::vec3>& positions, const std::vector<glm::vec3>& normals, const std::vector<glm::vec2>& uvs, const std::vector<uint32_t>& indices, int level, ClothDrawMesh& out)`: Smooths the shading of cloth.
+- `void clothBorder(const std::vector<glm::vec3>& positions, const std::vector<uint32_t>& indices, std::vector<uint32_t>& border)`: Finds the border of cloth.
+- `void clothShell(ClothDrawMesh& m, float offset, const std::vector<uint32_t>& border)`: Builds a shell around cloth, for thickness.

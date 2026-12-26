@@ -1,0 +1,51 @@
+# khy/Equipment.h
+
+Equipment: things a character holds or wears, on named places of its skeleton, the way Unreal's skeletal-mesh sockets and the slot grids of Escape from Tarkov or an ARPG's paper doll work: a Socket is a frame on a bone (the palm of the right hand, the middle of the back, a hip); an EquipSlot is a place something can go (right hand, back, ...), each with its socket; an Equippable says which slots it fits and how it is held: its grips (where on it a palm goes, how thick the handle is) and its shape (capsules, so the arm IK keeps it out of the body). A hand holds an item by its handle in the palm, not at the wrist: the palm socket sits on the palm's skin where a handle lies (diagonally, from the heel of the hand toward the index knuckle), and the fingers then close round the handle until they touch it (wrapFingers).
+
+- `struct Socket`: A frame on a bone: `local` is in the bone's own space.
+- `bool valid() const`: True when the socket is set up.
+- `glm::mat4 world(const std::vector<glm::mat4>& bones) const`: Where the socket is in the world, from the bone matrices.
+- `struct HandRig`: A hand: its bones and its palm, measured from the rest pose (and the skinned mesh, when the model has one).
+- `bool valid() const`: True when the hand is set up.
+- `Socket palmSocket() const`: The socket in the palm.
+- `HandRig makeHandRig(const ModelData& model, bool left)`: Finds a hand's bones on a model.
+- `struct GripSurface`: What the fingers close on, in model space: handles (capsules) and flat surfaces (a rock face, a table: the fingers don't go through them).
+- `struct Plane`: A flat surface: a point on it and its normal.
+- `struct Box`: A solid block: `frame` takes its local space (centred on the origin) to model space; half = half-sizes in metres.
+- `struct Hull`: A convex solid given by its faces' planes (normals out): a broken piece's chunk, as drawn (Kees 2026-11-28: the fingers bend onto the real surface, not a box round it). A point is in it when it is behind every plane.
+- `float surfaceDepth(const Capsule& seg, const GripSurface& surface)`: How deep a segment of skin (`seg`, its radius the skin's) is in a surface's solids (boxes and hulls), m: 0 = clear or just touching. Sampled at five points along it; a hull's depth at a point is the radius less its furthest plane distance (exact over a face, a little over at an edge). Tests use it to fail any hand or finger inside what it holds.
+- `void wrapFingers(const ModelData& model, Pose& pose, const HandRig& hand, const GripSurface& surface, float close = 1.0f, float thumb = 1.0f, const float* fingerClose = nullptr)`: Curls each finger joint toward the palm, knuckle first, until that finger touches the surface or reaches the joint's range (a person's: about 90 degrees at the knuckle, 105 in the middle, 75 at the tip); the thumb closes the same way, less far. `close` 0 = as animated, 1 = closed to contact; `thumb` scales the thumb's share.
+- `void wrapFingers(const ModelData& model, Pose& pose, const HandRig& hand, const GripSurface& surface, float close, float thumb, std::vector<glm::mat4>& world, const float* fingerClose = nullptr)`: The same, given `world` = poseToModel(model, pose) and keeping it so (khy::updateModelBelow). `fingerClose`: four scales (index, middle, ring, pinky) of `close`, or null for 1 each: 0 leaves that finger as animated.
+- `struct BendChain`: Any chain of bones that bends onto a surface (Kees 2026-11-28: "it should work the same for every body with bones ... just name bone rotation no specifics"): fingers, a thumb, toes, a tail, a tentacle. Each joint, root first, turns about its own hinge only until the rest of the chain past it touches the surface (a ray per segment, swept as the joint turns) or the joint reaches its limit; a chain already in the surface bends back out (extendDegrees) to where it just touches. It never steers the bones above it. Nothing in it names a bone: a game fills it from data (bone names, limits, the way it bends), and wrapFingers fills one per finger.
+- `int conformChain(const ModelData& model, Pose& pose, const std::vector<glm::mat4>& world, const BendChain& chain, const GripSurface& surface, float close = 1.0f)`: Bends `chain` onto `surface` (as above), `close` 0..1 of each joint's limit. `world` = poseToModel(model, pose) before; it is read, not changed (bring it up to date after with updateModelBelow from the chain's root). Returns the joints that touched.
+- `enum class EquipSlot : uint8_t`: ---------------------------------------------------------------------
+- `const char* equipSlotName(EquipSlot slot)`: The slot's name.
+- `constexpr uint32_t slotBit(EquipSlot slot)`: The bit of a slot, for sets of slots.
+- `struct ItemGrip`: Where on an item a hand holds it.
+- `enum class Kind : uint8_t`: How the fingers close: all of them (a handle), the thumb with the index and middle finger only (a ball's ring, an apple), or all but the index finger, which stays out for the trigger.
+- `struct Box`: More solid the fingers must not go through, beside the handle's capsule: centre and half-sizes in the grip frame (metres).
+- `bool gripKindFromName(const std::string& name, ItemGrip::Kind* out)`: "power", "pinch" or "trigger" (any case); false for anything else.
+- `bool applyInteractionGrip(const interact::Entry& entry, ItemGrip& grip)`: Takes the editor's choices for a thing from its interactions entry: the first grab point's hand (power, pinch, trigger) as the grip kind, and the grip blocks. False (grip left as it was) when the entry has no grab point and no blocks.
+- `const char* gripKindName(ItemGrip::Kind kind)`: The kind's name.
+- `struct Equippable`: Something that can be equipped: its name, where it may go and how it is held.
+- `int grip(const std::string& name) const`: -1 = none
+- `class Equipment`: What a character holds or wears, on named places of its skeleton.
+- `bool valid() const`: True when it is set up.
+- `const HandRig& hand(int side) const`: 0 left, 1 right
+- `const Socket& socket(EquipSlot slot) const`: the slot's frame on its bone
+- `void setSocket(EquipSlot slot, const Socket& s)`: sets that frame
+- `bool equip(EquipSlot slot, const Equippable& item, int grip = 0)`: Puts `item` (kept by the caller) in `slot`, held by grip `grip` when the slot is a hand. A second hand on an item the other hand holds (a two-handed backhand, a rifle's foregrip) is the same item equipped to that hand with another grip: the first hand places it.
+- `void unequip(EquipSlot slot)`: the slot empty
+- `const Equippable* item(EquipSlot slot) const`: null when empty
+- `int gripIndex(EquipSlot slot) const`: which of its grips it is held by
+- `glm::mat4 itemTransform(EquipSlot slot, const std::vector<glm::mat4>& world) const`: Model space, for these posed bones: where the item in `slot` is. For an item in both hands, the hand listed first in EquipSlot's order that holds it by its grips[0] places it.
+- `glm::mat4 handFor(int side, const Equippable& item, int grip, const glm::mat4& itemModel) const`: Where the hand bone must be (model space) for hand `side` to hold `item` by grip `grip` with the item at `itemModel`: what arm IK aims at (solveHumanArm's hand and handRotation).
+- `ArmGoal armGoal(int side, const Equippable& item, int grip, const glm::mat4& itemModel) const`: handFor() as an ArmGoal
+- `glm::mat4 inHand(int side, const Equippable& item, int grip) const`: The item in hand `side`'s bone space (constant while it is held), and its shape there, for BodyAvoid::held.
+- `std::vector<Capsule> heldShape(int side) const`: what hand `side` holds, as capsules in its bone space (none: empty)
+- `void closeHand(const ModelData& model, Pose& pose, int side, float close = 1.0f) const`: Closes hand `side` round what it holds (after the arm IK).
+- `void closeHand(const ModelData& model, Pose& pose, int side, float close, std::vector<glm::mat4>& world) const`: The same, given `world` = poseToModel(model, pose) and keeping it so.
+- `void closeHandOn(const ModelData& model, Pose& pose, int side, float close, const glm::mat4& itemInModel) const`: The same round the item drawn at `itemInModel` (model space) rather than where the hand holds it: a two-handed tool pinned to its work (the crowbar under a plank) is drawn there, a few cm off the hands, and fingers closed on the hand's own idea of the handle looked loose on the bar as drawn (KD 29i).
+- `struct ShownEquip`: What a game shows equipped right now, for the editor's gizmo on a held or worn item (Animation Studio > Holding): `parent` is the frame the item's editor values are laid in, in world space: a worn item's slot socket, or a held item's grip on the palm (the item is parent * inverse(its grip frame)); `own` is the game's own worn frame under the editor's move and turn (identity in a hand). A game reports each shown item every frame; any game using Equipment can.
+- `void reportShownEquip(const ShownEquip& shown)`: Says an item is shown right now (a game calls it every frame for each shown item).
+- `bool shownEquip(const std::string& item, EquipSlot slot, ShownEquip& out)`: The item last reported in that slot within the last half second, or false.

@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>controls · Khymera manual</title><meta name="description" content="A Lua demo&#x27;s buttons on the shared controls bar, and its presses."><link rel="canonical" href="https://khyretos.github.io/khymera-engine/reference/lua/controls.html">
+<meta property="og:site_name" content="Khymera Engine"><meta property="og:title" content="controls · Khymera manual"><meta property="og:description" content="A Lua demo&#x27;s buttons on the shared controls bar, and its presses."><meta property="og:image" content="https://khyretos.github.io/khymera-engine/_static/og-image.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<link rel="alternate" type="text/markdown" href="controls.md" title="This page as Markdown">
+<link rel="icon" href="../../_static/favicon.ico" sizes="48x48"><link rel="icon" href="../../_static/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../../_static/apple-touch-icon.png"><meta name="theme-color" content="#0A0A0A">
+<link rel="stylesheet" href="../../_static/book.css">
+<script src="../../_static/theme.js"></script>
+</head><body class="kind-gen page-controls">
+<a class="skip" href="#content">Skip to the text</a>
+<div class="layout">
+<aside class="sidebar" id="sidebar" aria-label="The manual">
+<a class="brand" href="../../index.html"><img class="on-dark" src="../../_static/logo.png" alt=""><img class="on-light" src="../../_static/mark-light.svg" alt=""><span>Khymera Engine<small>Manual</small></span></a>
+<form class="search" action="../../search.html" role="search"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 10m-7 0a7 7 0 1 0 14 0a7 7 0 1 0 -14 0" /><path d="M21 21l-6 -6" /></svg><input name="q" type="search" autocomplete="off" placeholder="Search the manual" aria-label="Search the manual"><kbd>/</kbd><div class="results" hidden></div></form>
+<nav class="tree" data-up="../.." data-here="reference/lua/controls.html" aria-label="Chapters"><a href="../../contents.html">Contents</a></nav>
+</aside>
+<div class="main">
+<header class="topbar"><button type="button" class="menu" aria-label="Chapters" aria-controls="sidebar"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l16 0" /><path d="M4 12l16 0" /><path d="M4 18l16 0" /></svg></button><ol class="crumbs"><li><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l-2 0l9 -9l9 9l-2 0" /><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-7" /><path d="M9 21v-6a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v6" /></svg><span class="sr">Home</span></a></li><li><a href="../../parts/reference.html">Reference</a></li><li><a href="../lua-api.html">Lua API</a></li><li aria-current="page">controls</li></ol>
+<div class="tools"><a class="tool" href="controls.md" title="This page as plain Markdown (for AI tools)"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5m0 2a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2z" /><path d="M7 15v-6l2 2l2 -2v6" /><path d="M14 13l2 2l2 -2m-2 2v-6" /></svg><span>Markdown</span></a>
+<button type="button" class="tool theme" aria-label="Light or dark"><svg class="icon dark-only" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454z" /></svg><svg class="icon light-only" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 12m-4 0a4 4 0 1 0 8 0a4 4 0 1 0 -8 0" /><path d="M3 12h1m8 -9v1m8 8h1m-9 8v1m-6.4 -15.4l.7 .7m12.1 -.7l-.7 .7m0 11.4l.7 .7m-12.1 -.7l-.7 .7" /></svg></button></div></header>
+<div class="content-wrap"><main id="content"><article class="doc">
+<p class="kicker">Lua table · module DemoControlsModule</p>
+<h1 id="controls"><code>controls</code></h1>
+<p class="lead">A Lua demo&#x27;s buttons on the shared controls bar, and its presses.</p>
+<h2 id="description">Description<a class="anchor" href="#description">#</a></h2>
+<p>The controls bar every demo shares (khy/DemoControls.h, docs/INPUT.md &quot;Demo controls&quot;) shows the buttons for what the player can do now. A demo written in Lua puts its own there: the shared actions (&quot;fire&quot;, &quot;use&quot;, &quot;interact&quot;, &quot;item.next&quot;, ...) with words for what they do in this demo, lit while pressed. Only in games with the DemoControls module.</p>
+<p class="see-guide"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 4v16h-12a2 2 0 0 1 -2 -2v-12a2 2 0 0 1 2 -2h12z" /><path d="M19 16h-12a2 2 0 0 0 -2 2" /><path d="M9 8h6" /></svg> The guide for this part of the engine: <a href="../../INPUT.html">docs/INPUT.md</a></p>
+<h2 id="functions">Functions<a class="anchor" href="#functions">#</a></h2>
+<div class="table-wrap"><table class="summary"><thead><tr><th>Returns</th><th>Function</th><th>What it does</th></tr></thead><tbody>
+<tr><td><code class="type">nothing</code></td><td><a href="#note"><code>controls.note(text)</code></a></td><td>A line under the buttons; {action} placeholders become button pictures; nil hides it.</td></tr>
+<tr><td><code class="type">boolean</code></td><td><a href="#pressed"><code>controls.pressed(action)</code></a></td><td>Whether player 1 pressed the action this frame, not while a menu has the controls.</td></tr>
+<tr><td><code class="type">nothing</code></td><td><a href="#prompts"><code>controls.prompts(list)</code></a></td><td>Replaces the script&#x27;s buttons on the bar; {} or nil shows none.</td></tr>
+</tbody></table></div>
+<h2 id="function-descriptions">Function descriptions<a class="anchor" href="#function-descriptions">#</a></h2>
+<section class="api-fn" id="note"><h3><code>controls.note(text)</code><a class="anchor" href="#note">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">A line under the buttons; {action} placeholders become button pictures; nil hides it.</p>
+<p>The bar&#x27;s text line for this demo, such as what the current tool does.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>text</code></td><td><code>string</code>|<code>nil</code></td><td></td><td>&quot;Hold {use} near a lamp to light it&quot;</td></tr></tbody></table></div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/modules/DemoControlsModule.cpp#L156">engine/src/modules/DemoControlsModule.cpp:156</a></p>
+</section>
+<section class="api-fn" id="pressed"><h3><code>controls.pressed(action) -&gt; pressed</code><a class="anchor" href="#pressed">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Whether player 1 pressed the action this frame, not while a menu has the controls.</p>
+<p>As input.pressed, but false while the pause menu or the settings panel has the controls, and for a click that landed on a menu.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>action</code></td><td><code>string</code></td><td></td><td>A shared action: fire, use, interact, item.next, ...</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>pressed</code> <code>boolean</code>: Went down this frame</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/modules/DemoControlsModule.cpp#L161">engine/src/modules/DemoControlsModule.cpp:161</a></p>
+</section>
+<section class="api-fn" id="prompts"><h3><code>controls.prompts(list)</code><a class="anchor" href="#prompts">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Replaces the script&#x27;s buttons on the bar; {} or nil shows none.</p>
+<p>Each entry is {action, label}: the action&#x27;s button picture as the player&#x27;s device draws it, then the words. Call it again whenever what the player can do changes (near a lamp, torch in hand); the same list again costs nothing.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>list</code></td><td><code>table</code>|<code>nil</code></td><td></td><td>{{&quot;use&quot;, &quot;light the torch&quot;}, {&quot;interact&quot;, &quot;light the lamp&quot;}}</td></tr></tbody></table></div>
+<p class="api-label">Errors</p><ul class="errors"><li>an entry that is not {action, label}</li></ul>
+<div class="code" data-lang="lua"><div class="code-bar"><span>Example</span><button type="button" class="copy" aria-label="Copy the code"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></svg><span>Copy</span></button></div><pre><code class="language-lua"><a class="t-api" href="controls.html#prompts" title="Engine function: open its page">controls.prompts</a>({ { <span class="t-s">"use"</span>, <span class="t-s">"take the torch"</span> } })</code></pre></div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/modules/DemoControlsModule.cpp#L134">engine/src/modules/DemoControlsModule.cpp:134</a></p>
+</section>
+</article><nav class="pager" aria-label="Previous and next"><a class="prev" href="console.html"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l14 0" /><path d="M5 12l6 6" /><path d="M5 12l6 -6" /></svg><span><small>Previous</small>console</span></a><a class="next" href="coop.html"><span><small>Next</small>coop</span><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l14 0" /><path d="M13 18l6 -6" /><path d="M13 6l6 6" /></svg></a></nav><section class="backlinks"><h2>Pages that link here</h2><ul><li><a href="../../INPUT.html">Input, screens and sound</a></li><li><a href="../../skills/lua-scripting/SKILL.html">The Lua skill (for people and AI)</a></li></ul></section>
+<footer class="foot"><a href="https://kreative-kompas.com/"><img class="kk-sig on-light" src="../../_static/kk-signature-light.png" alt="A product of Kreative Kompas"><img class="kk-sig on-dark" src="../../_static/kk-signature-dark.png" alt="A product of Kreative Kompas"></a><p>Khymera Engine manual · built 2026-12-26 from <code>docs/</code> by <code>tools/docs_site/book.py</code> ·
+MIT licence · <a href="../../contents.html">Contents</a> · <a href="../../llms.txt">llms.txt</a></p></footer></main>
+<aside class="toc" aria-label="On this page"><p>On this page</p><ul><li class="l2"><a href="#description">Description</a></li><li class="l2"><a href="#functions">Functions</a></li><li class="l2"><a href="#function-descriptions">Function descriptions</a></li><li class="l3"><a href="#note">controls.note</a></li><li class="l3"><a href="#pressed">controls.pressed</a></li><li class="l3"><a href="#prompts">controls.prompts</a></li></ul></aside></div></div></div>
+<script src="../../nav.js"></script><script src="../../_static/book.js"></script>
+</body></html>

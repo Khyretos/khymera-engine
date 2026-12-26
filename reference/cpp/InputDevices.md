@@ -1,0 +1,69 @@
+# khy/InputDevices.h
+
+Credit: see khy/Random.h.
+
+- `enum class Hat : uint8_t`: Gamepads (SDL's standard layout, incl. paddles/QAM) are also raw joysticks, so buttons SDL doesn't map are still bindable. Sensors (gyro, accelerometer), touchpads, rumble and LEDs are opened when present. Keyboards and mice are devices too (a left-hand keypad can be bound on its own) where the platform reports them separately. A hat (d-pad) direction on a joystick.
+- `std::string keyName(Key key)`: What a key is called on screen ("Left Shift", "Space").
+- `std::string keyLayoutName(Key key)`: The name of the key the player's keyboard layout puts at that position (AZERTY: the Q position says "A"); keyName() when unknown.
+- `Key keyFromName(const std::string& name)`: The key with that name ("Space", "Left Shift", "F5"); Key::Unknown when there is none.
+- `std::string padButtonName(PadButton button)`: A pad button's or axis's own short name ("a", "leftx", "lefttrigger"); "" when it has none.
+- `std::string padAxisName(PadAxis axis)`: A pad axis's own short name ("leftx", "lefttrigger"); "" when it has none.
+- `int padAxisFromName(const std::string& name)`: The pad axis for such a name ("leftx", "righttrigger"); -1 when it is none.
+- `enum class PadFamily : uint8_t`: The make of a pad, as far as button pictures care.
+- `PadFamily padFamilyOf(int gamepadType)`: The family from the number the controller library reports for its type.
+- `class InputDevices : public InputState`: Every input device the engine sees (keyboards, mice, pads, touch), with its live state and its name for players.
+- `enum class Kind : uint8_t`: What sort of device it is.
+- `struct Finger`: One finger on a touch device: down or not, where, and how hard.
+- `struct Device`: One input device: its stable id, kind, names, make, and whether it is plugged in.
+- `std::string label() const`: alias, or name (+ " #2")
+- `bool hasPadButton(PadButton button) const`: Raw state, in the engine's names (a gamepad's buttons and sticks, a keyboard's keys, a joystick's hats). True when the pad has such a button.
+- `bool hasPadAxis(PadAxis axis) const`: True when the pad has such a stick or trigger.
+- `bool padButtonDown(PadButton button) const`: True while the pad button is held.
+- `float padAxisValue(PadAxis axis) const`: A stick or trigger now: -1..1 (triggers 0..1).
+- `bool keyDown(Key key) const`: True while the key is held (a keyboard device).
+- `std::vector<Key> heldKeys() const`: Every key held now.
+- `bool hatDown(int hat, Hat direction) const`: True while a joystick hat (0 is the first) points that way.
+- `double secondsSinceActive() const`: Seconds since the player last touched the device; a huge number if never.
+- `struct Identity`: Identity for keying: pure, so HOSAS numbering is unit-tested.
+- `struct Keyed`: A device's stable key, its ref from the key, and its number among identical twins.
+- `static std::vector<Keyed> keyDevices(const std::vector<Identity>& ids)`: Keys every device and numbers identical twins (by port, then path, then serial) so each keeps its key across runs.
+- `static uint32_t hashKey(const std::string& key)`: A device ref from a stable key (FNV-1a, never 0).
+- `static std::string portFromPath(const std::string& path)`: Linux: /dev/input/eventN or /dev/hidrawN -> "usb-1-2:1.0"-style port; "" elsewhere.
+- `struct Options`: How the devices are opened: driver choices, sensors, background reading and the reading thread.
+- `enum class PadThread : uint8_t`: Read the pads on their own thread (engine/src/backends/sdl/PadReader.h): Auto = where PadReader::wanted() says; On/Off force it (tests, A/B).
+- `void init(const Options& options)`: Starts the device list with these options.
+- `void init()`: Starts the device list with the defaults.
+- `static void startEarly(const Options& options)`: SDL's joystick/gamepad start-up enumerates every HID device: about 450 ms on a desk with two HOTAS sticks and three receivers, plus ~50 ms to open each stick. Application starts it on a worker right after the window exists (Linux), and nothing waits for it: init() lists the keyboards and mice, and the first poll() after the worker is done adds the pads, as if they had been plugged in then (docs/OPTIMIZATION.md #50). finishEarly() waits for it: call it before using SDL's joystick functions directly (virtual pads). KHY_INPUT_EARLY=0 turns it off.
+- `static void startEarly()`: The same with the default options.
+- `static void finishEarly()`: Waits for the early start to finish.
+- `static bool earlyPending()`: The early start is still running.
+- `void shutdown()`: Closes every pad and stops the pad thread and subsystems.
+- `void handleEvent(const SDL_Event& e)`: Call for every SDL event, then poll() once per frame before reading, then endFrame() after everything read this frame's deltas.
+- `void poll()`: Reads the pads for this frame (the tape sets them instead while it plays).
+- `void endFrame()`: Clears this frame's mouse motion and wheel.
+- `const std::vector<Device>& devices() const`: All the devices, plugged in or known.
+- `const Device* find(uint32_t ref) const`: A device by its id, or null.
+- `Device* find(uint32_t ref)`: A device by its id, to change, or null.
+- `const Device* lastActive() const`: The device touched most recently (buttons/axes past 0.5): for "press a button on the stick you want to name".
+- `void setAlias(uint32_t ref, const std::string& alias)`: Names a device (empty: back to its own name); kept by its stable key.
+- `void swapIdentities(uint32_t a, uint32_t b)`: Swaps two identical devices' identities (plugged into each other's ports).
+- `bool rumble(uint32_t ref, float low, float high, uint32_t ms)`: Rumbles a device's low and high motors (0..1) for `ms`; false when it can't.
+- `bool rumbleTriggers(uint32_t ref, float left, float right, uint32_t ms)`: the trigger motors (Xbox One and later)
+- `bool setLed(uint32_t ref, glm::vec3 rgb)`: Sets a device's light colour; false when it has none.
+- `void identify(uint32_t ref)`: rumble + LED flash where supported
+- `void setPadsMuted(bool muted)`: Controllers muted (the editor on a controller, task 79): bindings read 0 from pads and joysticks, so the game doesn't hear them; the devices' own state (Device::padButtonDown) still reads them.
+- `bool padsMuted() const`: True while setPadsMuted(true) holds.
+- `std::string describe(const InputSource& s) const`: "Keyboard W", "Pad Cross", "HOSAS #2 Button 5"
+- `struct CaptureOptions`: Rebinding: press a combination, release to finish. Earlier inputs still held become modifiers (Ctrl, a HOSAS shift button, LB).
+- `struct Captured`: What a capture found: the button or axis and the modifiers held.
+- `enum class CaptureStatus : uint8_t`: How a capture is going: idle, listening, done or cancelled.
+- `void beginCapture(const CaptureOptions& options)`: Starts listening for the next button or axis the player uses (to bind a key).
+- `void cancelCapture()`: Stops listening.
+- `CaptureStatus captureStatus() const`: How the capture is going.
+- `const Captured& captured() const`: What the capture found.
+- `void takeTapeEvents(std::vector<SDL_Event>& out)`: Replays (ENG-F54, engine/src/backends/sdl/TestHarness.h PadTapeChange): what the pads and sticks did since the last call, as tape events (the first call lists every non-zero control); with tape playback on, poll() leaves them alone (the real ones read zero) and the tape's events set them in handleEvent, on a stand-in device when this machine lacks it.
+- `void recordTapeChanges(Application& app)`: Hands this frame's pad changes to the app's input tape while it records.
+- `void setTapePlayback(bool on)`: Lets a tape play the pads (real pads then read zero).
+- `bool tapePlayback() const`: True while a tape plays the pads.
+- `nlohmann::json saveDevices() const`: Aliases and swapped identities, as JSON (lives next to the bindings).
+- `void loadDevices(const nlohmann::json& j)`: Reads back what saveDevices() wrote.

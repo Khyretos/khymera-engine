@@ -1,0 +1,69 @@
+# khy/BigCrowd.h
+
+Credit: original for the goals, the neighbour grid on the GPU and the rest (task 60: no source found in the code, docs or notes, so written here). Related, not known as the source: the uniform-grid neighbour search of Green 2008, "Particle Simulation using CUDA" (NVIDIA). The shortest-path tree over the links is Dijkstra's (credit in Hearing.cpp).
+
+- `enum class CrowdAction : uint8_t`: What a person (or an animal) does: each is one baked clip of the body (a body that lacks one does Idle instead). Sixteen at most: the look packs the action in four bits (CrowdAgentGpu::look). The last eight are mostly for animals (docs/WILDLIFE.md): Trot, Eat (graze), Drink, Sleep, Look (alert, head up), Call (a howl, a roar), Attack, Swim.
+- `const char* crowdActionName(CrowdAction action)`: The name of a crowd action.
+- `const std::vector<std::string>& crowdClipNames(CrowdAction action)`: The clip names tried for an action, in order (case-insensitive, the part after any "Armature|"): Universal Animation Library names first.
+- `bool crowdActionMoves(CrowdAction action)`: True for the actions that travel (Walk, Run, Trot, Swim): their clips get a speed.
+- `struct CrowdVertex`: One vertex of a baked body (40 bytes): bone indices and weights in bytes.
+- `struct CrowdClipBake`: One baked clip of a crowd body: its frames, rate, length and speed.
+- `struct CrowdBakeOptions`: How to bake a crowd body: frame rate and how many triangles each level keeps.
+- `ModelData withClipsFrom(const ModelData& body, const std::vector<const ModelData*>& sources)`: `body` with the clips of every one of `sources` added (each retargeted by bone name onto the body's skeleton; a source that matches fewer than 8 bones is skipped): an animal whose clips come one file an action (Malbers' "Bear Idle.FBX", "Bear Walk.FBX", ...). Clips keep their names.
+- `bool crowdPalette(const std::string& albedo, std::vector<uint8_t>& rgba, uint32_t& width, uint32_t& height)`: A body drawn in its materials' flat colours (no part has a texture, e.g. Quaternius' farm animals) gets CrowdBodyBake::albedo "palette:RRGGBB,...": one column a material, its vertices' UVs on it. This is that picture (RGBA8, sRGB as ModelMaterial::baseColor is drawn). False for any other name.
+- `struct CrowdBodyBake`: A body ready for the GPU. Faces +Z with its feet at y = 0, in metres.
+- `struct Range`: A first index and a count.
+- `int cardWidth() const`: The width of the impostor card.
+- `int cardHeight() const`: The height of the impostor card.
+- `size_t triangleCount(int level) const`: How many triangles a level has.
+- `CrowdBodyBake bakeCrowdBody(const ModelData& body, const ModelData& clips, const CrowdBakeOptions& options = {})`: Bakes `body` (a skinned model) with the clips of `clips` (any skeleton: retargeted by bone name; pass the body itself when it has its own). Throws std::runtime_error when the body has no skin or too many bones (255).
+- `const glm::vec4* crowdPaletteFrame(const CrowdBodyBake& bake, CrowdAction action, float seconds)`: The skin matrix rows of `bake` for an action at `seconds` (nearest frame), as the shader reads them.
+- `glm::vec3 crowdSkinPosition(const CrowdBodyBake& bake, const glm::vec4* frame, const CrowdVertex& v)`: A vertex posed as the shader does (nearest frame): for tests and the card baker.
+- `void crowdPackUv(const glm::vec2& uv, uint8_t out[4])`: The 16-bit UV pair a card texel stores, and back.
+- `glm::vec2 crowdUnpackUv(const uint8_t in[4])`: The UV pair back from a card texel's 4 bytes.
+- `struct CrowdAgentGpu`: One person, as the GPU reads them (32 bytes; engine/shaders/crowd_common.glsl).
+- `inline float crowdSpareScale(float scale)`: CrowdAgentGpu::spare for a body drawn `scale` times its baked size (0..2: a young animal).
+- `uint32_t crowdPackLook(uint32_t body, uint32_t layer, CrowdAction action, CrowdAction from, float blend)`: CrowdAgentGpu::look from its parts (blend 0..1 to 0..255).
+- `struct CrowdWalkMap`: Where a town's people can walk: points on the pavement joined by links. A link over a road is a crossing: it opens when its light is green.
+- `struct Node`: A walkway point and how wide the walkway is there.
+- `struct Link`: A link between two walkway nodes: a pavement or a crossing.
+- `uint32_t addNode(const glm::vec3& pos, float width = 2.0f)`: Adds a walkway node; returns its number.
+- `void link(uint32_t a, uint32_t b, int crossing = -1)`: Links two nodes.
+- `struct CrowdSpot`: A place people stop at: a bench to sit on, a corner to chat at, a busker's audience, a shop window.
+- `struct CrowdTownSettings`: How the town's people walk: speed, how much it varies, how many jog, and how often they stop.
+- `class CrowdTown`: The walkers of a town: a fixed-tick simulation on the CPU, every walker in two phases (decide in parallel from last tick's state, then apply), so worker threads never race and the result doesn't depend on how many there are. Same seed, same map, same ticks: the same town (docs/DETERMINISM.md).
+- `struct Walker`: One walker's state: where, how fast, its body and look, where it is going, what it is doing.
+- `void setMap(CrowdWalkMap map)`: Gives the town its map.
+- `struct Prepared`: A map and its places made ready without a town: the routes are every node's shortest way to every other (hundreds of milliseconds for a town of a thousand nodes), so a game makes them on a worker thread and puts them in with use() in one quick step (task 217c: the crowd town's 650 ms frame).
+- `static Prepared prepare(CrowdWalkMap map, std::vector<CrowdSpot> spots)`: Safe on any thread: touches no town.
+- `void use(Prepared p)`: The same as setMap(p.map) then setSpots(p.spots), without the work.
+- `void setGround(std::function<bool(float x, float z, float& y)> ground)`: Ground under the walkers off the town's flat pavements (a trail over the hills to a cottage): true and its height at (x, z), or false to keep the height they have. Called from step's worker threads: it must be safe to call from several at once.
+- `const CrowdWalkMap& map() const`: The walkways.
+- `void setSpots(std::vector<CrowdSpot> spots)`: The places people stop at; each is joined to its nearest pavement node.
+- `const std::vector<CrowdSpot>& spots() const`: Those places.
+- `void moveSpot(int spot, const glm::vec3& pos)`: Moves a spot (a cottage's bed once the cottage stands on the island), and whoever is at it.
+- `CrowdTownSettings& settings()`: How they walk, to change.
+- `const CrowdTownSettings& settings() const`: How they walk.
+- `void setBodyClips(std::vector<BodyClips> clips)`: Gives the town the clips of each body.
+- `static BodyClips clipsOf(const CrowdBodyBake& bake)`: The clips of a baked body.
+- `void populate(uint32_t count, const std::vector<uint32_t>& layersPerBody, uint64_t seed)`: `count` walkers with bodies 0..bodies-1 and their `layers` colour variants (per body), placed along the pavements.
+- `void clear()`: Removes every walker.
+- `size_t size() const`: How many walkers there are.
+- `const std::vector<Walker>& walkers() const`: The walkers.
+- `void step(float dt, TaskPool* pool = nullptr)`: One tick. `pool` may be null (one thread).
+- `void write(std::vector<CrowdAgentGpu>& out, float alpha) const`: The walkers as the GPU reads them, `alpha` of the way from the last tick to this one.
+- `bool lightGreen(int group) const`: The light of crossing group 0 is green (group 1 is green when it isn't).
+- `uint64_t ticks() const`: Ticks run so far.
+- `uint64_t stateHash() const`: A hash of every walker's state (determinism tests).
+- `bool hidden(size_t i) const`: Directing walkers from outside (khy::LifeSim, docs/LIVING_TOWN.md): a walker can go into a building (hidden: not moved, not drawn, skipped by everyone's avoidance), come out at a node, be sent to a node (it walks there by the shortest way, waits at the lights, and stands there: Arrived), or take a place at a spot until released. A walker nobody directs wanders as before. Call these between steps.
+- `void hide(size_t i)`: Into a building: off its spot or chat, not moved, not drawn, nobody's avoidance (see above).
+- `void show(size_t i, uint32_t node)`: Out at `node` (its door), standing; the next sendTo or release says where to.
+- `void sendTo(size_t i, uint32_t node)`: Walks to `node` by the shortest way and stands there (Arrived); a hidden walker comes out at its nearest node first.
+- `bool claimSpot(size_t i, int spot)`: Walks to a free place at `spot` and stays until released; false when the spot is full.
+- `static glm::vec3 seatPoint(const CrowdSpot& sp, int seat, int seats)`: Where the one at place `seat` of `seats` at spot `sp` stands: in a line (CrowdSpot::row), round the spot (spread, a sunflower pattern) or on the point itself. Indoors nobody's avoidance moves them, so this alone keeps two people apart (task 133i).
+- `void release(size_t i)`: Lets go of a directed walker: it leaves its spot and wanders on.
+- `bool arrived(size_t i) const`: Whether a walker sent somewhere has arrived.
+- `bool spotTaken(int spot) const`: Whether someone has a place at `spot` now (taken or on the way).
+- `float routeLength(uint32_t from, uint32_t to, int* crossings = nullptr) const`: Metres along the walkways from one node to another (the way walkers take; 0 when there is none), and how many crossings with lights it takes.
+- `uint32_t nearestNode(const glm::vec3& pos) const`: The node nearest `pos` on the ground plane.
+- `enum State : uint8_t`: What a walker is doing: walking, waiting, going to a spot, at a spot, chatting or arrived.

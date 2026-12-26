@@ -1,0 +1,52 @@
+# khy/PoweredRagdoll.h
+
+A powered ragdoll for a fighter (task 196): hits land on the body part they touch, a balance controller decides what the whole body does, a limp body keeps some muscle tone, and a fallen body gets up by itself. Pure CPU, physics-agnostic: it says what to drive (khy::RagdollDrive, for IRagdollPhysics::driveRagdoll) and the game (ScriptRagdoll for Lua's ragdoll.*) moves the bodies and skins from them. tests/test_powered_ragdoll.cpp.
+
+- `struct PoweredRagdollSettings`: How the fighter reacts to hits: how much it absorbs, when it flinches, staggers or falls, and how it gets up.
+- `enum class HitReaction : uint8_t`: How a hit was taken: none, flinch, stagger, fall or braced.
+- `const char* toString(HitReaction r)`: The reaction's name.
+- `enum class FallCause : uint8_t`: Why a body went limp: a hit past what it takes, the combat said so (knocked down, killed), or while reacting it leaned past fallTilt, sank past fallDrop, or ran out of balance.
+- `const char* toString(FallCause c)`: the cause's name, for logs
+- `HitReaction hitReaction(float speed, float balance, float brace, bool forceFall, const PoweredRagdollSettings& s)`: The rule above, alone: what a push of `speed` m/s does to a body at `balance` 0..1 with a guard braced `brace` 0..1. `forceFall` (the combat says knocked down or killed) always falls.
+- `glm::vec3 capturePoint(const glm::vec3& pelvisGround, const glm::vec3& velocity, float pelvisHeight)`: Where the body has to step to stop (the linear inverted pendulum's capture point): the pelvis's ground point plus its horizontal velocity x sqrt(height / g).
+- `class PoweredRagdoll`: A ragdoll that holds its animated pose with motors, and goes limp when hit hard.
+- `enum class State : uint8_t`: What the body is doing: animated, reacting, limp, rising or settling.
+- `bool valid() const`: True when it is set up.
+- `const RagdollDesc& desc() const`: The ragdoll's description.
+- `RagdollDesc& desc()`: The ragdoll's description, to change.
+- `Settings& settings()`: The settings, to change.
+- `const Settings& settings() const`: The settings.
+- `HitReaction hit(int body, const glm::vec3& push, float brace, bool forceFall, const glm::vec3& towardAttacker = glm::vec3(0.0f), const glm::vec3& guardFacing = glm::vec3(0.0f))`: What a hit does (the rule above) and the muscles it weakens. `body`: the struck body (nearest to the hit point), `push` m/s. The caller gives the bodies the push itself: pushFor() says how much each gets. `attacker`: where the blow came from (the braced lean). `guardFacing` (world, flat; zero = the guard covers every side): the way the shield or guard faces. A blow from outside braceArc (+ braceFade) of it meets no guard (`brace` counts for nothing), one from the shield side meets it whole.
+- `void setWallQuery(std::function<float(const glm::vec3&, const glm::vec3&)> distanceTo)`: The distance to a wall from a point along a direction (m; negative: none within reach): with it a blow that pushes the body back toward a wall closer than wallReach cuts the step or slide short and hits the wall with what is left (wallImpact: extra stagger, damage, a fall when hard enough).
+- `float wallImpact() const`: The speed the last hit hit a wall with (m/s, 0: none).
+- `float wallDamage() const`: The damage the last hit's wall impact asks the game to take (wallImpact x Settings::wallDamage).
+- `const std::vector<glm::vec3>& pushes() const`: The velocity change for each body from the last hit (empty if none): the struck body takes it all, a stagger moves the pelvis a little, a fall sends the whole body.
+- `void goLimp()`: Everything limp now (no hit needed): a fall from a height, a death.
+- `void update(float dt, const std::vector<glm::mat4>& bodyWorld, const std::vector<glm::mat4>& animTargets)`: Every frame while physical(). `bodyWorld`: the bodies as the physics has them now; `animTargets`: the bodies as the clip has them at `root` (ragdollTargetsFromPose of the animated skeleton, world space; the caller recomputes them at root() every frame).
+- `RagdollDrive drive() const`: What the joint motors should do now: the clip's targets (with the braced lean and a buckled knee), each joint's strength and the balance assist. Empty while animated.
+- `State state() const`: What the body is doing.
+- `bool physical() const`: True when physics is moving the body (not the animation).
+- `float skinBlend() const`: Settling: 0..1 from the ragdoll's pose back to the clip.
+- `float rise() const`: Rising: 0..1 of the way up.
+- `float balance() const`: 0..1: what the body has left to stay up with
+- `float jointStrength(int joint) const`: 0..1 of joint's motor (hits near it weaken it)
+- `float stateTime() const`: seconds in the current state
+- `float buckle() const`: how far a leg hit has buckled the knees now (0 none, 1 full)
+- `int pelvisIndex() const`: the pelvis part's index (-1: none), for traces and tests
+- `float reactBudget() const`: Reacting: how long this reaction may last (reactSeconds or staggerSeconds).
+- `float tilt() const`: The torso's lean from its target (degrees), as the last update measured it.
+- `FallCause fallCause() const`: Why it last went limp (None until it has).
+- `int falls() const`: Falls so far (any cause): a game compares it to say "fall" once per fall.
+- `const glm::vec3& root() const`: Where the body stands (feet on the floor) and faces, for the game to put the character's root (and its combat feet) there while the ragdoll is physical. Stepping moves it; a braced hit slides it; lying and rising it is under the pelvis.
+- `const glm::vec3& facing() const`: flat unit direction
+- `void setRoot(const glm::vec3& root, const glm::vec3& facing)`: Puts the root (and the way it faces) there; the pelvis height is measured from it.
+- `void setFloorQuery(std::function<float(const glm::vec3&)> floorAt)`: The floor's height under a world point (the face-down get-up's hands go on it). Unset: the floor is flat, as the lying body has it.
+- `bool faceUp() const`: The body lies face up (rising sits up toward the feet) or down (pushes up toward the head).
+- `const glm::vec3& footTarget(int leg) const`: Stepping: the feet's planned places (world, on the floor) and how far through the swing the moving foot is (0..1, -1 = both planted). Leg 0 left, 1 right.
+- `int steppingLeg() const`: the leg in the air (-1: both planted)
+- `float stepPhase() const`: 0..1 through the swing, -1 planted
+- `int stepsTaken() const`: steps since this reaction began
+- `void plantFeet(const glm::vec3& left, const glm::vec3& right)`: Plants the feet where the clip has them now (on entering Reacting the caller passes them).
+- `float footLift(float t) const`: How far a foot lifts on the way at phase t (0..1).
+- `float braceLeanDegrees() const`: The lean the braced guard adds to the torso target (degrees, about this axis), easing out.
+- `const glm::vec3& braceLeanAxis() const`: the axis braceLeanDegrees turns about

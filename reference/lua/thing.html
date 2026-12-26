@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>thing · Khymera manual</title><meta name="description" content="Things made of parts - add and remove a model, light, trigger area, body or your own state while the game runs, and find things by their parts."><link rel="canonical" href="https://khyretos.github.io/khymera-engine/reference/lua/thing.html">
+<meta property="og:site_name" content="Khymera Engine"><meta property="og:title" content="thing · Khymera manual"><meta property="og:description" content="Things made of parts - add and remove a model, light, trigger area, body or your own state while the game runs, and find things by their parts."><meta property="og:image" content="https://khyretos.github.io/khymera-engine/_static/og-image.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<link rel="alternate" type="text/markdown" href="thing.md" title="This page as Markdown">
+<link rel="icon" href="../../_static/favicon.ico" sizes="48x48"><link rel="icon" href="../../_static/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../../_static/apple-touch-icon.png"><meta name="theme-color" content="#0A0A0A">
+<link rel="stylesheet" href="../../_static/book.css">
+<script src="../../_static/theme.js"></script>
+</head><body class="kind-gen page-thing">
+<a class="skip" href="#content">Skip to the text</a>
+<div class="layout">
+<aside class="sidebar" id="sidebar" aria-label="The manual">
+<a class="brand" href="../../index.html"><img class="on-dark" src="../../_static/logo.png" alt=""><img class="on-light" src="../../_static/mark-light.svg" alt=""><span>Khymera Engine<small>Manual</small></span></a>
+<form class="search" action="../../search.html" role="search"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 10m-7 0a7 7 0 1 0 14 0a7 7 0 1 0 -14 0" /><path d="M21 21l-6 -6" /></svg><input name="q" type="search" autocomplete="off" placeholder="Search the manual" aria-label="Search the manual"><kbd>/</kbd><div class="results" hidden></div></form>
+<nav class="tree" data-up="../.." data-here="reference/lua/thing.html" aria-label="Chapters"><a href="../../contents.html">Contents</a></nav>
+</aside>
+<div class="main">
+<header class="topbar"><button type="button" class="menu" aria-label="Chapters" aria-controls="sidebar"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l16 0" /><path d="M4 12l16 0" /><path d="M4 18l16 0" /></svg></button><ol class="crumbs"><li><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l-2 0l9 -9l9 9l-2 0" /><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-7" /><path d="M9 21v-6a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v6" /></svg><span class="sr">Home</span></a></li><li><a href="../../parts/reference.html">Reference</a></li><li><a href="../lua-api.html">Lua API</a></li><li aria-current="page">thing</li></ol>
+<div class="tools"><a class="tool" href="thing.md" title="This page as plain Markdown (for AI tools)"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5m0 2a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2z" /><path d="M7 15v-6l2 2l2 -2v6" /><path d="M14 13l2 2l2 -2m-2 2v-6" /></svg><span>Markdown</span></a>
+<button type="button" class="tool theme" aria-label="Light or dark"><svg class="icon dark-only" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454z" /></svg><svg class="icon light-only" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 12m-4 0a4 4 0 1 0 8 0a4 4 0 1 0 -8 0" /><path d="M3 12h1m8 -9v1m8 8h1m-9 8v1m-6.4 -15.4l.7 .7m12.1 -.7l-.7 .7m0 11.4l.7 .7m-12.1 -.7l-.7 .7" /></svg></button></div></header>
+<div class="content-wrap"><main id="content"><article class="doc">
+<p class="kicker">Lua table · module ScriptModule</p>
+<h1 id="thing"><code>thing</code></h1>
+<p class="lead">Things made of parts - add and remove a model, light, trigger area, body or your own state while the game runs, and find things by their parts.</p>
+<h2 id="description">Description<a class="anchor" href="#description">#</a></h2>
+<p>Things and parts (khy/Parts.h, docs/PARTS.md). A thing is a name and a bag of parts. Each kind of part (transform, model, body, light, zone, state, or one you register) describes its fields once; the editor&#x27;s Things panel, saving (things.json) and the network sync all read that description. A light, a zone or a model part makes the real thing at the thing&#x27;s transform part and follows it; add and remove parts at any time (a door that is also flammable and talks) and ask for &quot;everything that has these parts&quot; with thing.query.</p>
+<p class="see-guide"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 4v16h-12a2 2 0 0 1 -2 -2v-12a2 2 0 0 1 2 -2h12z" /><path d="M19 16h-12a2 2 0 0 0 -2 2" /><path d="M9 8h6" /></svg> The guide for this part of the engine: <a href="../../PARTS.html">docs/PARTS.md</a></p>
+<h2 id="functions">Functions<a class="anchor" href="#functions">#</a></h2>
+<div class="table-wrap"><table class="summary"><thead><tr><th>Returns</th><th>Function</th><th>What it does</th></tr></thead><tbody>
+<tr><td><code class="type">boolean</code></td><td><a href="#add"><code>thing.add(id, kind, fields?)</code></a></td><td>Adds a part to a thing while the game runs.</td></tr>
+<tr><td><code class="type">integer</code></td><td><a href="#create"><code>thing.create(opts)</code></a></td><td>Makes a thing, optionally with parts; returns its id.</td></tr>
+<tr><td><code class="type">nothing</code></td><td><a href="#destroy"><code>thing.destroy(id)</code></a></td><td>Removes a thing and all its parts.</td></tr>
+<tr><td><code class="type">integer|nil</code></td><td><a href="#find"><code>thing.find(name)</code></a></td><td>The id of the first thing with that name, or nil.</td></tr>
+<tr><td><code class="type">any</code></td><td><a href="#get"><code>thing.get(id, kind, field?)</code></a></td><td>A field of a part, or the whole part as a table.</td></tr>
+<tr><td><code class="type">boolean</code></td><td><a href="#has"><code>thing.has(id, kind)</code></a></td><td>Does the thing have a part of that kind?</td></tr>
+<tr><td><code class="type">table</code></td><td><a href="#kinds"><code>thing.kinds()</code></a></td><td>The kinds of part there are and the fields each describes.</td></tr>
+<tr><td><code class="type">table</code></td><td><a href="#query"><code>thing.query(kinds)</code></a></td><td>Every thing that has all of these parts, oldest first.</td></tr>
+<tr><td><code class="type">nothing</code></td><td><a href="#register"><code>thing.register(opts)</code></a></td><td>Describes a new kind of part of your own; no C++ needed.</td></tr>
+<tr><td><code class="type">boolean</code></td><td><a href="#remove"><code>thing.remove(id, kind)</code></a></td><td>Takes a part off a thing.</td></tr>
+<tr><td><code class="type">nothing</code></td><td><a href="#set"><code>thing.set(id, kind, field, value?)</code></a></td><td>Changes a field of a part (a number is clamped to the field&#x27;s range).</td></tr>
+</tbody></table></div>
+<h2 id="function-descriptions">Function descriptions<a class="anchor" href="#function-descriptions">#</a></h2>
+<section class="api-fn" id="add"><h3><code>thing.add(id, kind, fields?) -&gt; ok</code><a class="anchor" href="#add">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Adds a part to a thing while the game runs.</p>
+<p>Adds a part of a kind with the given fields (the rest are the defaults). A thing has one part of each kind.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>id</code></td><td><code>integer</code></td><td></td><td>The thing</td></tr><tr><td><code>kind</code></td><td><code>string</code></td><td></td><td>transform, model, body, light, zone, state or one you registered</td></tr><tr><td><code>fields</code> <span class="badge">optional</span></td><td><code>table</code></td><td></td><td>field = value</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>ok</code> <code>boolean</code>: false and a reason when it can&#x27;t</li></ul>
+<p class="api-label">Errors</p><ul class="errors"><li>no kind of part called that</li></ul>
+<p class="api-label">Used in these recipes</p><div class="recipe-strip">
+<a class="recipe" href="../../cookbook/gameplay.html"><span>Three kinds of object made from parts, with no new C++: a lamp (a transform and a light), a door (a trigger area, some state, and later flammable) and a barrel (a model and a body)</span></a>
+</div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptParts.cpp#L294">engine/src/ScriptParts.cpp:294</a></p>
+</section>
+<section class="api-fn" id="create"><h3><code>thing.create(opts) -&gt; id</code><a class="anchor" href="#create">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Makes a thing, optionally with parts; returns its id.</p>
+<p>parts is a table of kind = {fields}, for example parts = {transform = {pos = Vec(0, 1, 0)}, light = {intensity = 3}}. A field a kind does not have, or a value that does not fit, is an error.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>opts</code></td><td><code>table</code></td><td></td><td>The thing</td></tr><tr><td><code>opts.name</code> <span class="badge">optional</span></td><td><code>string</code></td><td></td><td>What thing.find looks for</td></tr><tr><td><code>opts.parts</code> <span class="badge">optional</span></td><td><code>table</code></td><td></td><td>kind = {field = value}</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>id</code> <code>integer</code>: The thing</li></ul>
+<p class="api-label">Errors</p><ul class="errors"><li>a part does not fit its kind</li></ul>
+<div class="code" data-lang="lua"><div class="code-bar"><span>Example</span><button type="button" class="copy" aria-label="Copy the code"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></svg><span>Copy</span></button></div><pre><code class="language-lua"><span class="t-k">local</span> lamp = <a class="t-api" href="thing.html#create" title="Engine function: open its page">thing.create</a>{name = <span class="t-s">"lamp"</span>, parts = {transform = {pos = <a class="t-api" href="Vec.html#vec">Vec</a>(<span class="t-n">0</span>, <span class="t-n">2</span>, <span class="t-n">0</span>)}, light = {intensity = <span class="t-n">3</span>, range = <span class="t-n">8</span>}}}</code></pre></div>
+<p class="api-label">Used in these recipes</p><div class="recipe-strip">
+<a class="recipe" href="../../cookbook/gameplay.html"><span>Three kinds of object made from parts, with no new C++: a lamp (a transform and a light), a door (a trigger area, some state, and later flammable) and a barrel (a model and a body)</span></a>
+</div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptParts.cpp#L259">engine/src/ScriptParts.cpp:259</a></p>
+</section>
+<section class="api-fn" id="destroy"><h3><code>thing.destroy(id)</code><a class="anchor" href="#destroy">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Removes a thing and all its parts.</p>
+<p>The real lights, zones and models go with it.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>id</code></td><td><code>integer</code></td><td></td><td>The thing</td></tr></tbody></table></div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptParts.cpp#L289">engine/src/ScriptParts.cpp:289</a></p>
+</section>
+<section class="api-fn" id="find"><h3><code>thing.find(name) -&gt; id</code><a class="anchor" href="#find">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">The id of the first thing with that name, or nil.</p>
+<p>Finds a thing by its name.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>name</code></td><td><code>string</code></td><td></td><td>The thing&#x27;s name</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>id</code> <code>integer</code>|<code>nil</code>: The thing</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptParts.cpp#L353">engine/src/ScriptParts.cpp:353</a></p>
+</section>
+<section class="api-fn" id="get"><h3><code>thing.get(id, kind, field?) -&gt; value</code><a class="anchor" href="#get">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">A field of a part, or the whole part as a table.</p>
+<p>With a field name, the value (numbers, words, true/false, Vec); without, a table of every field. nil when there is no such part or field.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>id</code></td><td><code>integer</code></td><td></td><td>The thing</td></tr><tr><td><code>kind</code></td><td><code>string</code></td><td></td><td>The kind of part</td></tr><tr><td><code>field</code> <span class="badge">optional</span></td><td><code>string</code></td><td></td><td>One field</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>value</code> <code>any</code>: The value, or a table of values</li></ul>
+<p class="api-label">Used in these recipes</p><div class="recipe-strip">
+<a class="recipe" href="../../cookbook/gameplay.html"><span>Three kinds of object made from parts, with no new C++: a lamp (a transform and a light), a door (a trigger area, some state, and later flammable) and a barrel (a model and a body)</span></a>
+</div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptParts.cpp#L315">engine/src/ScriptParts.cpp:315</a></p>
+</section>
+<section class="api-fn" id="has"><h3><code>thing.has(id, kind) -&gt; has</code><a class="anchor" href="#has">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Does the thing have a part of that kind?</p>
+<p>True when the thing has the part.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>id</code></td><td><code>integer</code></td><td></td><td>The thing</td></tr><tr><td><code>kind</code></td><td><code>string</code></td><td></td><td>The kind of part</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>has</code> <code>boolean</code>: Whether it has it</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptParts.cpp#L310">engine/src/ScriptParts.cpp:310</a></p>
+</section>
+<section class="api-fn" id="kinds"><h3><code>thing.kinds() -&gt; kinds</code><a class="anchor" href="#kinds">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">The kinds of part there are and the fields each describes.</p>
+<p>A list of {name, tip, open, fields = {{name, type, min, max, default, tip, unit, options}}}. The inspector draws from the same description.</p>
+
+<p class="api-label">Gives back</p><ul class="returns"><li><code>kinds</code> <code>table</code>: The descriptions</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptParts.cpp#L380">engine/src/ScriptParts.cpp:380</a></p>
+</section>
+<section class="api-fn" id="query"><h3><code>thing.query(kinds) -&gt; ids</code><a class="anchor" href="#query">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Every thing that has all of these parts, oldest first.</p>
+<p>Cheap enough for 10,000 things every frame (0.3 ms for a three-part query, against a 16.7 ms frame).</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>kinds</code></td><td><code>table</code></td><td></td><td>A list of kinds: {&quot;model&quot;, &quot;state&quot;}</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>ids</code> <code>table</code>: A list of thing ids</li></ul>
+<div class="code" data-lang="lua"><div class="code-bar"><span>Example</span><button type="button" class="copy" aria-label="Copy the code"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></svg><span>Copy</span></button></div><pre><code class="language-lua"><span class="t-k">for</span> _, id <span class="t-k">in</span> <span class="t-bi">ipairs</span>(<a class="t-api" href="thing.html#query" title="Engine function: open its page">thing.query</a>{<span class="t-s">"state"</span>, <span class="t-s">"zone"</span>}) <span class="t-k">do</span> <span class="t-bi">print</span>(<a class="t-api" href="thing.html#get" title="Engine function: open its page">thing.get</a>(id, <span class="t-s">"state"</span>, <span class="t-s">"line"</span>)) <span class="t-k">end</span></code></pre></div>
+<p class="api-label">Used in these recipes</p><div class="recipe-strip">
+<a class="recipe" href="../../cookbook/gameplay.html"><span>Three kinds of object made from parts, with no new C++: a lamp (a transform and a light), a door (a trigger area, some state, and later flammable) and a barrel (a model and a body)</span></a>
+</div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptParts.cpp#L359">engine/src/ScriptParts.cpp:359</a></p>
+</section>
+<section class="api-fn" id="register"><h3><code>thing.register(opts)</code><a class="anchor" href="#register">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Describes a new kind of part of your own; no C++ needed.</p>
+<p>A kind with fields: {name, type = float|int|bool|string|vec3|colour|enum, default, min, max, tip, unit, options, sync = bits}. The editor, saving and the network sync handle it from the description.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>opts</code></td><td><code>table</code></td><td></td><td>The kind</td></tr><tr><td><code>opts.name</code></td><td><code>string</code></td><td></td><td>The kind&#x27;s name</td></tr><tr><td><code>opts.tip</code> <span class="badge">optional</span></td><td><code>string</code></td><td></td><td>What it is</td></tr><tr><td><code>opts.fields</code> <span class="badge">optional</span></td><td><code>table</code></td><td></td><td>A list of field descriptions</td></tr><tr><td><code>opts.open</code> <span class="badge">optional</span></td><td><code>boolean</code></td><td></td><td>Any other field may be set</td></tr></tbody></table></div>
+<p class="api-label">Errors</p><ul class="errors"><li>the name is taken or a field is wrong</li></ul>
+<p class="api-label">Used in these recipes</p><div class="recipe-strip">
+<a class="recipe" href="../../cookbook/gameplay.html"><span>Three kinds of object made from parts, with no new C++: a lamp (a transform and a light), a door (a trigger area, some state, and later flammable) and a barrel (a model and a body)</span></a>
+</div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptParts.cpp#L430">engine/src/ScriptParts.cpp:430</a></p>
+</section>
+<section class="api-fn" id="remove"><h3><code>thing.remove(id, kind) -&gt; ok</code><a class="anchor" href="#remove">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Takes a part off a thing.</p>
+<p>The real light, zone or model of the part goes.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>id</code></td><td><code>integer</code></td><td></td><td>The thing</td></tr><tr><td><code>kind</code></td><td><code>string</code></td><td></td><td>The kind of part</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>ok</code> <code>boolean</code>: Whether it had that part</li></ul>
+<p class="api-label">Used in these recipes</p><div class="recipe-strip">
+<a class="recipe" href="../../cookbook/gameplay.html"><span>Three kinds of object made from parts, with no new C++: a lamp (a transform and a light), a door (a trigger area, some state, and later flammable) and a barrel (a model and a body)</span></a>
+</div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptParts.cpp#L306">engine/src/ScriptParts.cpp:306</a></p>
+</section>
+<section class="api-fn" id="set"><h3><code>thing.set(id, kind, field, value?)</code><a class="anchor" href="#set">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Changes a field of a part (a number is clamped to the field&#x27;s range).</p>
+<p>thing.set(id, kind, field, value) or thing.set(id, kind, {field = value, ...}). A value that does not fit the field&#x27;s type is an error; an open kind (state) takes any field.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>id</code></td><td><code>integer</code></td><td></td><td>The thing</td></tr><tr><td><code>kind</code></td><td><code>string</code></td><td></td><td>The kind of part</td></tr><tr><td><code>field</code></td><td><code>string</code>|<code>table</code></td><td></td><td>A field name, or a table of fields</td></tr><tr><td><code>value</code> <span class="badge">optional</span></td><td><code>any</code></td><td></td><td>The value when field is a name</td></tr></tbody></table></div>
+<p class="api-label">Errors</p><ul class="errors"><li>the thing has no such part</li><li>the value does not fit</li></ul>
+<p class="api-label">Used in these recipes</p><div class="recipe-strip">
+<a class="recipe" href="../../cookbook/gameplay.html"><span>Three kinds of object made from parts, with no new C++: a lamp (a transform and a light), a door (a trigger area, some state, and later flammable) and a barrel (a model and a body)</span></a>
+</div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptParts.cpp#L338">engine/src/ScriptParts.cpp:338</a></p>
+</section>
+</article><nav class="pager" aria-label="Previous and next"><a class="prev" href="terrain.html"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l14 0" /><path d="M5 12l6 6" /><path d="M5 12l6 -6" /></svg><span><small>Previous</small>terrain</span></a><a class="next" href="timeline.html"><span><small>Next</small>timeline</span><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l14 0" /><path d="M13 18l6 -6" /><path d="M13 6l6 6" /></svg></a></nav><section class="backlinks"><h2>Pages that link here</h2><ul><li><a href="../../PARTS.html">Things made of parts</a></li></ul></section>
+<footer class="foot"><a href="https://kreative-kompas.com/"><img class="kk-sig on-light" src="../../_static/kk-signature-light.png" alt="A product of Kreative Kompas"><img class="kk-sig on-dark" src="../../_static/kk-signature-dark.png" alt="A product of Kreative Kompas"></a><p>Khymera Engine manual · built 2026-12-26 from <code>docs/</code> by <code>tools/docs_site/book.py</code> ·
+MIT licence · <a href="../../contents.html">Contents</a> · <a href="../../llms.txt">llms.txt</a></p></footer></main>
+<aside class="toc" aria-label="On this page"><p>On this page</p><ul><li class="l2"><a href="#description">Description</a></li><li class="l2"><a href="#functions">Functions</a></li><li class="l2"><a href="#function-descriptions">Function descriptions</a></li><li class="l3"><a href="#add">thing.add</a></li><li class="l3"><a href="#create">thing.create</a></li><li class="l3"><a href="#destroy">thing.destroy</a></li><li class="l3"><a href="#find">thing.find</a></li><li class="l3"><a href="#get">thing.get</a></li><li class="l3"><a href="#has">thing.has</a></li><li class="l3"><a href="#kinds">thing.kinds</a></li><li class="l3"><a href="#query">thing.query</a></li><li class="l3"><a href="#register">thing.register</a></li><li class="l3"><a href="#remove">thing.remove</a></li><li class="l3"><a href="#set">thing.set</a></li></ul></aside></div></div></div>
+<script src="../../nav.js"></script><script src="../../_static/book.js"></script>
+</body></html>

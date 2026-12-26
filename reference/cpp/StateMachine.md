@@ -1,0 +1,106 @@
+# khy/StateMachine.h
+
+Credit: hierarchical states, parallel (orthogonal) regions and history are D. Harel 1987, "Statecharts: a visual formalism for complex systems" (Science of Computer Programming 8(3), doi:10.1016/0167-6423(87)90035-9); the behaviour tree conditions and blackboard are M. Colledanchise and P. Ogren 2018, "Behavior Trees in Robotics and AI: An Introduction" (arXiv:1709.00084). Idea only, nothing copied.
+
+- `enum class Kind : uint8_t`: What a state is: a leaf, a compound with one active child, or a parallel with all active.
+- `enum class History : uint8_t`: What a compound state remembers when re-entered: nothing, shallow or deep history.
+- `const char* kindName(Kind k)`: The kind's name.
+- `const char* historyName(History h)`: The history mode's name.
+- `struct Guard`: When a transition may fire, besides its event. Every part that is set has to hold: a blackboard compare, a named condition (Hooks::condition), a C++ function, and a minimum time in the source state.
+- `std::function<bool(const StateMachine&)> fn`: The yes/no function itself.
+- `bool empty() const`: True when there is no guard (always passes).
+- `enum class Op : uint8_t`: What a transition does: change state, push, or pop back.
+- `struct Transition`: A transition: from a state to a state, on an event, with a guard and an action.
+- `struct AnimLayerSpec`: The animation layer a state's clips play on (G158), usually set on a parallel region at the root: Legs plays on layer 0, Arms on layer 1 masked to the upper body, so a walk and an aim blend as Unity Animator layers do. A state without one plays on its nearest parent's (Definition::layerState). Whoever plays the clips (ScriptStateMachine's playAnimation: ModelModule's AnimPlayer) sets the layer's mask, weight and additive flag from it.
+- `struct State`: One state: its name, path, parent, children and what runs on entry and exit.
+- `class Definition`: The shape of a machine. Built once, then shared read-only by instances.
+- `StateId add(const std::string& name, StateId parent = kRoot, Kind kind = Kind::Leaf)`: ---- Building in C++ (then finalize) --------------------------------- Adds a state under `parent` (kRoot for the top level). A compound's first child is its initial one unless setInitial says otherwise.
+- `StateId add(const std::string& name, const std::string& parent, Kind kind = Kind::Leaf)`: The same with the parent given by name or path.
+- `void setKind(StateId s, Kind k)`: Changes a state's kind (leaf, compound, parallel).
+- `void setInitial(StateId parent, StateId child)`: The child a compound state enters first.
+- `void setHistory(StateId s, History h)`: Whether re-entering the state returns to where it was (shallow or deep history).
+- `void setAnim(StateId s, const std::string& anim, float fade = 0.2f, bool loop = true, float speed = 1.0f)`: The animation the state plays while active: crossfade seconds, looping and speed.
+- `State& state(StateId s)`: A state to edit while building.
+- `int on(StateId from, const std::string& event, StateId to, Guard guard = {})`: from --event--> to. Returns the transition's index (for Hooks::onTransition).
+- `int on(const std::string& from, const std::string& event, const std::string& to, Guard guard = {})`: 
+- `int when(StateId from, Guard guard, StateId to)`: from --(guard / after)--> to, checked every step.
+- `int push(StateId from, const std::string& event, StateId to, Guard guard = {})`: 
+- `int pop(StateId from, const std::string& event, Guard guard = {})`: 
+- `int add(Transition t)`: Adds a transition as given; returns its index.
+- `bool finalize(std::string& error)`: Checks the shape and works out paths and depths. False with `error` set ("state 'Combat': initial 'Run' is not its child").
+- `bool finalized() const`: True once finalize() has succeeded.
+- `static std::shared_ptr<Definition> fromJson(const nlohmann::json& spec, std::string& error)`: A state's "on" maps an event to a target name, to an object {to | push | pop, key/op/value, when (a named condition), after, internal}, or to a list of those (tried in order). "always" lists automatic transitions. "after": seconds, "go": target is the short form of a timed one. "from": "*" in the top-level list means the root, so it works from anywhere. Unknown keys are errors, so a typo is caught.
+- `nlohmann::json toJson() const`: The definition as the JSON fromJson reads.
+- `const std::string& name() const`: ---- Queries -----------------------------------------------------------
+- `void setName(std::string n)`: Names the machine (panels and logs show it).
+- `size_t stateCount() const`: How many states there are (the root included).
+- `const State& state(StateId s) const`: A state by id.
+- `const std::vector<State>& states() const`: Every state, by id.
+- `const std::vector<Transition>& transitions() const`: Every transition, by index.
+- `StateId find(const std::string& nameOrPath) const`: A state by name or dotted path ("Combat.Attack"); kNoState when none.
+- `int eventId(const std::string& event)`: Interns an event name (finalize() does this for every transition).
+- `int findEvent(const std::string& event) const`: An event's id; -1 when no transition uses it.
+- `const std::string& eventName(int id) const`: An event's name by id.
+- `size_t eventCount() const`: How many events the machine knows.
+- `StateId layerState(StateId s) const`: The state whose AnimLayerSpec `s` plays on: itself or its nearest parent with a layer set; kNoState when none has.
+- `bool layered() const`: True when any state sets a layer: then every clip goes through layers (states with none on layer 0).
+- `bool isAncestor(StateId ancestor, StateId s) const`: true when equal too
+- `StateId commonAncestor(StateId a, StateId b) const`: The deepest state that holds both a and b.
+- `const std::vector<StateId>& deepestFirst() const`: States deepest first (ties in definition order): the order events are offered in.
+- `const std::vector<StateId>& statesFor(int event) const`: The states that have a transition on `event` (-1: automatic ones), deepest first: all an event has to look at.
+- `struct Hooks`: What an instance tells the game. Shared by every instance that uses it (one per kind of thing, not per thing), so a set of a thousand machines holds one copy. Every member may be empty.
+- `std::function<void(StateMachine&, StateId)> onEnter`: 
+- `std::function<void(StateMachine&, StateId)> onExit`: 
+- `std::function<void(StateMachine&, StateId, float dt)> onUpdate`: active states, parent first
+- `std::function<void(StateMachine&, int transition)> onTransition`: before its exits
+- `std::function<bool(const StateMachine&, const std::string& name)> condition`: 
+- `struct Snapshot`: Everything an instance is, for saves, replays and rollback: copy it out with capture(), put it back with restore() (no hooks run).
+- `class StateMachine`: A running machine: which states are active, and it reacts to events.
+- `const Definition& definition() const`: The machine's definition.
+- `std::shared_ptr<const Definition> definitionPtr() const`: The definition, shared.
+- `void setHooks(const Hooks* hooks)`: Sets the functions it calls on enter, exit and so on.
+- `void start()`: Enters the root and its initial branch (hooks run). Does nothing when started.
+- `void stop()`: Exits everything (hooks run); start() begins again from the initial states.
+- `[[nodiscard]] bool started() const`: True between start() and stop().
+- `bool send(int event)`: Handles `event` now, or right after the hook that sent it. False when the machine has no such event or the queue is full (kMaxQueue).
+- `bool send(const std::string& event)`: The same by name.
+- `void update(float dt)`: Advances time, runs onUpdate, then the automatic (guard / timed) transitions. Queued events are handled first.
+- `bool go(StateId target)`: Straight to a state, from wherever the machine is (editor, debugging, a script's fsm.go). Push keeps where it was for pop().
+- `bool pushState(StateId target)`: Goes to `target`, keeping where it was for popState().
+- `bool popState()`: Goes back to where the last push was; false when nothing was pushed.
+- `size_t stackDepth() const`: How many pushes are waiting for a pop.
+- `bool isActive(StateId s) const`: True when that state is active.
+- `bool isIn(const std::string& nameOrPath) const`: True when inside the state with that name or path.
+- `float timeIn(StateId s) const`: Seconds `s` has been active (0 when it isn't).
+- `double totalTime() const`: Seconds since the machine started.
+- `std::vector<StateId> activeLeaves() const`: The active leaves, in definition order (one per parallel region).
+- `std::string activePath() const`: "Combat.Attack", or "Body.Legs.Run | Body.Arms.Aim" with parallel regions.
+- `std::string describe() const`: The indented tree with the active states marked; for logs and panels.
+- `ai::Blackboard& blackboard()`: The machine's shared store of values.
+- `const ai::Blackboard& blackboard() const`: The shared store (read only).
+- `Snapshot capture() const`: Saves where the machine is, to put back later.
+- `[[nodiscard]] bool restore(const Snapshot& s)`: False (and nothing changed) when the snapshot is for another shape.
+- `nlohmann::json save() const`: Where the machine is, as JSON (load puts it back).
+- `[[nodiscard]] bool load(const nlohmann::json& j, std::string& error)`: Puts back what save() wrote; false with `error` for JSON that isn't one.
+- `uint64_t transitionsTaken() const`: Counters for tests and the profiler.
+- `uint64_t chainLimitHits() const`: Times automatic transitions hit kMaxChain in one step (two states sending each other back).
+- `StateId inHook() const`: The state whose hook is running, or kNoState.
+- `class MachineSet`: A pool of machines of one Definition for things that come in hundreds: crowds, bullets, guards. Handles stay valid until removed (a reused slot gets a new generation, so an old handle reads as gone). One update() runs them all; counts per state are kept so "how many guards are on alert" is one lookup. The owner field links a machine to an entity / thing id.
+- `struct Handle`: A machine in the set: its slot and the slot's generation (an old handle reads as gone).
+- `bool valid() const`: True when the handle points at a live machine.
+- `Handle add(uint64_t owner)`: Makes and starts a machine for `owner`.
+- `bool remove(Handle h)`: Stops and removes a machine; false for a handle that is gone.
+- `StateMachine* get(Handle h)`: The machine for a handle; null when it is gone.
+- `const StateMachine* get(Handle h) const`: The same, read only.
+- `Handle find(uint64_t owner) const`: The handle of `owner`'s machine (owners are unique within a set).
+- `size_t size() const`: How many machines the set has.
+- `void update(float dt)`: Updates every machine by dt seconds.
+- `void broadcast(const std::string& event)`: Sends an event to every machine (an alarm all guards hear).
+- `size_t countIn(StateId s) const`: How many machines have `s` active right now.
+- `void forEach(const std::function<void(StateMachine&)>& fn)`: Calls fn(machine) for each live one.
+- `const Definition& definition() const`: The set's definition.
+- `Hooks& hooks()`: The functions the set calls.
+- `struct AnimationTarget`: Plays each state's animation as the machine enters it: wire its hooks to an Animator, a ModelModule instance or anything with "play this, fade over that". States without an anim are left alone (a parent's anim keeps playing under a child that has none).
+- `std::function<void(const State& state)> play`: Plays `anim` (a state or clip name), crossfading over `fade` seconds.
+- `Hooks animationHooks(AnimationTarget target, Hooks next = {})`: Hooks whose onEnter plays the entered state's anim on `target` and then calls `next` (the game's own hooks, may be null).
+- `AnimationTarget animatorTarget(Animator& animator)`: A target that crossfades an Animator (khy/Animator.h) to the Animator state named like the state's anim, over the state's fade. The Animator must outlive the machines using it.

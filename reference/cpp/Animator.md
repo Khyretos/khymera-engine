@@ -1,0 +1,67 @@
+# khy/Animator.h
+
+Credit: idea only (product features, no code taken): blend spaces and a crossfading state machine as in Unreal Engine's AnimGraph and Unity's Animator. Rotations are blended by spherical linear interpolation (Shoemake 1985, "Animating Rotation with Quaternion Curves", SIGGRAPH 1985). Character animation on the CPU: sampling, blending, 1D blend spaces and a crossfading state machine — the part of Unreal's AnimGraph / Unity's Animator that every game needs first. Pure data (no GPU), unit-tested; the result goes into ModelModule::boneLocals().
+
+- `struct BoneTRS`: A bone's position, turn and scale.
+- `void blendPoses(const Pose& a, const Pose& b, float weight, Pose& out)`: weight 0 = a, 1 = b
+- `void poseToLocals(const Pose& pose, std::vector<glm::mat4>& locals)`: A pose's bones as local matrices (translate * rotate * scale), resized to fit.
+- `class AnimationSet`: A model's clips converted once to TRS frames (decomposing matrices every frame would cost more than the blending itself).
+- `size_t boneCount() const`: How many bones there are.
+- `size_t clipCount() const`: How many clips there are.
+- `int find(const std::string& part) const`: First clip whose name contains `part` (e.g. "Walk_Loop"), or -1.
+- `const std::string& clipName(int clip) const`: A clip's name (as exported, e.g. "Walk_Loop").
+- `float duration(int clip) const`: A clip's length in seconds (trimmed, when a clip layer trims it).
+- `const Pose& restPose() const`: The bones at rest, as TRS.
+- `void sample(int clip, float time, bool loop, Pose& out) const`: Pose at `time` seconds (wrapped when looping, clamped otherwise).
+- `void setClipLayer(int clip, std::shared_ptr<const ClipLayer> layer)`: Clip edits (khy/AnimEdits.h, applyAnimEdits): a layer over one clip (a trim, bone fixes; null takes it off) and the joint limits held over every clip. sample() lays them on; duration() is then the trimmed length, and sample's time runs from the trim's start.
+- `const ClipLayer* clipLayer(int clip) const`: The layer laid over `clip`, or null.
+- `void setLimitLayer(std::shared_ptr<const LimitLayer> layer)`: The joint limits held over every clip (null takes them off).
+- `const LimitLayer* limitLayer() const`: Those limits, or null.
+- `float sampleRate(int clip) const`: A clip's frames per second (30 when the file gives none).
+- `float fullDuration(int clip) const`: as authored, before a trim
+- `enum class Layers`: Which of them sample() lays on: All (as the game plays it), NoLimits (the trim and fixes: what the checker measures), None (the clip as authored: no trim either, `time` on its own timeline).
+- `void sample(int clip, float time, bool loop, Pose& out, Layers layers) const`: sample() with only `layers` laid on.
+- `void extractRootMotion(const ModelData& model, int bone)`: Root motion (Unreal's "root motion from animation", as data): the horizontal travel of `bone` (the root, or the pelvis for clips made in place-less style) moves out of every clip into a track, so the clip plays in place and the game decides where the capsule goes. `model` gives the bone's parents (assumed not animated).
+- `int removeLift(const ModelData& model, int bone, const std::string& clipPart)`: Vertical travel (a climb or vault authored in place: the pelvis goes up and over, then the clip snaps back) moves out of the clips whose name contains `clipPart`, so a controller that moves the capsule up doesn't lift the body twice. Returns how many clips it changed.
+- `bool removeTravel(const ModelData& model, int bone, int clip)`: Every axis of `bone`'s travel since frame 0 comes out of one clip (a mantle the body now carries, khy/Mantle.h). Parents are posed per frame, so travel on an animated root (root-motion exports) works.
+- `bool offsetBone(const ModelData& model, int bone, int clip, const glm::vec3& delta)`: `bone` moved by `delta` (model space) in every frame of one clip: lines up clips exported with different root heights (a hang clip's hands where the game holds the edge).
+- `bool moveBone(const ModelData& model, int bone, int clip, const std::function<glm::vec3(const glm::vec3& at, const glm::vec3& start, float time)>& to)`: Each frame's model-space position of `bone` replaced by to(at, start, time), `start` being frame 0's and `time` the frame's seconds. What the two above are made of.
+- `std::vector<glm::vec3> boneTrack(const ModelData& model, int bone, int clip, int samples) const`: Model-space position of `bone` through `clip` at `samples` evenly spaced times (the first at 0, the last at the end), parents posed.
+- `bool hasRootMotion() const`: Whether extractRootMotion() set a root bone.
+- `size_t appendClips(const ModelData& model, size_t first)`: Adds `model`'s clips from index `first` on (ModelModule::addAnimations: a retargeted library, mirrored clips) to this set, so players already playing it can play them too. Root motion and packing apply to them the way they did to the others. Returns how many were added.
+- `size_t compress(const AnimCompressionOptions& options, AnimCompressionStats* stats = nullptr)`: Packs every clip (khy/AnimCompress.h): translation, rotation and scale tracks with only the keys the curve needs, 16 bits each. The frames are freed; sample() plays the packed clip within the tolerance. Root motion and lift removal still work: they unpack the clips they edit. Returns how many clips were packed; `stats` adds up their sizes.
+- `bool isPacked(int clip) const`: Whether compress() packed `clip` (false for a clip that isn't there).
+- `glm::vec3 rootTravel(int clip, float from, float to, bool loop) const`: Model-space travel between two clip times (seconds, unwrapped: a looping clip adds a whole cycle's travel per wrap).
+- `float boneStrikeAt(const AnimationSet& set, const ModelData& model, int bone, int clip, int relativeTo = -1)`: Task 175b: a swing's strike in `clip`: the time (seconds from its start) at which `bone` (the weapon hand) is furthest forward (khy::modelForward) while it moves at least a third as fast as its fastest, so the stance before and after doesn't count: where the blade is in front of the swinger, in what it hits. `relativeTo` (the bone an upper-body layer's mask starts under, e.g. pelvis) measures the hand as that layer plays it: riding the base pose's hips, taken here as the rest pose's. -1 when the bone or the clip isn't there or the bone never moves. Samples at 120 per second, speed smoothed over three.
+- `float boneWindUpAt(const AnimationSet& set, const ModelData& model, int bone, int clip, int relativeTo = -1)`: The end of a strike's wind-up: the time before boneStrikeAt where `bone` is furthest back (along the model's forward), measured as boneStrikeAt does. A charged strike holds its pose between 0 and here (khy/ChargedStrike.h). 0 when the bone never goes back before the strike (a jab from the guard); -1 as boneStrikeAt.
+- `float rateToReachAt(float clipAt, float at, float fallback)`: The playback rate that puts clip time `clipAt` at `at` seconds of play (rate = clipAt / at), clamped to 0.4..3 so a clip never crawls or blurs; `fallback` when either is not above 0.
+- `struct BlendSpace1D`: Clips spread along one parameter (usually speed): idle at 0, walk at 1.4 m/s, jog at 3, sprint at 6. The two nearest are blended, and all run at a shared *phase* so feet land together (no foot sliding when walk and jog have different lengths).
+- `struct Point`: One clip at its place on the line.
+- `struct BlendSpace2D`: Clips spread over two parameters (ENG-G19), usually the velocity in the character's own frame: x = sideways (right +), y = forward (m/s). Idle at (0, 0), walk forward at (0, 1.4), jog left at (-3, 0), back at (0, -2)... Any layout: every clip gets a weight by gradient band interpolation (Johansen 2009, what Unity's freeform blend trees use), smooth as the parameters move and exactly one clip on each point. `polar` (the default) measures direction as an angle and speed as a length, so a full-speed diagonal blends forward and right only, never idle. All weighted clips play at one shared phase, like BlendSpace1D.
+- `struct Point`: One clip at its place on the plane.
+- `void blendSpace2DWeights(const BlendSpace2D& space, glm::vec2 at, std::vector<float>& weights)`: The weight of each point (same order) at `at`; they sum to 1.
+- `class Animator`: Plays clips on a character: states, blends and cross-fades between them.
+- `int addClipState(const std::string& name, int clip, bool loop = true, float speed = 1.0f)`: Adds a state that plays one clip; returns its number.
+- `int addBlendState(const std::string& name, BlendSpace1D space, bool loop = true)`: Adds a state that blends clips along one number.
+- `int addBlendState2D(const std::string& name, BlendSpace2D space, bool loop = true)`: Adds a state that blends clips along two numbers.
+- `int findState(const std::string& name) const`: A state's number from its name, or -1.
+- `int stateCount() const`: What tools show (the editor's inspector): the states by index, their clip (-1 for a blend space) and the set they play from.
+- `const std::string& stateName(int state) const`: A state's name.
+- `int stateClip(int state) const`: A state's clip, -1 for a blend space.
+- `bool stateLoops(int state) const`: Whether a state loops.
+- `const AnimationSet& clips() const`: The set it plays from.
+- `float parameter() const`: The blend-space parameter, as setParameter() left it.
+- `glm::vec2 parameter2() const`: The 2D blend space's parameters, as setParameter2() left it.
+- `void play(int state, float fade = 0.2f, bool restart = false)`: Switch state, crossfading over `fade` seconds. Re-playing the current state does nothing unless `restart`.
+- `int current() const`: The state playing now, -1 before the first play().
+- `float stateTime() const`: Seconds spent in the current state, and whether a non-looping state has reached its end (e.g. "Jump_Land" done -> back to move).
+- `bool finished() const`: Whether a non-looping state has played to its end (true with no state).
+- `void setProgress(float fraction)`: Moves the controller times (a vault or climb lasts as long as the obstacle needs): pose the current clip state at `fraction` (0..1) of its length; the next update() stays there instead of advancing.
+- `void setParameter(float value)`: The blend-space parameter (e.g. ground speed in m/s).
+- `void setParameter2(glm::vec2 value)`: A 2D blend space's parameters (e.g. sideways and forward speed, m/s).
+- `void update(float dt)`: Moves the animation forward by dt seconds.
+- `const Pose& pose() const`: The pose now.
+- `glm::vec3 rootMotion() const`: Model-space root travel during the last update(), from clip states (blend spaces are locomotion: the controller moves those). Zero unless the set has root motion.
+- `void addEvent(int state, float fraction, const std::string& name)`: Animation events (khy/AnimEvents.h): `name` at `fraction` (0..1) of a state's cycle, so it works for blend spaces too (a footstep at 0.25 and 0.75 of a walk/jog blend). Several per state, any order.
+- `struct FiredEvent`: What the last update() passed, in time order: only the current state's (one that is fading out reports nothing), each once per pass (a looping state again every cycle), events at 0 on the first update after play(). setProgress() forward reports what it skips over; backward reports nothing.
+- `const std::vector<FiredEvent>& events() const`: The events the last update() passed (see above).

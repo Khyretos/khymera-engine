@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>prefab · Khymera manual</title><meta name="description" content="Prefabs - a model with its own lights, effects, sounds and named points, placed as one."><link rel="canonical" href="https://khyretos.github.io/khymera-engine/reference/lua/prefab.html">
+<meta property="og:site_name" content="Khymera Engine"><meta property="og:title" content="prefab · Khymera manual"><meta property="og:description" content="Prefabs - a model with its own lights, effects, sounds and named points, placed as one."><meta property="og:image" content="https://khyretos.github.io/khymera-engine/_static/og-image.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<link rel="alternate" type="text/markdown" href="prefab.md" title="This page as Markdown">
+<link rel="icon" href="../../_static/favicon.ico" sizes="48x48"><link rel="icon" href="../../_static/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../../_static/apple-touch-icon.png"><meta name="theme-color" content="#0A0A0A">
+<link rel="stylesheet" href="../../_static/book.css">
+<script src="../../_static/theme.js"></script>
+</head><body class="kind-gen page-prefab">
+<a class="skip" href="#content">Skip to the text</a>
+<div class="layout">
+<aside class="sidebar" id="sidebar" aria-label="The manual">
+<a class="brand" href="../../index.html"><img class="on-dark" src="../../_static/logo.png" alt=""><img class="on-light" src="../../_static/mark-light.svg" alt=""><span>Khymera Engine<small>Manual</small></span></a>
+<form class="search" action="../../search.html" role="search"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 10m-7 0a7 7 0 1 0 14 0a7 7 0 1 0 -14 0" /><path d="M21 21l-6 -6" /></svg><input name="q" type="search" autocomplete="off" placeholder="Search the manual" aria-label="Search the manual"><kbd>/</kbd><div class="results" hidden></div></form>
+<nav class="tree" data-up="../.." data-here="reference/lua/prefab.html" aria-label="Chapters"><a href="../../contents.html">Contents</a></nav>
+</aside>
+<div class="main">
+<header class="topbar"><button type="button" class="menu" aria-label="Chapters" aria-controls="sidebar"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l16 0" /><path d="M4 12l16 0" /><path d="M4 18l16 0" /></svg></button><ol class="crumbs"><li><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l-2 0l9 -9l9 9l-2 0" /><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-7" /><path d="M9 21v-6a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v6" /></svg><span class="sr">Home</span></a></li><li><a href="../../parts/reference.html">Reference</a></li><li><a href="../lua-api.html">Lua API</a></li><li aria-current="page">prefab</li></ol>
+<div class="tools"><a class="tool" href="prefab.md" title="This page as plain Markdown (for AI tools)"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5m0 2a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2z" /><path d="M7 15v-6l2 2l2 -2v6" /><path d="M14 13l2 2l2 -2m-2 2v-6" /></svg><span>Markdown</span></a>
+<button type="button" class="tool theme" aria-label="Light or dark"><svg class="icon dark-only" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454z" /></svg><svg class="icon light-only" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 12m-4 0a4 4 0 1 0 8 0a4 4 0 1 0 -8 0" /><path d="M3 12h1m8 -9v1m8 8h1m-9 8v1m-6.4 -15.4l.7 .7m12.1 -.7l-.7 .7m0 11.4l.7 .7m-12.1 -.7l-.7 .7" /></svg></button></div></header>
+<div class="content-wrap"><main id="content"><article class="doc">
+<p class="kicker">Lua table · module ScriptModule</p>
+<h1 id="prefab"><code>prefab</code></h1>
+<p class="lead">Prefabs - a model with its own lights, effects, sounds and named points, placed as one.</p>
+<h2 id="description">Description<a class="anchor" href="#description">#</a></h2>
+<p>Prefabs (khy/Prefab.h, docs/EDITOR.md &quot;Prefabs&quot;): one file per prefab in the game&#x27;s prefabs/ folder (&lt;name&gt;.prefab.json). A copy is the model plus its parts: lights, effects and sounds start with it and move with it; sockets and origins are named places for scripts (a hand on a grip, where the fire starts). Edit the parts in the editor; every copy follows the file. A script&#x27;s copies go when it reloads.</p>
+<p class="see-guide"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 4v16h-12a2 2 0 0 1 -2 -2v-12a2 2 0 0 1 2 -2h12z" /><path d="M19 16h-12a2 2 0 0 0 -2 2" /><path d="M9 8h6" /></svg> The guide for this part of the engine: <a href="../../EDITOR.html">docs/EDITOR.md</a></p>
+<h2 id="functions">Functions<a class="anchor" href="#functions">#</a></h2>
+<div class="table-wrap"><table class="summary"><thead><tr><th>Returns</th><th>Function</th><th>What it does</th></tr></thead><tbody>
+<tr><td><code class="type">nothing</code></td><td><a href="#behaviour"><code>prefab.behaviour(name, fns)</code></a></td><td>What every copy of a prefab does - its Script component&#x27;s functions.</td></tr>
+<tr><td><code class="type">integer|nil</code></td><td><a href="#body"><code>prefab.body(inst)</code></a></td><td>The physics body of a copy (its Rigid body or Collider component), or nil.</td></tr>
+<tr><td><code class="type">integer|nil</code></td><td><a href="#hit"><code>prefab.hit(inst, hits)</code></a></td><td>Hits a Breakable copy; it breaks (goes) when its hits run out.</td></tr>
+<tr><td><code class="type">table</code></td><td><a href="#inside"><code>prefab.inside(inst)</code></a></td><td>Who stands in a copy&#x27;s Trigger area now.</td></tr>
+<tr><td><code class="type">table</code></td><td><a href="#list"><code>prefab.list()</code></a></td><td>The names of the game&#x27;s prefabs.</td></tr>
+<tr><td><code class="type">string|nil</code></td><td><a href="#of"><code>prefab.of(inst)</code></a></td><td>Which prefab a model is a copy of, or nil.</td></tr>
+<tr><td><code class="type">table</code></td><td><a href="#parts"><code>prefab.parts(what)</code></a></td><td>The parts of a prefab or of a copy - name and kind of each.</td></tr>
+<tr><td><code class="type">Vec, Vec</code></td><td><a href="#point"><code>prefab.point(inst, part)</code></a></td><td>Where one part of a copy is in the world now, and which way it faces.</td></tr>
+<tr><td><code class="type">string</code></td><td><a href="#role"><code>prefab.role(what)</code></a></td><td>What a prefab is to the game - prop, weapon, tool, interactable or pickup.</td></tr>
+<tr><td><code class="type">InstanceId|nil, string|nil</code></td><td><a href="#spawn"><code>prefab.spawn(name, opts?)</code></a></td><td>Places a copy of a prefab - the model and all its parts; returns the model.</td></tr>
+<tr><td><code class="type">string|nil</code></td><td><a href="#thing"><code>prefab.thing(inst)</code></a></td><td>The name of a copy for wire.*; its parts are &lt;name&gt;.&lt;part&gt;.</td></tr>
+</tbody></table></div>
+<h2 id="function-descriptions">Function descriptions<a class="anchor" href="#function-descriptions">#</a></h2>
+<section class="api-fn" id="behaviour"><h3><code>prefab.behaviour(name, fns)</code><a class="anchor" href="#behaviour">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">What every copy of a prefab does - its Script component&#x27;s functions.</p>
+<p>Call it from the prefab&#x27;s script file (scripts/&lt;prefab&gt;.lua, made by + Add component &gt; Script): start(copy) runs once per copy, update(copy, dt) every frame while the game plays, entered(copy, who) when something walks into its Trigger area (who as in prefab.inside). Saving the file again replaces the functions.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>name</code></td><td><code>string</code></td><td></td><td>The prefab&#x27;s name</td></tr><tr><td><code>fns</code></td><td><code>table</code></td><td></td><td>{start = fn, update = fn, entered = fn}, each optional</td></tr></tbody></table></div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/modules/ScriptPrefabBodies.cpp#L1269">engine/src/modules/ScriptPrefabBodies.cpp:1269</a></p>
+</section>
+<section class="api-fn" id="body"><h3><code>prefab.body(inst) -&gt; body</code><a class="anchor" href="#body">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">The physics body of a copy (its Rigid body or Collider component), or nil.</p>
+<p>The body physics.velocity, physics.impulse and the rest take. A copy gets one when its prefab has a Collider or a Rigid body (docs/EDITOR.md &quot;Components&quot;); while the editor is open a dynamic body is held still and falls when you press Play.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>inst</code></td><td><a href="../lua-types.html#instanceid"><code>InstanceId</code></a></td><td></td><td>A copy</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>body</code> <code>integer</code>|<code>nil</code>: Its body, or nil when it has none</li></ul>
+<p class="api-label">Errors</p><ul class="errors"><li>not a prefab copy</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/modules/ScriptPrefabBodies.cpp#L1091">engine/src/modules/ScriptPrefabBodies.cpp:1091</a></p>
+</section>
+<section class="api-fn" id="hit"><h3><code>prefab.hit(inst, hits) -&gt; left</code><a class="anchor" href="#hit">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Hits a Breakable copy; it breaks (goes) when its hits run out.</p>
+<p>Takes <code>hits</code> (1 when left out) from the copy&#x27;s Breakable count (the prefab&#x27;s &quot;breakable&quot;.hits). At 0 the copy is removed with its parts and body.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>inst</code></td><td><a href="../lua-types.html#instanceid"><code>InstanceId</code></a></td><td></td><td>A copy</td></tr><tr><td><code>hits</code></td><td><code>integer</code></td><td></td><td>How many hits, 1 when left out</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>left</code> <code>integer</code>|<code>nil</code>: Hits left, or nil when it is not breakable</li></ul>
+<p class="api-label">Errors</p><ul class="errors"><li>not a prefab copy</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/modules/ScriptPrefabBodies.cpp#L1112">engine/src/modules/ScriptPrefabBodies.cpp:1112</a></p>
+</section>
+<section class="api-fn" id="inside"><h3><code>prefab.inside(inst) -&gt; inside</code><a class="anchor" href="#inside">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Who stands in a copy&#x27;s Trigger area now.</p>
+<p>A list of tables, one per thing inside: {character = id} for a character, {body = id} for a physics body. Empty when nobody is in it or it has no Trigger area.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>inst</code></td><td><a href="../lua-types.html#instanceid"><code>InstanceId</code></a></td><td></td><td>A copy</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>inside</code> <code>table</code>: Who is inside</li></ul>
+<p class="api-label">Errors</p><ul class="errors"><li>not a prefab copy</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/modules/ScriptPrefabBodies.cpp#L1098">engine/src/modules/ScriptPrefabBodies.cpp:1098</a></p>
+</section>
+<section class="api-fn" id="list"><h3><code>prefab.list() -&gt; names</code><a class="anchor" href="#list">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">The names of the game&#x27;s prefabs.</p>
+<p>Every prefab file in the game&#x27;s prefabs/ folder that loaded, sorted.</p>
+
+<p class="api-label">Gives back</p><ul class="returns"><li><code>names</code> <code>table</code>: Prefab names</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/modules/ScriptPrefabs.cpp#L578">engine/src/modules/ScriptPrefabs.cpp:578</a></p>
+</section>
+<section class="api-fn" id="of"><h3><code>prefab.of(inst) -&gt; name</code><a class="anchor" href="#of">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Which prefab a model is a copy of, or nil.</p>
+<p>The prefab name of a copy placed by prefab.spawn or from the editor.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>inst</code></td><td><a href="../lua-types.html#instanceid"><code>InstanceId</code></a></td><td></td><td>The model</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>name</code> <code>string</code>|<code>nil</code>: The prefab, or nil when it is not a copy</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/modules/ScriptPrefabs.cpp#L595">engine/src/modules/ScriptPrefabs.cpp:595</a></p>
+</section>
+<section class="api-fn" id="parts"><h3><code>prefab.parts(what) -&gt; parts</code><a class="anchor" href="#parts">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">The parts of a prefab or of a copy - name and kind of each.</p>
+<p>A list of {name, kind} tables in the file&#x27;s order; kind is light, effect, sound, model, socket or origin.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>what</code></td><td><code>string</code>|<a href="../lua-types.html#instanceid"><code>InstanceId</code></a></td><td></td><td>A prefab name or a copy</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>parts</code> <code>table</code>: The parts</li></ul>
+<p class="api-label">Errors</p><ul class="errors"><li>no prefab</li><li>not a prefab copy</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/modules/ScriptPrefabs.cpp#L555">engine/src/modules/ScriptPrefabs.cpp:555</a></p>
+</section>
+<section class="api-fn" id="point"><h3><code>prefab.point(inst, part) -&gt; pos, forward</code><a class="anchor" href="#point">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Where one part of a copy is in the world now, and which way it faces.</p>
+<p>For sockets and origins most of all - where to start a muzzle flash, where a hand holds the grip. Follows the copy&#x27;s place, turn and scale.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>inst</code></td><td><a href="../lua-types.html#instanceid"><code>InstanceId</code></a></td><td></td><td>A copy</td></tr><tr><td><code>part</code></td><td><code>string</code></td><td></td><td>The part&#x27;s name</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>pos</code> <a href="../lua-types.html#vec"><code>Vec</code></a>: World position</li><li><code>forward</code> <a href="../lua-types.html#vec"><code>Vec</code></a>: The part&#x27;s forward (+z), in the world</li></ul>
+<p class="api-label">Errors</p><ul class="errors"><li>not a prefab copy</li><li>no such part</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/modules/ScriptPrefabs.cpp#L540">engine/src/modules/ScriptPrefabs.cpp:540</a></p>
+</section>
+<section class="api-fn" id="role"><h3><code>prefab.role(what) -&gt; role</code><a class="anchor" href="#role">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">What a prefab is to the game - prop, weapon, tool, interactable or pickup.</p>
+<p>The prefab&#x27;s Kind in the Inspector (its file&#x27;s &quot;role&quot;). Grip warnings are only for weapons and tools.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>what</code></td><td><code>string</code>|<a href="../lua-types.html#instanceid"><code>InstanceId</code></a></td><td></td><td>A prefab name or a copy</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>role</code> <code>string</code>: prop, weapon, tool, interactable or pickup</li></ul>
+<p class="api-label">Errors</p><ul class="errors"><li>no prefab</li><li>not a prefab copy</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/modules/ScriptPrefabBodies.cpp#L1128">engine/src/modules/ScriptPrefabBodies.cpp:1128</a></p>
+</section>
+<section class="api-fn" id="spawn"><h3><code>prefab.spawn(name, opts?) -&gt; inst, why</code><a class="anchor" href="#spawn">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Places a copy of a prefab - the model and all its parts; returns the model.</p>
+<p>Like models.spawn, with the prefab&#x27;s parts started and following it. Its bottom is not moved; pos is where the model&#x27;s origin goes.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>name</code></td><td><code>string</code></td><td></td><td>The prefab (prefab.list)</td></tr><tr><td><code>opts</code> <span class="badge">optional</span></td><td><code>table</code></td><td></td><td>Where it goes</td></tr><tr><td><code>opts.pos</code> <span class="badge">optional</span></td><td><a href="../lua-types.html#vec"><code>Vec</code></a></td><td><code>Vec(0, 0, 0)</code></td><td>Where the model&#x27;s origin goes</td></tr><tr><td><code>opts.yaw</code> <span class="badge">optional</span></td><td><code>number</code></td><td><code>0</code></td><td>Turn about up, degrees</td></tr><tr><td><code>opts.scale</code> <span class="badge">optional</span></td><td><code>number</code></td><td><code>1</code></td><td>Uniform scale</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>inst</code> <a href="../lua-types.html#instanceid"><code>InstanceId</code></a>|<code>nil</code>: The model</li><li><code>why</code> <code>string</code>|<code>nil</code>: Why not (only with nil)</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/modules/ScriptPrefabs.cpp#L511">engine/src/modules/ScriptPrefabs.cpp:511</a></p>
+</section>
+<section class="api-fn" id="thing"><h3><code>prefab.thing(inst) -&gt; name</code><a class="anchor" href="#thing">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">The name of a copy for wire.*; its parts are &lt;name&gt;.&lt;part&gt;.</p>
+<p>A copy and each of its parts are things to wire (docs/WIRES.md). Lights, sounds and effects answer on and off (lights toggle too). The prefab file&#x27;s own wires (self and part names) are made for each copy.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>inst</code></td><td><a href="../lua-types.html#instanceid"><code>InstanceId</code></a></td><td></td><td>The copy</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>name</code> <code>string</code>|<code>nil</code>: The thing name, or nil when it is not a copy</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/modules/ScriptPrefabs.cpp#L588">engine/src/modules/ScriptPrefabs.cpp:588</a></p>
+</section>
+</article><nav class="pager" aria-label="Previous and next"><a class="prev" href="portal.html"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l14 0" /><path d="M5 12l6 6" /><path d="M5 12l6 -6" /></svg><span><small>Previous</small>portal</span></a><a class="next" href="probes.html"><span><small>Next</small>probes</span><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l14 0" /><path d="M13 18l6 -6" /><path d="M13 6l6 6" /></svg></a></nav><section class="backlinks"><h2>Pages that link here</h2><ul><li><a href="../../manual/lesson-0d-make-the-cube-a-player.html">Lesson 0d: make the cube a player</a></li><li><a href="../../manual/lesson-0e-goal-and-score.html">Lesson 0e: add a goal and a score</a></li><li><a href="../../manual/lesson-0f-enemy-that-chases-you.html">Lesson 0f: an enemy that chases you</a></li></ul></section>
+<footer class="foot"><a href="https://kreative-kompas.com/"><img class="kk-sig on-light" src="../../_static/kk-signature-light.png" alt="A product of Kreative Kompas"><img class="kk-sig on-dark" src="../../_static/kk-signature-dark.png" alt="A product of Kreative Kompas"></a><p>Khymera Engine manual · built 2026-12-26 from <code>docs/</code> by <code>tools/docs_site/book.py</code> ·
+MIT licence · <a href="../../contents.html">Contents</a> · <a href="../../llms.txt">llms.txt</a></p></footer></main>
+<aside class="toc" aria-label="On this page"><p>On this page</p><ul><li class="l2"><a href="#description">Description</a></li><li class="l2"><a href="#functions">Functions</a></li><li class="l2"><a href="#function-descriptions">Function descriptions</a></li><li class="l3"><a href="#behaviour">prefab.behaviour</a></li><li class="l3"><a href="#body">prefab.body</a></li><li class="l3"><a href="#hit">prefab.hit</a></li><li class="l3"><a href="#inside">prefab.inside</a></li><li class="l3"><a href="#list">prefab.list</a></li><li class="l3"><a href="#of">prefab.of</a></li><li class="l3"><a href="#parts">prefab.parts</a></li><li class="l3"><a href="#point">prefab.point</a></li><li class="l3"><a href="#role">prefab.role</a></li><li class="l3"><a href="#spawn">prefab.spawn</a></li><li class="l3"><a href="#thing">prefab.thing</a></li></ul></aside></div></div></div>
+<script src="../../nav.js"></script><script src="../../_static/book.js"></script>
+</body></html>

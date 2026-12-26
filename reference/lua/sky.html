@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>sky · Khymera manual</title><meta name="description" content="The living sky&#x27;s knobs - stars, meteors, cloud motion, light, shadows and volume."><link rel="canonical" href="https://khyretos.github.io/khymera-engine/reference/lua/sky.html">
+<meta property="og:site_name" content="Khymera Engine"><meta property="og:title" content="sky · Khymera manual"><meta property="og:description" content="The living sky&#x27;s knobs - stars, meteors, cloud motion, light, shadows and volume."><meta property="og:image" content="https://khyretos.github.io/khymera-engine/_static/og-image.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<link rel="alternate" type="text/markdown" href="sky.md" title="This page as Markdown">
+<link rel="icon" href="../../_static/favicon.ico" sizes="48x48"><link rel="icon" href="../../_static/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../../_static/apple-touch-icon.png"><meta name="theme-color" content="#0A0A0A">
+<link rel="stylesheet" href="../../_static/book.css">
+<script src="../../_static/theme.js"></script>
+</head><body class="kind-gen page-sky">
+<a class="skip" href="#content">Skip to the text</a>
+<div class="layout">
+<aside class="sidebar" id="sidebar" aria-label="The manual">
+<a class="brand" href="../../index.html"><img class="on-dark" src="../../_static/logo.png" alt=""><img class="on-light" src="../../_static/mark-light.svg" alt=""><span>Khymera Engine<small>Manual</small></span></a>
+<form class="search" action="../../search.html" role="search"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 10m-7 0a7 7 0 1 0 14 0a7 7 0 1 0 -14 0" /><path d="M21 21l-6 -6" /></svg><input name="q" type="search" autocomplete="off" placeholder="Search the manual" aria-label="Search the manual"><kbd>/</kbd><div class="results" hidden></div></form>
+<nav class="tree" data-up="../.." data-here="reference/lua/sky.html" aria-label="Chapters"><a href="../../contents.html">Contents</a></nav>
+</aside>
+<div class="main">
+<header class="topbar"><button type="button" class="menu" aria-label="Chapters" aria-controls="sidebar"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l16 0" /><path d="M4 12l16 0" /><path d="M4 18l16 0" /></svg></button><ol class="crumbs"><li><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l-2 0l9 -9l9 9l-2 0" /><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-7" /><path d="M9 21v-6a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v6" /></svg><span class="sr">Home</span></a></li><li><a href="../../parts/reference.html">Reference</a></li><li><a href="../lua-api.html">Lua API</a></li><li aria-current="page">sky</li></ol>
+<div class="tools"><a class="tool" href="sky.md" title="This page as plain Markdown (for AI tools)"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5m0 2a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2z" /><path d="M7 15v-6l2 2l2 -2v6" /><path d="M14 13l2 2l2 -2m-2 2v-6" /></svg><span>Markdown</span></a>
+<button type="button" class="tool theme" aria-label="Light or dark"><svg class="icon dark-only" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454z" /></svg><svg class="icon light-only" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 12m-4 0a4 4 0 1 0 8 0a4 4 0 1 0 -8 0" /><path d="M3 12h1m8 -9v1m8 8h1m-9 8v1m-6.4 -15.4l.7 .7m12.1 -.7l-.7 .7m0 11.4l.7 .7m-12.1 -.7l-.7 .7" /></svg></button></div></header>
+<div class="content-wrap"><main id="content"><article class="doc">
+<p class="kicker">Lua table · module ScriptModule</p>
+<h1 id="sky"><code>sky</code></h1>
+<p class="lead">The living sky&#x27;s knobs - stars, meteors, cloud motion, light, shadows and volume.</p>
+<h2 id="description">Description<a class="anchor" href="#description">#</a></h2>
+<p>How alive the sky is (khy/Sky.h SkyLife). Each knob is a number from 0 (off) up to its maximum; true is 1 and false is 0. Call a knob without an argument to read it. The player&#x27;s sky settings (Settings &gt; Sky) scale these down further on slower machines.</p>
+<p class="see-guide"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 4v16h-12a2 2 0 0 1 -2 -2v-12a2 2 0 0 1 2 -2h12z" /><path d="M19 16h-12a2 2 0 0 0 -2 2" /><path d="M9 8h6" /></svg> The guide for this part of the engine: <a href="../../MOODS.html">docs/MOODS.md</a></p>
+<h2 id="functions">Functions<a class="anchor" href="#functions">#</a></h2>
+<div class="table-wrap"><table class="summary"><thead><tr><th>Returns</th><th>Function</th><th>What it does</th></tr></thead><tbody>
+<tr><td><code class="type">number</code></td><td><a href="#cloudglow"><code>sky.cloudGlow(amount?)</code></a></td><td>Sunset light on the clouds&#x27; undersides, 0..2 (0 = off).</td></tr>
+<tr><td><code class="type">number</code></td><td><a href="#cloudlight"><code>sky.cloudLight(amount?)</code></a></td><td>Sun and moon light through the clouds, 0..2 (0 = flat).</td></tr>
+<tr><td><code class="type">number</code></td><td><a href="#cloudmotion"><code>sky.cloudMotion(amount?)</code></a></td><td>Clouds change shape as they drift, 0..2 (0 = fixed shapes).</td></tr>
+<tr><td><code class="type">number</code></td><td><a href="#cloudshadows"><code>sky.cloudShadows(amount?)</code></a></td><td>Cloud shadows moving over the ground, 0..2.</td></tr>
+<tr><td><code class="type">number</code></td><td><a href="#cloudvolume"><code>sky.cloudVolume(amount?)</code></a></td><td>0 = the flat painted cloud layer, up to 1 = ray-marched volumetric clouds.</td></tr>
+<tr><td><code class="type">number</code></td><td><a href="#cloudsoverpicture"><code>sky.cloudsOverPicture(on?)</code></a></td><td>true: the engine&#x27;s clouds drawn over the mood&#x27;s sky picture too (default false).</td></tr>
+<tr><td><code class="type">table&lt;string, number&gt;</code></td><td><a href="#life"><code>sky.life(knobs?)</code></a></td><td>Reads every knob as a table, or sets several at once ({twinkle = 0.5, ...}).</td></tr>
+<tr><td><code class="type">number</code></td><td><a href="#meteors"><code>sky.meteors(amount?)</code></a></td><td>Shooting stars - about two a minute at 1, a shower at 15.</td></tr>
+<tr><td><code class="type">number</code></td><td><a href="#milkyway"><code>sky.milkyWay(amount?)</code></a></td><td>The faint band of the galaxy across a clear night, 0..2.</td></tr>
+<tr><td><code class="type">number</code></td><td><a href="#starcolors"><code>sky.starColors(amount?)</code></a></td><td>Spread of star colours and brightness, 0..2 (0 = all alike).</td></tr>
+<tr><td><code class="type">number</code></td><td><a href="#twinkle"><code>sky.twinkle(amount?)</code></a></td><td>How much the stars twinkle, 0..2 (more near the horizon).</td></tr>
+</tbody></table></div>
+<h2 id="function-descriptions">Function descriptions<a class="anchor" href="#function-descriptions">#</a></h2>
+<section class="api-fn" id="cloudglow"><h3><code>sky.cloudGlow(amount?) -&gt; amount</code><a class="anchor" href="#cloudglow">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Sunset light on the clouds&#x27; undersides, 0..2 (0 = off).</p>
+<p>Around sunset the low sun lights the clouds&#x27; undersides warm orange to pink.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>amount</code> <span class="badge">optional</span></td><td><code>number</code>|<code>boolean</code></td><td></td><td>0..2; omit to read</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>amount</code> <code>number</code>: When read: the value now</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptWeather.cpp#L339">engine/src/ScriptWeather.cpp:339</a></p>
+</section>
+<section class="api-fn" id="cloudlight"><h3><code>sky.cloudLight(amount?) -&gt; amount</code><a class="anchor" href="#cloudlight">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Sun and moon light through the clouds, 0..2 (0 = flat).</p>
+<p>Sun and moon light through the clouds - lit tops, dark bases, bright edges.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>amount</code> <span class="badge">optional</span></td><td><code>number</code>|<code>boolean</code></td><td></td><td>0..2; omit to read</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>amount</code> <code>number</code>: When read: the value now</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptWeather.cpp#L339">engine/src/ScriptWeather.cpp:339</a></p>
+</section>
+<section class="api-fn" id="cloudmotion"><h3><code>sky.cloudMotion(amount?) -&gt; amount</code><a class="anchor" href="#cloudmotion">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Clouds change shape as they drift, 0..2 (0 = fixed shapes).</p>
+<p>How much the clouds change shape as they drift (faster in wind).</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>amount</code> <span class="badge">optional</span></td><td><code>number</code>|<code>boolean</code></td><td></td><td>0..2; omit to read</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>amount</code> <code>number</code>: When read: the value now</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptWeather.cpp#L339">engine/src/ScriptWeather.cpp:339</a></p>
+</section>
+<section class="api-fn" id="cloudshadows"><h3><code>sky.cloudShadows(amount?) -&gt; amount</code><a class="anchor" href="#cloudshadows">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Cloud shadows moving over the ground, 0..2.</p>
+<p>How strong the moving cloud shadows on the ground are.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>amount</code> <span class="badge">optional</span></td><td><code>number</code>|<code>boolean</code></td><td></td><td>0..2; omit to read</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>amount</code> <code>number</code>: When read: the value now</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptWeather.cpp#L339">engine/src/ScriptWeather.cpp:339</a></p>
+</section>
+<section class="api-fn" id="cloudvolume"><h3><code>sky.cloudVolume(amount?) -&gt; amount</code><a class="anchor" href="#cloudvolume">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">0 = the flat painted cloud layer, up to 1 = ray-marched volumetric clouds.</p>
+<p>How the clouds are drawn: 0 is the cheap flat painted layer, 1 is volumetric - ray-marched through a real 3D layer, with heaped cumulus, dark bases, storm towers and shadows cast by the same shapes. Between 0 and 1 it is volumetric with fewer steps. Neither replaces the other.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>amount</code> <span class="badge">optional</span></td><td><code>number</code>|<code>boolean</code></td><td></td><td>0..1; omit to read</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>amount</code> <code>number</code>: When read: the value now</li></ul>
+<p class="api-label">Used in these recipes</p><div class="recipe-strip">
+<a class="recipe" href="../../cookbook/gameplay.html"><span>A living sky: twinkling stars, the Milky Way, shooting stars, and clouds that change shape, take the sun&#x27;s and the moon&#x27;s light and drop shadows that drift over the ground</span></a>
+<a class="recipe" href="../../cookbook/gameplay.html"><span>Natural light, every way the engine lights a scene, on one courtyard under a living sky: the sun by day and the moon by night, with volumetric clouds drifting over (their shadows dim the direct light and, through each probe&#x27;s sun share, the bounce light too)</span></a>
+</div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptWeather.cpp#L339">engine/src/ScriptWeather.cpp:339</a></p>
+</section>
+<section class="api-fn" id="cloudsoverpicture"><h3><code>sky.cloudsOverPicture(on?) -&gt; on</code><a class="anchor" href="#cloudsoverpicture">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">true: the engine&#x27;s clouds drawn over the mood&#x27;s sky picture too (default false).</p>
+<p>The engine draws its clouds (the flat layer, or the volumetric one) over the gradient sky. A mood with a sky picture shows the picture as it is, and the moods&#x27; pictures are &quot;Pure Sky&quot; ones with no clouds. Set this to true to draw the weather&#x27;s clouds over the picture as well (G398).</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>on</code> <span class="badge">optional</span></td><td><code>number</code>|<code>boolean</code></td><td></td><td>true or false (1 or 0); omit to read</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>on</code> <code>number</code>: When read: 1 or 0</li></ul>
+<div class="code" data-lang="lua"><div class="code-bar"><span>Example</span><button type="button" class="copy" aria-label="Copy the code"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></svg><span>Copy</span></button></div><pre><code class="language-lua"><a class="t-api" href="mood.html#set" title="Engine function: open its page">mood.set</a>(<span class="t-s">"golden_hour"</span>)
+<a class="t-api" href="weather.html#set" title="Engine function: open its page">weather.set</a>(<span class="t-s">"partly_cloudy"</span>, <span class="t-n">0</span>)
+<a class="t-api" href="sky.html#cloudsoverpicture" title="Engine function: open its page">sky.cloudsOverPicture</a>(<span class="t-k">true</span>)</code></pre></div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptWeather.cpp#L339">engine/src/ScriptWeather.cpp:339</a></p>
+</section>
+<section class="api-fn" id="life"><h3><code>sky.life(knobs?) -&gt; knobs</code><a class="anchor" href="#life">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Reads every knob as a table, or sets several at once ({twinkle = 0.5, ...}).</p>
+<p>With a table, sets the knobs it names (every value is checked before any is set). Without, returns all of them.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>knobs</code> <span class="badge">optional</span></td><td><code>table</code></td><td></td><td>Any of twinkle, starColors, milkyWay, meteors, cloudMotion, cloudLight, cloudShadows, cloudVolume, cloudGlow, cloudsOverPicture</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>knobs</code> <code>table&lt;string, number&gt;</code>: When read: every knob&#x27;s value</li></ul>
+<p class="api-label">Errors</p><ul class="errors"><li>a knob outside its range</li><li>something other than a table or nothing</li></ul>
+<div class="code" data-lang="lua"><div class="code-bar"><span>Example</span><button type="button" class="copy" aria-label="Copy the code"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></svg><span>Copy</span></button></div><pre><code class="language-lua"><a class="t-api" href="sky.html#life" title="Engine function: open its page">sky.life</a>{meteors = <span class="t-n">15</span>, milkyWay = <span class="t-n">1.5</span>, cloudVolume = <span class="t-n">1</span>}</code></pre></div>
+<p class="api-label">Used in these recipes</p><div class="recipe-strip">
+<a class="recipe" href="../../cookbook/gameplay.html"><span>A living sky: twinkling stars, the Milky Way, shooting stars, and clouds that change shape, take the sun&#x27;s and the moon&#x27;s light and drop shadows that drift over the ground</span></a>
+</div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptWeather.cpp#L357">engine/src/ScriptWeather.cpp:357</a></p>
+</section>
+<section class="api-fn" id="meteors"><h3><code>sky.meteors(amount?) -&gt; amount</code><a class="anchor" href="#meteors">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Shooting stars - about two a minute at 1, a shower at 15.</p>
+<p>How many shooting stars cross a clear night sky.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>amount</code> <span class="badge">optional</span></td><td><code>number</code>|<code>boolean</code></td><td></td><td>0..15; omit to read</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>amount</code> <code>number</code>: When read: the value now</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptWeather.cpp#L339">engine/src/ScriptWeather.cpp:339</a></p>
+</section>
+<section class="api-fn" id="milkyway"><h3><code>sky.milkyWay(amount?) -&gt; amount</code><a class="anchor" href="#milkyway">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">The faint band of the galaxy across a clear night, 0..2.</p>
+<p>How bright the Milky Way is on a clear night.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>amount</code> <span class="badge">optional</span></td><td><code>number</code>|<code>boolean</code></td><td></td><td>0..2; omit to read</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>amount</code> <code>number</code>: When read: the value now</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptWeather.cpp#L339">engine/src/ScriptWeather.cpp:339</a></p>
+</section>
+<section class="api-fn" id="starcolors"><h3><code>sky.starColors(amount?) -&gt; amount</code><a class="anchor" href="#starcolors">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Spread of star colours and brightness, 0..2 (0 = all alike).</p>
+<p>How much stars differ in colour (blue-white to red) and brightness.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>amount</code> <span class="badge">optional</span></td><td><code>number</code>|<code>boolean</code></td><td></td><td>0..2; omit to read</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>amount</code> <code>number</code>: When read: the value now</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptWeather.cpp#L339">engine/src/ScriptWeather.cpp:339</a></p>
+</section>
+<section class="api-fn" id="twinkle"><h3><code>sky.twinkle(amount?) -&gt; amount</code><a class="anchor" href="#twinkle">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">How much the stars twinkle, 0..2 (more near the horizon).</p>
+<p>Star twinkle; stronger near the horizon, where the light goes through more air.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>amount</code> <span class="badge">optional</span></td><td><code>number</code>|<code>boolean</code></td><td></td><td>0..2; omit to read</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>amount</code> <code>number</code>: When read: the value now</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptWeather.cpp#L339">engine/src/ScriptWeather.cpp:339</a></p>
+</section>
+</article><nav class="pager" aria-label="Previous and next"><a class="prev" href="sign.html"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l14 0" /><path d="M5 12l6 6" /><path d="M5 12l6 -6" /></svg><span><small>Previous</small>sign</span></a><a class="next" href="slots.html"><span><small>Next</small>slots</span><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l14 0" /><path d="M13 18l6 -6" /><path d="M13 6l6 6" /></svg></a></nav>
+<footer class="foot"><a href="https://kreative-kompas.com/"><img class="kk-sig on-light" src="../../_static/kk-signature-light.png" alt="A product of Kreative Kompas"><img class="kk-sig on-dark" src="../../_static/kk-signature-dark.png" alt="A product of Kreative Kompas"></a><p>Khymera Engine manual · built 2026-12-26 from <code>docs/</code> by <code>tools/docs_site/book.py</code> ·
+MIT licence · <a href="../../contents.html">Contents</a> · <a href="../../llms.txt">llms.txt</a></p></footer></main>
+<aside class="toc" aria-label="On this page"><p>On this page</p><ul><li class="l2"><a href="#description">Description</a></li><li class="l2"><a href="#functions">Functions</a></li><li class="l2"><a href="#function-descriptions">Function descriptions</a></li><li class="l3"><a href="#cloudglow">sky.cloudGlow</a></li><li class="l3"><a href="#cloudlight">sky.cloudLight</a></li><li class="l3"><a href="#cloudmotion">sky.cloudMotion</a></li><li class="l3"><a href="#cloudshadows">sky.cloudShadows</a></li><li class="l3"><a href="#cloudvolume">sky.cloudVolume</a></li><li class="l3"><a href="#cloudsoverpicture">sky.cloudsOverPicture</a></li><li class="l3"><a href="#life">sky.life</a></li><li class="l3"><a href="#meteors">sky.meteors</a></li><li class="l3"><a href="#milkyway">sky.milkyWay</a></li><li class="l3"><a href="#starcolors">sky.starColors</a></li><li class="l3"><a href="#twinkle">sky.twinkle</a></li></ul></aside></div></div></div>
+<script src="../../nav.js"></script><script src="../../_static/book.js"></script>
+</body></html>

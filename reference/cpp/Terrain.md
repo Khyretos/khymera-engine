@@ -1,0 +1,85 @@
+# khy/Terrain.h
+
+Heightmap terrain (ENG-F75/F76/F77, docs/TERRAIN.md): a square grid of heights you can generate from a seed, load from a greyscale image, sculpt (raise, lower, smooth, flatten) and paint with up to four ground layers. It knows nothing about the GPU or physics: TerrainChunks cuts it into meshes with distance LOD, and RigidWorld's HeightField shape collides with the same triangles (heightAt() matches them exactly).
+
+- `struct TerrainLayer`: Sample (x, z) sits at corner() + (x * spacing, height, z * spacing); x runs along world +x, z along world +z.
+- `class Terrain`: A square grid of heights you can shape, erode, paint, cut rivers into and scatter things on.
+- `int samples() const`: How many samples along a side.
+- `float size() const`: The side length in metres.
+- `float spacing() const`: The distance between two samples.
+- `glm::vec3 corner() const`: The corner with the lowest x and z.
+- `glm::vec3 centre() const`: The middle of the terrain.
+- `const std::vector<float>& heights() const`: Heights relative to corner().y, row-major (z * samples + x).
+- `float sample(int x, int z) const`: clamped to the grid
+- `void setSample(int x, int z, float h)`: Sets one sample's height (relative to corner().y); ignored off the grid or when not finite.
+- `bool contains(float worldX, float worldZ) const`: True when the point is over the terrain.
+- `float heightAt(float worldX, float worldZ) const`: World height at (x, z), on the same two triangles per cell as the collision (diagonal from (x, z) to (x+1, z+1)); clamped at the edges.
+- `glm::vec3 normalAt(float worldX, float worldZ) const`: Smooth normal there (from the neighbouring samples).
+- `float slopeAt(float worldX, float worldZ) const`: Steepness in degrees (0 flat, 90 a wall).
+- `struct Noise`: ---- making one
+- `void generate(const Noise& noise)`: Replaces every height with noise (the same seed gives the same land on every machine). The result runs from 0 up to about `height` (with a plain, `plainHeight` + `height`; an island falls to 0 at its coast).
+- `[[nodiscard]] bool loadImage(const std::filesystem::path& file, float height, std::string* error = nullptr)`: Replaces every height from a greyscale image (8- or 16-bit PNG, ...): black is 0, white is `height` metres; resampled to the grid. False with `error` when it can't be read.
+- `void fill(float h)`: Every sample at height `h` (relative to corner().y): flat ground.
+- `void generateTile(const Noise& noise, int64_t x0, int64_t z0)`: One tile of a world without edges (ENG-F78, khy::TerrainStream): the same noise as generate(), but read at world positions and scaled by a fixed rule instead of to this tile's own lowest and highest point, so neighbouring tiles meet exactly. Sample (x, z) is global sample (x0 + x, z0 + z) of a grid with this terrain's spacing whose sample (0, 0) is at world (0, 0). Heights run from 0 to `height` (about) above corner().y. The edges' normals are taken from the noise beyond the tile, so tiles shade without a seam.
+- `static float tileNoiseHeight(const Noise& noise, int64_t gx, int64_t gz, float spacing)`: The height generateTile gives global sample (gx, gz) at `spacing` metres.
+- `struct Rect`: ---- sculpting. Brushes fall off smoothly to nothing at `radius` (metres, around a world position; only x and z count). Each returns the samples it changed as a rectangle (empty when it missed).
+- `bool empty() const`: True when the rectangle holds no samples.
+- `void add(const Rect& o)`: Grows it to cover another rectangle.
+- `Rect raise(const glm::vec3& at, float radius, float metres)`: negative lowers
+- `Rect smooth(const glm::vec3& at, float radius, float strength = 0.5f)`: Each sample moves toward the mean of its 3 x 3 neighbours, by `strength` (0..1) times the brush's falloff.
+- `Rect flatten(const glm::vec3& at, float radius, float worldHeight, float strength = 1.0f)`: Pulls the ground toward `worldHeight` (world y): fully out to 60% of the radius (a flat top a building fits on), easing to nothing at the rim; `strength` 0..1.
+- `struct Erosion`: ---- weathering (ENG-F77). Hydraulic erosion: `droplets` raindrops, each landing at a random spot (the same for the same seed) and running downhill, picking up soil where it speeds up and dropping it where it slows, so valleys cut in, ridges sharpen and sediment fans out at the feet of slopes (the droplet model of Beyer 2015). ~1 s for 100 000 drops on a 257-sample terrain.
+- `std::function<void(float done)> progress`: Called now and then with the share of drops done (the load screen's bar, task 217).
+- `Rect erode(const Erosion& erosion)`: Wears the land away like rain; returns the changed samples.
+- `struct River`: A river from `source` down the steepest way, through the cells, to the terrain's edge or the first hollow it can't leave (a lake there): a channel `width` metres across and `depth` deep whose bed always runs downhill, its bed and banks painted `layer`. The path in world points (empty when the source is off the terrain).
+- `std::vector<glm::vec3> carveRiver(const River& river, Rect* changed = nullptr)`: Digs a river; returns its path in world points.
+- `struct Biome`: ---- biomes (ENG-F83): each sample's ground layer from where it is. Rules in order, the first that fits wins: height (world metres), slope (degrees) and moisture (0 dry .. 1 wet: smooth noise of `seed`, `moistureScale` metres across, wetter near rivers carved before and in hollows). Blends over `blend` of each range's edge so biomes don't meet in hard lines. Scatter rules with `layer` then put a biome's trees and rocks only in it.
+- `struct Biomes`: The rules that decide what a place is made of: height, slope and moisture, with a seed.
+- `float moistureAt(int x, int z, const Biomes& biomes) const`: The moisture the rules see at a sample (0..1).
+- `Rect paintBiomes(const Biomes& biomes)`: Paints the ground layers over the whole terrain by the rules (each rule's layer where its height, slope and moisture fit, blended at the edges of its ranges); returns the samples painted.
+- `Rect paint(const glm::vec3& at, float radius, int layer, float strength = 1.0f)`: Paints a terrain layer in a circle; returns the changed samples.
+- `struct Patch`: A copy of the heights, paint and holes inside a rectangle of samples: what the editor keeps to undo a brush stroke.
+- `Patch copyPatch(const Rect& r) const`: Copies the samples inside `r` (cut to the grid).
+- `Rect putPatch(const Patch& patch)`: Puts a copy back; returns the rectangle it changed.
+- `Rect putDifference(const Patch& from, const Patch& to)`: Lays what changed between two copies of the same rectangle over the land as it is now: the height difference is added (a dug road stays as deep on new hills), paint and holes that differ are taken from `to`. Where the land still is as `from`, it becomes exactly `to`. Returns the rectangle it changed.
+- `std::array<uint8_t, kLayers> weights(int x, int z) const`: Weights 0..255 per layer at a sample (they add up to 255).
+- `std::array<float, kLayers> shownWeights(int x, int z) const`: What is shown at a sample: the painted weights with autoRock's slope rock blended in (0..1, adding up to 1).
+- `glm::vec3 colorAt(int x, int z) const`: what a vertex there is coloured
+- `std::vector<uint8_t> controlMap() const`: shownWeights() of every sample as RGBA8 (layer 0 in red .. layer 3 in alpha), row-major like heights(): the control map the textured terrain shader blends its layers by (Terrain3D's approach).
+- `Rect hole(const glm::vec3& at, float radius, bool cut = true)`: ---- holes (ENG-F76): cave mouths, tunnels, wells, a basement. A hole sample takes away every triangle that touches it, from the mesh and from the collision alike (Jolt's no-collision samples), so things fall through where the ground isn't drawn. cut = false fills holes back in
+- `void setHole(int x, int z, bool hole)`: One sample a hole (true) or ground again (false); ignored off the grid.
+- `bool holeSample(int x, int z) const`: false off the grid
+- `bool isHole(float worldX, float worldZ) const`: Over a triangle a hole took away (false off the terrain).
+- `Rect cutArea(const glm::vec2& lo, const glm::vec2& hi, float radius, std::vector<uint32_t>& taken)`: Holes over a footprint another ground owns (a voxel world, ScriptVoxels): a circle round the middle of [lo, hi] with `radius` (> 0), else the box [lo, hi] (world x, z). The samples it took (z * resolution + x, only those that were ground) are added to `taken`, so fillSamples puts back exactly those and leaves the holes a script or the brush made. Returns the samples whose triangles changed (empty: none).
+- `Rect fillSamples(const std::vector<uint32_t>& samples)`: Ground back at samples cutArea took; returns the samples whose triangles changed.
+- `Rect markWater(const glm::vec2& lo, const glm::vec2& hi, float bank, Level&& level)`: ---- water on the ground (rivers, lakes; khy::ScriptWater marks it): per sample 0 dry .. 1 under water, in between the wet bank just above the waterline. Things aren't scattered there (ScatterRule::maxWet), and the ground there is drawn dark and glossy (terrain.frag; the mesh carries it in uv.y). `level(x, z, out)` gives the water's height where water is near (false elsewhere); samples in the world box [lo, hi] (x, z) that are under it or up to `bank` metres above it get wet. Marks only grow (two waters side by side keep both).
+- `float wetSample(int x, int z) const`: 0 off the grid
+- `float wetAt(float worldX, float worldZ) const`: bilinear
+- `bool anyWet() const`: markWater has marked something
+- `void clearWater()`: every sample dry again
+- `size_t holeCount() const`: how many samples are holes
+- `bool holesIn(int x0, int z0, int x1, int z1) const`: Any hole sample in [x0, x1] x [z0, z1] (inclusive, clamped).
+- `std::vector<float> collisionHeights() const`: heights() with every hole sample set to RigidWorld::kHeightHole, for the collision.
+- `struct ScatterRule`: ---- scattering things (trees, rocks, grass tufts: ENG-F79). Points on a jittered grid, kept where the rule allows, the same for the same seed on every machine.
+- `struct Placement`: Where a scattered thing goes: position, turn, size and the way up.
+- `glm::mat4 transform() const`: translate, lean to `up`, turn by yaw, scale
+- `std::vector<Placement> scatter(const ScatterRule& rule) const`: Picks places by a rule (height, slope, spacing, density); returns them.
+- `[[nodiscard]] bool save(const std::filesystem::path& file, std::string* error = nullptr) const`: ---- keeping it with a level (ENG-F75): a small binary file (.kkterrain): size, samples, position, the layers (with their textures) and rock rule, every height, every painted weight and the holes, so sculpting, painting and cutting survive. Files from before holes and textures still load.
+- `static std::unique_ptr<Terrain> load(const std::filesystem::path& file, std::string* error = nullptr)`: Null (and why) when it can't be read or isn't one.
+- `uint64_t version() const`: Bumps with every change to heights; paintVersion with every paint.
+- `uint64_t paintVersion() const`: bumps with every paint (layers, biomes)
+- `void buildMesh(int x0, int z0, int cellsX, int cellsZ, int step, float skirt, std::vector<Vertex>& vertices, std::vector<uint32_t>& indices) const`: The mesh for samples [x0, x0+cellsX] x [z0, z0+cellsZ], every `step` samples (1 = full detail; halved until it divides both). With `skirt` > 0, the edges get a curtain that deep, hiding cracks between neighbours drawn at a different step. World positions. Holes: their triangles are left out, and a piece with holes is always drawn at full detail so they keep their shape far away.
+- `int meshStep(int x0, int z0, int cellsX, int cellsZ, int step) const`: The step buildMesh really uses for that piece (halved until it divides both sizes; 1 where it has holes).
+- `float drawnHeightAt(float worldX, float worldZ, int x0, int z0, int step) const`: The height of the surface buildMesh draws for the piece starting at sample (x0, z0) with `step` (from meshStep): heightAt on that coarser grid, same diagonal. Far away the drawn ground is coarser than the true ground; things standing on it are put on this one (ScriptTerrain), so they don't float over a hollow or sink into a bump.
+- `Terrain::Rect Terrain::markWater(const glm::vec2& lo, const glm::vec2& hi, float bank, Level&& level)`: Marks water on a box of the terrain with a bank, using a function for the level.
+- `std::vector<uint8_t> terrainGroundPattern(const std::string& kind, const glm::vec3& color, int size = 256, uint32_t seed = 1)`: A ground pattern for a terrain layer with no image of its own (ENG-F76): `size` x `size` RGBA8 pixels (sRGB) that repeat seamlessly, made from `color` with detail picked by `kind` ("grass", "rock", "dirt", "sand", "snow"; anything else gets a plain mottled ground). Alpha is a height (0 low .. 255 high) the shader uses to blend layers by: stones stick out of the grass round them instead of fading into it (Terrain3D's height blending). The same seed gives the same pixels on every machine.
+- `class TerrainChunks`: Which detail each chunk of a terrain is drawn at, by distance from the camera. Chunks are `cells` x `cells` samples; the step doubles every `lodDistance` metres (1, 2, 4, 8). update() says which chunks need a new mesh (their step changed, or the terrain changed under them).
+- `struct Chunk`: One chunk: where it starts, the step it is drawn at, and whether it must be built again.
+- `int cells() const`: How many cells a chunk has per side.
+- `std::vector<Chunk>& chunks()`: The chunks.
+- `const std::vector<Chunk>& chunks() const`: The chunks (read only).
+- `void touch(const Terrain::Rect& r)`: Marks the chunks touching `r` (samples) dirty.
+- `void touchAll()`: Marks every chunk dirty (the whole terrain changed).
+- `int stepFor(const Chunk& c, const glm::vec3& camera) const`: The step a chunk wants from `camera`.
+- `std::vector<size_t> update(const glm::vec3& camera, size_t budget = 8)`: Indices of chunks to rebuild now (at most `budget` per call, nearest first).
+- `void built(size_t i, int step)`: After rebuilding chunk i at `step`.

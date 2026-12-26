@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>cb · Khymera manual</title><meta name="description" content="Chaos Buddies match data and restart"><link rel="canonical" href="https://khyretos.github.io/khymera-engine/reference/lua/cb.html">
+<meta property="og:site_name" content="Khymera Engine"><meta property="og:title" content="cb · Khymera manual"><meta property="og:description" content="Chaos Buddies match data and restart"><meta property="og:image" content="https://khyretos.github.io/khymera-engine/_static/og-image.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<link rel="alternate" type="text/markdown" href="cb.md" title="This page as Markdown">
+<link rel="icon" href="../../_static/favicon.ico" sizes="48x48"><link rel="icon" href="../../_static/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../../_static/apple-touch-icon.png"><meta name="theme-color" content="#0A0A0A">
+<link rel="stylesheet" href="../../_static/book.css">
+<script src="../../_static/theme.js"></script>
+</head><body class="kind-gen page-cb">
+<a class="skip" href="#content">Skip to the text</a>
+<div class="layout">
+<aside class="sidebar" id="sidebar" aria-label="The manual">
+<a class="brand" href="../../index.html"><img class="on-dark" src="../../_static/logo.png" alt=""><img class="on-light" src="../../_static/mark-light.svg" alt=""><span>Khymera Engine<small>Manual</small></span></a>
+<form class="search" action="../../search.html" role="search"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 10m-7 0a7 7 0 1 0 14 0a7 7 0 1 0 -14 0" /><path d="M21 21l-6 -6" /></svg><input name="q" type="search" autocomplete="off" placeholder="Search the manual" aria-label="Search the manual"><kbd>/</kbd><div class="results" hidden></div></form>
+<nav class="tree" data-up="../.." data-here="reference/lua/cb.html" aria-label="Chapters"><a href="../../contents.html">Contents</a></nav>
+</aside>
+<div class="main">
+<header class="topbar"><button type="button" class="menu" aria-label="Chapters" aria-controls="sidebar"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l16 0" /><path d="M4 12l16 0" /><path d="M4 18l16 0" /></svg></button><ol class="crumbs"><li><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l-2 0l9 -9l9 9l-2 0" /><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-7" /><path d="M9 21v-6a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v6" /></svg><span class="sr">Home</span></a></li><li><a href="../../parts/reference.html">Reference</a></li><li><a href="../lua-api.html">Lua API</a></li><li aria-current="page">cb</li></ol>
+<div class="tools"><a class="tool" href="cb.md" title="This page as plain Markdown (for AI tools)"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5m0 2a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2z" /><path d="M7 15v-6l2 2l2 -2v6" /><path d="M14 13l2 2l2 -2m-2 2v-6" /></svg><span>Markdown</span></a>
+<button type="button" class="tool theme" aria-label="Light or dark"><svg class="icon dark-only" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454z" /></svg><svg class="icon light-only" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 12m-4 0a4 4 0 1 0 8 0a4 4 0 1 0 -8 0" /><path d="M3 12h1m8 -9v1m8 8h1m-9 8v1m-6.4 -15.4l.7 .7m12.1 -.7l-.7 .7m0 11.4l.7 .7m-12.1 -.7l-.7 .7" /></svg></button></div></header>
+<div class="content-wrap"><main id="content"><article class="doc">
+<p class="kicker">Lua table · module </p>
+<h1 id="cb"><code>cb</code></h1>
+<p class="lead">Chaos Buddies match data and restart</p>
+<h2 id="description">Description<a class="anchor" href="#description">#</a></h2>
+<p>Two helpers of the Chaos Buddies game: its tunable data files and the match restart. A game table, not the engine: since 19 Dec each is the engine&#x27;s data.load, khy.restart, khy.restarts or khy.keep under its old name.</p>
+<h2 id="functions">Functions<a class="anchor" href="#functions">#</a></h2>
+<div class="table-wrap"><table class="summary"><thead><tr><th>Returns</th><th>Function</th><th>What it does</th></tr></thead><tbody>
+<tr><td><code class="type">table, string</code></td><td><a href="#data"><code>cb.data(name)</code></a></td><td>Loads data/&lt;name&gt;.json (and its variants) from the game folder as a table.</td></tr>
+<tr><td><code class="type">integer</code></td><td><a href="#match"><code>cb.match()</code></a></td><td>Which match this is (0 the first, one more each cb.restart).</td></tr>
+<tr><td><code class="type">nothing</code></td><td><a href="#restart"><code>cb.restart()</code></a></td><td>Starts a new match: every script reloads at the start of the next frame.</td></tr>
+<tr><td><code class="type">table|nil</code></td><td><a href="#setup"><code>cb.setup(setup?)</code></a></td><td>Keeps the match setup (map seed, teams) across cb.restart, or reads it back.</td></tr>
+</tbody></table></div>
+<h2 id="function-descriptions">Function descriptions<a class="anchor" href="#function-descriptions">#</a></h2>
+<section class="api-fn" id="data"><h3><code>cb.data(name) -&gt; data, why</code><a class="anchor" href="#data">#</a></h3><p class="api-meta"><span class="badge side">client</span> <span class="badge warn">experimental</span></p>
+<p class="api-tip">Loads data/&lt;name&gt;.json (and its variants) from the game folder as a table.</p>
+<p>Chaos Buddies keeps its numbers (match, items, crates) in data files so they can be tuned without code. It is the engine&#x27;s data.load: the same table all round, kept up to date when the file changes; nil and why when the file is missing or broken.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>name</code></td><td><code>string</code></td><td></td><td>The data file, e.g. &quot;match&quot;, &quot;items&quot;, &quot;crates&quot;</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>data</code> <code>table</code>: The file as a table</li><li><code>why</code> <code>string</code>: Why not (only with nil)</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/games/chaos_buddies/src/ChaosData.cpp#L29">games/chaos_buddies/src/ChaosData.cpp:29</a></p>
+</section>
+<section class="api-fn" id="match"><h3><code>cb.match() -&gt; n</code><a class="anchor" href="#match">#</a></h3><p class="api-meta"><span class="badge side">client</span> <span class="badge warn">experimental</span></p>
+<p class="api-tip">Which match this is (0 the first, one more each cb.restart).</p>
+<p>A script that keeps something in shared across its own reload (the item slots) starts it empty when the number changed: a new match starts clean.</p>
+
+<p class="api-label">Gives back</p><ul class="returns"><li><code>n</code> <code>integer</code>: The match&#x27;s number</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/games/chaos_buddies/src/ChaosData.cpp#L46">games/chaos_buddies/src/ChaosData.cpp:46</a></p>
+</section>
+<section class="api-fn" id="restart"><h3><code>cb.restart()</code><a class="anchor" href="#restart">#</a></h3><p class="api-meta"><span class="badge side">client</span> <span class="badge warn">experimental</span></p>
+<p class="api-tip">Starts a new match: every script reloads at the start of the next frame.</p>
+<p>Everything the scripts made (walls, crates, HUD) is made again. Never call it from inside the script that must survive; it takes effect after the frame.</p>
+
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/games/chaos_buddies/src/ChaosData.cpp#L40">games/chaos_buddies/src/ChaosData.cpp:40</a></p>
+</section>
+<section class="api-fn" id="setup"><h3><code>cb.setup(setup?) -&gt; setup</code><a class="anchor" href="#setup">#</a></h3><p class="api-meta"><span class="badge side">client</span> <span class="badge warn">experimental</span></p>
+<p class="api-tip">Keeps the match setup (map seed, teams) across cb.restart, or reads it back.</p>
+<p>cb.setup{seed = 42, teams = 4} keeps the table in the game (plain values only); cb.setup() returns it, an empty table before any. The lobby&#x27;s board sets it on a re-roll and restarts; arena.lua builds the generated map from it (scripts/_mapgen.lua).</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>setup</code> <span class="badge">optional</span></td><td><code>table</code></td><td></td><td>The setup to keep; none reads it</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>setup</code> <code>table</code>|<code>nil</code>: The kept setup, when called with none</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/games/chaos_buddies/src/ChaosData.cpp#L51">games/chaos_buddies/src/ChaosData.cpp:51</a></p>
+</section>
+</article><nav class="pager" aria-label="Previous and next"><a class="prev" href="cart.html"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l14 0" /><path d="M5 12l6 6" /><path d="M5 12l6 -6" /></svg><span><small>Previous</small>cart</span></a><a class="next" href="cblobby.html"><span><small>Next</small>cblobby</span><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l14 0" /><path d="M13 18l6 -6" /><path d="M13 6l6 6" /></svg></a></nav>
+<footer class="foot"><a href="https://kreative-kompas.com/"><img class="kk-sig on-light" src="../../_static/kk-signature-light.png" alt="A product of Kreative Kompas"><img class="kk-sig on-dark" src="../../_static/kk-signature-dark.png" alt="A product of Kreative Kompas"></a><p>Khymera Engine manual · built 2026-12-26 from <code>docs/</code> by <code>tools/docs_site/book.py</code> ·
+MIT licence · <a href="../../contents.html">Contents</a> · <a href="../../llms.txt">llms.txt</a></p></footer></main>
+<aside class="toc" aria-label="On this page"><p>On this page</p><ul><li class="l2"><a href="#description">Description</a></li><li class="l2"><a href="#functions">Functions</a></li><li class="l2"><a href="#function-descriptions">Function descriptions</a></li><li class="l3"><a href="#data">cb.data</a></li><li class="l3"><a href="#match">cb.match</a></li><li class="l3"><a href="#restart">cb.restart</a></li><li class="l3"><a href="#setup">cb.setup</a></li></ul></aside></div></div></div>
+<script src="../../nav.js"></script><script src="../../_static/book.js"></script>
+</body></html>

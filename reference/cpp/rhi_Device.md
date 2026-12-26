@@ -1,0 +1,58 @@
+# khy/rhi/Device.h
+
+What a buffer is used for, any combination (docs/plans/rhi.md, R1c).
+
+- `enum class Memory : uint8_t`: Where a buffer lives: Upload is CPU-written memory the GPU reads (data that changes every frame); Device is GPU memory, filled once when made; Readback is memory the GPU writes and the CPU reads back (download()).
+- `struct BufferDesc`: What a buffer is: its size, how it is used and where it lives.
+- `class Buffer`: A GPU buffer made by the Device; a draw names it by ref(). Dropping one that a frame in flight still draws with is fine: the device keeps it until that frame is done.
+- `virtual BufferRef ref() const = 0`: The reference to the buffer.
+- `virtual uint64_t size() const = 0`: The buffer's size in bytes.
+- `virtual void upload(const void* data, uint64_t bytes, uint64_t offset = 0) = 0`: Writes `bytes` bytes at `offset` (Upload memory only).
+- `virtual void download(void* , uint64_t , uint64_t = 0) const`: Reads `bytes` bytes at `offset` (Readback or Upload memory, once the GPU is done writing them). outbytesoffset
+- `virtual const void* mapRead(uint64_t ) const`: Reads in place, without download()'s copy: the first `bytes` bytes of a Readback buffer (null where the backend can't); unmapRead() once read. bytes
+- `virtual void unmapRead() const`: (see mapRead)
+- `virtual uint64_t gpuAddress() const`: Where it is in GPU memory, for shaders and the ray tracer (kRayInput buffers on a GPU with buffer addresses), else 0.
+- `enum class BindingType : uint8_t`: What one binding of a bind group holds (R1d).
+- `struct BindingLayout`: One binding of a layout: its number, type and stages.
+- `class BindGroupLayout`: The shape of a bind group: its bindings, as a pipeline expects them.
+- `struct TextureRef`: A sampled texture as a binding sees it: its view and its sampler (an rhi::Texture once the device makes textures).
+- `struct BindingWrite`: What to put at one binding: a buffer range or a texture.
+- `enum class TextureFormat : uint8_t`: A sampled 2D texture's pixels (R1e): 8-bit colour (sRGB or linear data) or half-float light. BC7: 4x4 blocks of 16 bytes (khy/TextureCompress.h), only where the GPU samples them (VulkanDevice::bc7Supported). ASTC (ENG-F60): 16-byte blocks of 4x4 or 6x6, where the GPU samples them (astcSupported: phones).
+- `enum class Wrap : uint8_t`: How it repeats: Repeat both ways (a material), around the horizon only (an equirectangular sky), or not at all (a sprite atlas).
+- `struct SamplerDesc`: How a sampler reads a texture: nearest texel or blended (with blended mips), clamped or repeated.
+- `class Sampler`: A sampler made by the Device; a binding names it in a TextureRef.
+- `virtual uint64_t handle() const = 0`: the backend's own sampler (VkSampler, GL sampler name)
+- `struct TextureDesc`: What a texture is: its size, mips, format and use.
+- `class Texture`: A texture made by the Device, with its sampler; a bind group names it by ref().
+- `virtual TextureRef ref() const = 0`: The reference to the texture.
+- `enum class Queue : uint8_t`: Which GPU queue a job runs on: the one that draws, or one of its own for compute (runs beside the frame, so a long search doesn't hold drawing up).
+- `class GpuJob`: GPU work outside the frame that the CPU waits for (a physics search, a bake): record into begin(), submit(), then wait() before reading back. One job at a time per GpuJob; begin() again once wait() said done.
+- `virtual CommandList& begin() = 0`: The command list to record into (outside any render pass).
+- `virtual void submit() = 0`: Sends what was recorded to the queue.
+- `virtual bool wait(uint64_t timeoutNs = UINT64_MAX) = 0`: Waits up to `timeoutNs` for the GPU to finish; false on time out (then wait again before reusing it).
+- `class Device`: Makes the GPU resources a backend draws with.
+- `virtual std::unique_ptr<Buffer> createBuffer(const BufferDesc& desc, const void* initial = nullptr) = 0`: `initial` (desc.size bytes) fills the buffer when it is made; Device memory without it starts undefined (for buffers the GPU writes).
+- `virtual std::unique_ptr<BindGroupLayout> createBindGroupLayout(std::span<const BindingLayout> bindings) = 0`: A descriptor set layout with these bindings.
+- `virtual BindGroup createBindGroup(const BindGroupLayout& layout) = 0`: A bind group of `layout`, kept until the device goes; {0} when none can be made.
+- `virtual void writeBindGroup(BindGroup group, const BindGroupLayout& layout, std::span<const BindingWrite> writes) = 0`: Points the group's bindings at buffers and textures (each binding's type from the layout).
+- `virtual void releaseBindGroup(BindGroup group) = 0`: Gives a group back. Frames in flight may still have it bound: the device keeps it until they are done.
+- `virtual std::unique_ptr<Texture> createTexture(const TextureDesc& desc, const void* pixels) = 0`: `pixels`: every level of desc, level 0 first.
+- `virtual std::unique_ptr<Texture> createTexture(const TextureDesc& desc, const void* pixels, CommandList& , std::unique_ptr<Buffer>& staging)`: The same, with the upload recorded into `record` (a frame's commands) instead of waited for: keep `staging` until that frame is done. Default: uploads now. record
+- `virtual std::unique_ptr<ShaderModule> createShaderModule(std::span<const uint32_t> spirv) = 0`: `spirv`: the shader's 32-bit words (R1h).
+- `virtual std::unique_ptr<GraphicsPipeline> createGraphicsPipeline(const GraphicsPipelineDesc& desc) = 0`: A pipeline of the two shaders, the state and the bind group layouts in `desc`; null when none can be made.
+- `virtual std::unique_ptr<ComputePipeline> createComputePipeline(const ComputePipelineDesc& )`: A compute pipeline (khy/rhi/ComputePipeline.h); null where the backend has no compute (the GL tier) or the shader can't be made: the caller then skips that work. desc
+- `virtual uint32_t passSamples(RenderPassRef ) const`: How many samples the pass's colour target has (MSAA); 1 where the backend has no passes (GL). pass
+- `virtual void waitIdle(std::source_location = std::source_location::current())`: Waits until the GPU has finished everything (shutdown, freeing what a frame in flight reads). `where` names the caller in the stall log. where
+- `virtual std::unique_ptr<Sampler> createSampler(const SamplerDesc& )`: A sampler, to read textures with other than their own. desc
+- `virtual uint32_t maxPushConstantBytes() const`: The most push constant bytes a pipeline may have (128 everywhere, more on most desktop GPUs).
+- `virtual bool softwareGpu() const`: True on a GPU drawn by the CPU (lavapipe, SwiftShader): heavy compute is faster on the CPU there.
+- `virtual bool bc7Supported() const`: The GPU samples BC7 (desktop) or ASTC 4x4/6x6 LDR (phones) as they are.
+- `virtual bool astcSupported() const`: (see bc7Supported)
+- `virtual bool multiDrawIndirect() const`: The GPU draws many indirect commands in one call (drawIndexedIndirect with a count above 1).
+- `virtual std::unique_ptr<GpuJob> createJob(Queue )`: A job on `queue`; null where the backend has no compute or the GPU has no compute queue of its own. queue
+- `virtual std::string name() const`: The GPU's name, as its driver says it ("AMD Radeon RX 7900 XTX", "llvmpipe ...").
+- `virtual double usedMemoryMb() const`: Megabytes the engine has in the GPU's own memory now (the profiler's "GPU memory MB").
+- `virtual void collectUploads()`: Frees the staging memory of uploads the GPU has finished (once a frame).
+- `struct PipelineStats`: Pipelines kept on disk between runs, so the next start doesn't build them again.
+- `virtual void savePipelineCache()`: Writes the pipelines built so far to the cache on disk.
+- `virtual PipelineStats pipelineStats() const`: How many pipelines this run built, and how long that took.

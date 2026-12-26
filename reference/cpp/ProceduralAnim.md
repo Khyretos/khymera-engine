@@ -1,0 +1,94 @@
+# khy/ProceduralAnim.h
+
+Procedural animation: motion worked out every frame instead of played from a clip. docs/PROCEDURAL_ANIMATION.md is the guide; this header is the reference. Pure CPU and physics-agnostic (the active ragdoll talks to IRagdollPhysics), unit-tested in tests/test_procedural_anim.cpp.
+
+- `BoneMask boneMask(const ModelData& model, const std::vector<std::string>& roots, float weight = 1.0f, bool children = true)`: The bones named in `roots` (canonicalBoneName matching, so "Spine_01" finds "spine_01") and, if `children`, everything under them, at `weight`; every other bone 0. Unknown names are skipped.
+- `void blendPosesMasked(const Pose& base, const Pose& layer, const BoneMask& mask, float weight, Pose& out)`: out = base blended toward `layer` bone by bone, by weight * mask[bone] (an upper-body wave over a walk: mask = boneMask(model, {"spine_01"})). `out` may be `base`.
+- `void addPose(const Pose& base, const Pose& additive, const Pose& reference, const BoneMask& mask, float weight, Pose& out)`: Additive layer: what `additive` changes relative to `reference` (a breathing or flinch clip against its own first frame), added on top of `base`, times weight * mask. `out` may be `base`.
+- `Pose poseFromModel(const ModelData& model, const std::vector<glm::mat4>& modelSpace)`: The inverse of poseToModel: model-space bone transforms (what ModelModule::boneWorld and its pose modifiers hand you) back to a per-bone local pose, so the layers here can work on them.
+- `struct LookAtSettings`: LookAt::Settings.
+- `class LookAt`: Turns a chain of bones (spine to head, or neck to head for an animal) so the last one faces a target, each bone taking its share of the turn. Yaw and pitch are limited and smoothed, and a target far behind is dropped (the head comes back to forward instead of snapping round).
+- `struct Link`: One bone that turns toward the target and how much of the turn it takes.
+- `static LookAt humanoid(const ModelData& model, const Settings& settings = Settings{})`: spine_02, spine_03, neck_01, head (the ones present), shares 0.15 / 0.2 / 0.3 / 0.35. Invalid if there is no head.
+- `static LookAt quadruped(const ModelData& model, const QuadrupedBones& bones = QuadrupedBones{}, const Settings& settings = Settings{})`: Neck and head of a QuadrupedBones rig (Quaternius names by default).
+- `bool valid() const`: True when the chain has a head bone to turn.
+- `void apply(const ModelData& model, Pose& pose, const glm::vec3* target, float dt, float weight = 1.0f)`: `target` in model space; nullptr = nothing to look at (back to forward). `weight` 0..1 fades the whole layer.
+- `float yawDegrees() const`: current, smoothed, + = to the character's left
+- `float pitchDegrees() const`: + = up
+- `Settings& settings()`: Its settings, to read or change.
+- `struct GazeSettings`: How a gaze behaves: the most it may turn, how fast, how long it holds.
+- `class Gaze`: The eyes (and the head a little) on what an action is for; run it last.
+- `bool valid() const`: True when the rig has the bones it needs.
+- `void apply(const ModelData& model, Pose& pose, const glm::vec3* target, float dt)`: `target` in model space, nullptr = nothing to look at (the clip's own look comes back).
+- `void reset()`: Forgets the current look direction and fades the layer out, so the next apply starts fresh.
+- `void view(const ModelData& model, const Pose& pose, glm::vec3& eye, glm::vec3& forward) const`: The eyes' point and the way they look, model space, as `pose` has them.
+- `float error() const`: Degrees between the view and the target after the last apply (180 with no target).
+- `float weight() const`: How strongly the layer is applied now, 0..1 (it fades in and out at blendRate).
+- `Settings& settings()`: Its settings, to read or change.
+- `struct IkChain`: A chain of bones, root first and end last, for IK.
+- `bool valid() const`: True when the chain has at least two bones.
+- `IkChain findIkChain(const ModelData& model, const std::string& root, const std::string& end)`: The bones from `root` down to `end` (end must be below root).
+- `struct FabrikSettings`: How hard FABRIK tries: iterations and how close is close enough.
+- `void solveFabrik(const ModelData& model, Pose& pose, const IkChain& chain, const glm::vec3& target, const glm::vec3* pole = nullptr, float weight = 1.0f, const FabrikSettings& settings = FabrikSettings{})`: Moves the chain's end to `target` (model space), bone lengths kept. `pole` (optional, model space) is where the bends point. `weight` blends from the current pose.
+- `void fabrikPoints(std::vector<glm::vec3>& points, const glm::vec3& target, const glm::vec3* pole = nullptr, const FabrikSettings& settings = FabrikSettings{})`: The same on bare points (joint positions, root first), for creatures drawn from primitives: `points` is changed in place.
+- `struct CcdSettings`: ===================================================================== CCD (ENG-G19), for long chains that must bend like a body does: each pass turns every joint, from the tip back to the root, so the end points at the target. Unlike FABRIK it can keep each joint within a bend limit, and a step limit per pass (damping) spreads the bend along the chain instead of curling the tip, the usual CCD artefact.
+- `void ccdPoints(std::vector<glm::vec3>& points, const glm::vec3& target, const CcdSettings& settings = CcdSettings{})`: On bare points (joint positions, root first), changed in place; lengths kept.
+- `void solveCcd(const ModelData& model, Pose& pose, const IkChain& chain, const glm::vec3& target, float weight = 1.0f, const CcdSettings& settings = CcdSettings{})`: On a model's chain, like solveFabrik.
+- `glm::vec3 kneePosition(const glm::vec3& hip, const glm::vec3& foot, float upper, float lower, const glm::vec3& bend)`: Where the knee (or elbow) of a two-segment limb goes: `hip` to `foot` with segment lengths `upper` and `lower`, bending toward `bend`.
+- `enum class Gait : uint8_t`: How an animal's legs move together: walk, trot, pace, canter, gallop.
+- `const char* gaitName(Gait gait)`: The gait's name.
+- `Gait gaitFromName(const std::string& name)`: "walk", "trot", ... (any case); Auto if unknown.
+- `struct GaitPattern`: When each leg lifts: leg i is on the ground for the first `duty` of the cycle after `phase[i]` and in the air for the rest.
+- `GaitPattern gaitPattern(Gait gait, int legCount)`: Legs are numbered front to back, left then right: two legs L, R; four legs FL, FR, BL, BR (as QuadrupedBones); six L1, R1, L2, R2, L3, R3; and so on. Gaits that need four legs fall back sensibly (a biped "trots" by running, a hexapod "trots" as a tripod).
+- `float froudeNumber(float speed, float hipHeight)`: v^2 / (g h): speed relative to leg length. Animals of every size change gait at about the same Froude number (Alexander 1984).
+- `Gait gaitForSpeed(float speed, float hipHeight, int legCount)`: Walk below Fr 0.5, trot to 2.5, gallop above (four legs); bipeds walk then run ("trot"); six and more legs wave, then tripod.
+- `struct LegDesc`: One leg: where the hip is, where the foot rests, and its bone lengths.
+- `float length() const`: The leg's total length.
+- `std::vector<LegDesc> makeLegs(int count, float length, float width, float hipHeight)`: Mirror-pairs of legs for a body `length` long and `width` wide with hips `hipHeight` up: 2 = biped, 4 = quadruped, 6 = insect, 8 = spider (the spider's feet spread wider than its hips).
+- `struct GaitSettings`: ProceduralGait::Settings.
+- `class ProceduralGait`: Plans footsteps and the body's sway for a creature whose controller moves it (velocity, turning); nothing here moves the creature itself. Each foot stays planted in the world until its turn in the gait, then swings in an arc to where it will be needed (the Raibert heuristic: under the hip at landing, plus half a stride in the direction of travel), found by asking the ground. The body rises and settles with the ground under its feet, pitches and rolls to their plane, and leans into turns.
+- `struct Foot`: One foot: where it is, its ground normal, its hip, and whether it is down.
+- `bool valid() const`: True when it has legs to move.
+- `int legCount() const`: How many legs.
+- `const LegDesc& leg(int i) const`: One leg's description.
+- `void reset(const glm::mat4& body, const SurfaceQuery& ground)`: Plants every foot at rest under `body` (world transform: position on the ground, rotation = heading). Also call after a teleport.
+- `void update(const glm::mat4& body, const glm::vec3& velocity, float turnRate, const SurfaceQuery& ground, float dt)`: `body` is where the controller has the creature now, `velocity` its world velocity (m/s), `turnRate` its yaw speed (degrees/s, + = left).
+- `const Foot& foot(int i) const`: One foot's current state.
+- `const glm::mat4& bodyPose() const`: The body as drawn: `body` from update() raised or lowered to the ground under the feet, bobbing, pitched, rolled and leaning.
+- `const glm::mat4& body() const`: The body as the controller had it in the last update().
+- `glm::vec3 knee(int i) const`: World knee position of leg i (for drawing a creature from primitives).
+- `Gait gait() const`: The gait it is in now.
+- `float cycleSeconds() const`: Seconds for one full step cycle.
+- `float phase() const`: Where in the step cycle it is, 0 to 1.
+- `Settings& settings()`: Its settings, to read or change.
+- `const Settings& settings() const`: Its settings (read only).
+- `std::vector<TwoBoneChain> quadrupedLegChains(const ModelData& model, const QuadrupedBones& bones = QuadrupedBones{})`: Leg chains of a QuadrupedBones rig, FL, FR, BL, BR (upper, lower, foot).
+- `std::vector<LegDesc> legsFromSkeleton(const ModelData& model, const std::vector<TwoBoneChain>& chains, const glm::mat4& modelToBody = glm::mat4(1.0f))`: Legs as the gait wants them, from the skeleton's rest pose: hips and feet in model space (with `modelToBody` taking model space to body space, usually identity or a turn to face +Z), segment lengths from the bones. Chains that aren't valid are skipped.
+- `void applyGait(const ModelData& model, Pose& pose, const std::vector<TwoBoneChain>& chains, int bodyBone, const ProceduralGait& gait, const glm::mat4& modelWorld, float weight = 1.0f)`: Poses the skeleton to what `gait` says: `bodyBone` (the pelvis / hips) moves and turns by the gait's body sway, and two-bone IK puts each foot on gait.foot(i). `modelWorld` is the model instance's world transform, which should follow the controller's body (not gait.bodyPose()). Knees keep bending the way they bend at rest (front knees and hind hocks opposite ways). `weight` fades it.
+- `struct LegPlacerSettings`: LegPlacer::Settings.
+- `class LegPlacer`: Each foot keeps its animated height above the ground under it; the body drops as far as the lowest foot needs and pitches / rolls to the ground; two-bone IK bends the legs. For animals playing walk and run clips across hills.
+- `bool valid() const`: True when it has the bones it needs.
+- `void apply(const ModelData& model, Pose& pose, const SurfaceQuery& ground, float dt, float weight = 1.0f)`: Puts the clip's feet on the ground under them and bends the legs to reach.
+- `float bodyOffset() const`: How far the body was moved up or down to fit the ground.
+- `float pitchDegrees() const`: The body's pitch from the slope, in degrees.
+- `float rollDegrees() const`: The body's roll from the slope, in degrees.
+- `Settings& settings()`: Its settings, to read or change.
+- `struct RagdollDrive`: What IRagdollPhysics::driveRagdoll is asked to do for one step.
+- `struct ActiveRagdollSettings`: ActiveRagdoll::Settings.
+- `class ActiveRagdoll`: The game owns the ragdoll (IRagdollPhysics::createRagdoll when this goes Active, destroyRagdoll when it is back to Animated) and skins from it while physical() is true (poseFromRagdoll).
+- `enum class State : uint8_t`: Animated: the clip drives; Active: physics follows the clip; Fallen: limp; GettingUp: blending back to the clip.
+- `bool valid() const`: True when it has bones to drive.
+- `void setTargets(const RagdollSkinBinding& binding, const std::vector<glm::mat4>& boneWorld)`: Body targets from the animated skeleton (bone world transforms, e.g. instanceTransform * poseToModel), through the binding the skin uses (bindSkeletonToRagdoll).
+- `void setTargets(std::vector<glm::mat4> bodyWorld)`: Body targets given directly, one world transform per ragdoll body.
+- `const std::vector<glm::mat4>& targets() const`: The body targets set last (world, one per ragdoll body).
+- `void hit(int body, const glm::vec3& push)`: A push (m/s, like IRagdollPhysics::pushRagdollBody) on one body: weakens the joints around it and knocks the balance. Goes Active if Animated. The game also gives the body the push itself.
+- `void knockOut()`: Everything limp now (a big blow, a fall from a height).
+- `void update(float dt, const std::vector<glm::mat4>& bodyWorld)`: `bodyWorld`: the ragdoll's bodies as the physics has them now (ignored while Animated). Advances strengths, balance and state.
+- `RagdollDrive drive() const`: What to send the physics this step (empty targets while Animated).
+- `State state() const`: What the body is doing now: animated, active (driven by physics), fallen or getting up.
+- `bool physical() const`: The ragdoll exists and the skin should follow it (Active, Fallen, GettingUp).
+- `float getUpBlend() const`: GettingUp: 0..1 blend from the ragdoll pose back to the clip (blendPoses(ragdollPose, animPose, getUpBlend())).
+- `float jointStrength(int joint) const`: Muscle strength of one joint now, 0 = limp .. 1 = full.
+- `float balance() const`: Balance now, 0..1; it drops with pushes and recovers over time.
+- `float stateTime() const`: Seconds in the current state.
+- `std::vector<glm::mat4> ragdollTargetsFromPose(const RagdollSkinBinding& binding, const std::vector<glm::mat4>& boneWorld, size_t bodyCount)`: Body world transforms for a pose: the inverse of poseFromRagdoll, body by body from the first bone that rides it.

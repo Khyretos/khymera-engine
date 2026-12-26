@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>process · Khymera manual</title><meta name="description" content="Game process diagrams - the story of a game as tokens on a checked diagram."><link rel="canonical" href="https://khyretos.github.io/khymera-engine/reference/lua/process.html">
+<meta property="og:site_name" content="Khymera Engine"><meta property="og:title" content="process · Khymera manual"><meta property="og:description" content="Game process diagrams - the story of a game as tokens on a checked diagram."><meta property="og:image" content="https://khyretos.github.io/khymera-engine/_static/og-image.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<link rel="alternate" type="text/markdown" href="process.md" title="This page as Markdown">
+<link rel="icon" href="../../_static/favicon.ico" sizes="48x48"><link rel="icon" href="../../_static/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../../_static/apple-touch-icon.png"><meta name="theme-color" content="#0A0A0A">
+<link rel="stylesheet" href="../../_static/book.css">
+<script src="../../_static/theme.js"></script>
+</head><body class="kind-gen page-process">
+<a class="skip" href="#content">Skip to the text</a>
+<div class="layout">
+<aside class="sidebar" id="sidebar" aria-label="The manual">
+<a class="brand" href="../../index.html"><img class="on-dark" src="../../_static/logo.png" alt=""><img class="on-light" src="../../_static/mark-light.svg" alt=""><span>Khymera Engine<small>Manual</small></span></a>
+<form class="search" action="../../search.html" role="search"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 10m-7 0a7 7 0 1 0 14 0a7 7 0 1 0 -14 0" /><path d="M21 21l-6 -6" /></svg><input name="q" type="search" autocomplete="off" placeholder="Search the manual" aria-label="Search the manual"><kbd>/</kbd><div class="results" hidden></div></form>
+<nav class="tree" data-up="../.." data-here="reference/lua/process.html" aria-label="Chapters"><a href="../../contents.html">Contents</a></nav>
+</aside>
+<div class="main">
+<header class="topbar"><button type="button" class="menu" aria-label="Chapters" aria-controls="sidebar"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l16 0" /><path d="M4 12l16 0" /><path d="M4 18l16 0" /></svg></button><ol class="crumbs"><li><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l-2 0l9 -9l9 9l-2 0" /><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-7" /><path d="M9 21v-6a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v6" /></svg><span class="sr">Home</span></a></li><li><a href="../../parts/reference.html">Reference</a></li><li><a href="../lua-api.html">Lua API</a></li><li aria-current="page">process</li></ol>
+<div class="tools"><a class="tool" href="process.md" title="This page as plain Markdown (for AI tools)"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5m0 2a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2z" /><path d="M7 15v-6l2 2l2 -2v6" /><path d="M14 13l2 2l2 -2m-2 2v-6" /></svg><span>Markdown</span></a>
+<button type="button" class="tool theme" aria-label="Light or dark"><svg class="icon dark-only" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454z" /></svg><svg class="icon light-only" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 12m-4 0a4 4 0 1 0 8 0a4 4 0 1 0 -8 0" /><path d="M3 12h1m8 -9v1m8 8h1m-9 8v1m-6.4 -15.4l.7 .7m12.1 -.7l-.7 .7m0 11.4l.7 .7m-12.1 -.7l-.7 .7" /></svg></button></div></header>
+<div class="content-wrap"><main id="content"><article class="doc">
+<p class="kicker">Lua table · module ScriptProcess</p>
+<h1 id="process"><code>process</code></h1>
+<p class="lead">Game process diagrams - the story of a game as tokens on a checked diagram.</p>
+<h2 id="description">Description<a class="anchor" href="#description">#</a></h2>
+<p>Game processes (khy/ProcessRun.h, docs/PROCESS.md): the story of one game as a diagram (start, walk into the goal, collect two coins, win). It is checked before it runs, and its tokens move only on the game&#x27;s ticks, so a save or a replay continues the same way. A zone the player enters is an Area event by itself; the rest is told with process.signal. The hooks ProcessEnter and ProcessEnd follow it. A script&#x27;s processes go when it is unloaded; 64 at most.</p>
+<p class="see-guide"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 4v16h-12a2 2 0 0 1 -2 -2v-12a2 2 0 0 1 2 -2h12z" /><path d="M19 16h-12a2 2 0 0 0 -2 2" /><path d="M9 8h6" /></svg> The guide for this part of the engine: <a href="../../PROCESS.html">docs/PROCESS.md</a></p>
+<h2 id="functions">Functions<a class="anchor" href="#functions">#</a></h2>
+<div class="table-wrap"><table class="summary"><thead><tr><th>Returns</th><th>Function</th><th>What it does</th></tr></thead><tbody>
+<tr><td><code class="type">nothing</code></td><td><a href="#destroy"><code>process.destroy(p)</code></a></td><td>Frees a diagram. A script&#x27;s diagrams go when it is unloaded.</td></tr>
+<tr><td><code class="type">boolean</code></td><td><a href="#exists"><code>process.exists(p)</code></a></td><td>True when a process id is loaded.</td></tr>
+<tr><td><code class="type">number|nil</code></td><td><a href="#fact"><code>process.fact(p, name, value?)</code></a></td><td>Sets (or, with no value, reads) a number that Either, Any and Loop conditions read.</td></tr>
+<tr><td><code class="type">nothing</code></td><td><a href="#fail"><code>process.fail(p, on)</code></a></td><td>The player failed (die, timeout, error): a Recover edge is taken, else the game is lost.</td></tr>
+<tr><td><code class="type">integer|nil, string|nil</code></td><td><a href="#load"><code>process.load(file)</code></a></td><td>Loads a process diagram from a JSON file in the game&#x27;s folder; id, or nil and why.</td></tr>
+<tr><td><code class="type">nothing</code></td><td><a href="#needsdone"><code>process.needsDone(p, node)</code></a></td><td>Tells a diagram that a Needs group&#x27;s goal was reached.</td></tr>
+<tr><td><code class="type">nothing</code></td><td><a href="#onstep"><code>process.onStep(p, fn)</code></a></td><td>Sets what Do, Generate, Camera, Rule and Table steps do in this game.</td></tr>
+<tr><td><code class="type">string</code></td><td><a href="#outcome"><code>process.outcome(p)</code></a></td><td>&quot;&quot; while a diagram runs, then &quot;win&quot; or &quot;lose&quot;.</td></tr>
+<tr><td><code class="type">boolean, string|nil</code></td><td><a href="#restore"><code>process.restore(p, text)</code></a></td><td>Puts a saved state back; false and why when it doesn&#x27;t fit the diagram.</td></tr>
+<tr><td><code class="type">boolean</code></td><td><a href="#running"><code>process.running(p)</code></a></td><td>True while a diagram runs (started, not yet won or lost).</td></tr>
+<tr><td><code class="type">string</code></td><td><a href="#save"><code>process.save(p)</code></a></td><td>The diagram&#x27;s state as text, to keep in a save slot.</td></tr>
+<tr><td><code class="type">nothing</code></td><td><a href="#signal"><code>process.signal(p, kind, key, amount?, total?)</code></a></td><td>Tells a diagram something happened: collect, defeat, destroy or message.</td></tr>
+<tr><td><code class="type">boolean</code></td><td><a href="#start"><code>process.start(p)</code></a></td><td>Puts the first token on the diagram&#x27;s Start; false when it has none or runs already.</td></tr>
+<tr><td><code class="type">string[]</code></td><td><a href="#tokens"><code>process.tokens(p)</code></a></td><td>The ids of the nodes the tokens wait on.</td></tr>
+</tbody></table></div>
+<h2 id="function-descriptions">Function descriptions<a class="anchor" href="#function-descriptions">#</a></h2>
+<section class="api-fn" id="destroy"><h3><code>process.destroy(p)</code><a class="anchor" href="#destroy">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Frees a diagram. A script&#x27;s diagrams go when it is unloaded.</p>
+<p>Frees a diagram. A script&#x27;s diagrams go when it is unloaded.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>p</code></td><td><code>integer</code></td><td></td><td>The process</td></tr></tbody></table></div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptProcess.cpp#L337">engine/src/ScriptProcess.cpp:337</a></p>
+</section>
+<section class="api-fn" id="exists"><h3><code>process.exists(p) -&gt; exists</code><a class="anchor" href="#exists">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">True when a process id is loaded.</p>
+<p>True when a process id is loaded.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>p</code></td><td><code>integer</code></td><td></td><td>The process</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>exists</code> <code>boolean</code>: Loaded</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptProcess.cpp#L424">engine/src/ScriptProcess.cpp:424</a></p>
+</section>
+<section class="api-fn" id="fact"><h3><code>process.fact(p, name, value?) -&gt; value</code><a class="anchor" href="#fact">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Sets (or, with no value, reads) a number that Either, Any and Loop conditions read.</p>
+<p>Sets (or, with no value, reads) a number that Either, Any and Loop conditions read.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>p</code></td><td><code>integer</code></td><td></td><td>The process</td></tr><tr><td><code>name</code></td><td><code>string</code></td><td></td><td>The fact</td></tr><tr><td><code>value</code> <span class="badge">optional</span></td><td><code>number</code></td><td></td><td>New value; leave out to read</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>value</code> <code>number</code>|<code>nil</code>: The fact, when reading</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptProcess.cpp#L277">engine/src/ScriptProcess.cpp:277</a></p>
+</section>
+<section class="api-fn" id="fail"><h3><code>process.fail(p, on)</code><a class="anchor" href="#fail">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">The player failed (die, timeout, error): a Recover edge is taken, else the game is lost.</p>
+<p>The player failed (die, timeout, error): a Recover edge is taken, else the game is lost.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>p</code></td><td><code>integer</code></td><td></td><td>The process</td></tr><tr><td><code>on</code></td><td><code>string</code></td><td></td><td>&quot;die&quot;, &quot;timeout&quot; or &quot;error&quot;</td></tr></tbody></table></div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptProcess.cpp#L263">engine/src/ScriptProcess.cpp:263</a></p>
+</section>
+<section class="api-fn" id="load"><h3><code>process.load(file) -&gt; p, reason</code><a class="anchor" href="#load">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Loads a process diagram from a JSON file in the game&#x27;s folder; id, or nil and why.</p>
+<p>A diagram with an error (no way to the end, a step missing a setting) is refused with its first message. 64 at most. See docs/PROCESS.md.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>file</code></td><td><code>string</code></td><td></td><td>&quot;process.gpmn.json&quot;</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>p</code> <code>integer</code>|<code>nil</code>: The process</li><li><code>reason</code> <code>string</code>|<code>nil</code>: Can&#x27;t open it, not JSON, or what is wrong with the diagram</li></ul>
+<p class="api-label">Used in these recipes</p><div class="recipe-strip">
+<a class="recipe" href="../../cookbook/systems.html"><span>A goal menu a child can drive with a gamepad alone</span></a>
+</div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptProcess.cpp#L213">engine/src/ScriptProcess.cpp:213</a></p>
+</section>
+<section class="api-fn" id="needsdone"><h3><code>process.needsDone(p, node)</code><a class="anchor" href="#needsdone">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Tells a diagram that a Needs group&#x27;s goal was reached.</p>
+<p>Tells a diagram that a Needs group&#x27;s goal was reached.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>p</code></td><td><code>integer</code></td><td></td><td>The process</td></tr><tr><td><code>node</code></td><td><code>string</code></td><td></td><td>The Needs node&#x27;s id</td></tr></tbody></table></div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptProcess.cpp#L270">engine/src/ScriptProcess.cpp:270</a></p>
+</section>
+<section class="api-fn" id="onstep"><h3><code>process.onStep(p, fn)</code><a class="anchor" href="#onstep">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Sets what Do, Generate, Camera, Rule and Table steps do in this game.</p>
+<p>The function gets (kind, settings) and returns true to go on, or false and why to fail the step.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>p</code></td><td><code>integer</code></td><td></td><td>The process</td></tr><tr><td><code>fn</code></td><td><code>function</code></td><td></td><td>function(kind, settings) return true end</td></tr></tbody></table></div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptProcess.cpp#L292">engine/src/ScriptProcess.cpp:292</a></p>
+</section>
+<section class="api-fn" id="outcome"><h3><code>process.outcome(p) -&gt; outcome</code><a class="anchor" href="#outcome">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">&quot;&quot; while a diagram runs, then &quot;win&quot; or &quot;lose&quot;.</p>
+<p>&quot;&quot; while a diagram runs, then &quot;win&quot; or &quot;lose&quot;.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>p</code></td><td><code>integer</code></td><td></td><td>The process</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>outcome</code> <code>string</code>: The result</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptProcess.cpp#L304">engine/src/ScriptProcess.cpp:304</a></p>
+</section>
+<section class="api-fn" id="restore"><h3><code>process.restore(p, text) -&gt; ok, reason</code><a class="anchor" href="#restore">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Puts a saved state back; false and why when it doesn&#x27;t fit the diagram.</p>
+<p>Puts a saved state back; false and why when it doesn&#x27;t fit the diagram.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>p</code></td><td><code>integer</code></td><td></td><td>The process</td></tr><tr><td><code>text</code></td><td><code>string</code></td><td></td><td>What process.save gave</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>ok</code> <code>boolean</code>: Restored</li><li><code>reason</code> <code>string</code>|<code>nil</code>: Why not</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptProcess.cpp#L324">engine/src/ScriptProcess.cpp:324</a></p>
+</section>
+<section class="api-fn" id="running"><h3><code>process.running(p) -&gt; running</code><a class="anchor" href="#running">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">True while a diagram runs (started, not yet won or lost).</p>
+<p>True while a diagram runs (started, not yet won or lost).</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>p</code></td><td><code>integer</code></td><td></td><td>The process</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>running</code> <code>boolean</code>: Running</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptProcess.cpp#L299">engine/src/ScriptProcess.cpp:299</a></p>
+</section>
+<section class="api-fn" id="save"><h3><code>process.save(p) -&gt; text</code><a class="anchor" href="#save">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">The diagram&#x27;s state as text, to keep in a save slot.</p>
+<p>The diagram&#x27;s state as text, to keep in a save slot.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>p</code></td><td><code>integer</code></td><td></td><td>The process</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>text</code> <code>string</code>: The state</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptProcess.cpp#L319">engine/src/ScriptProcess.cpp:319</a></p>
+</section>
+<section class="api-fn" id="signal"><h3><code>process.signal(p, kind, key, amount?, total?)</code><a class="anchor" href="#signal">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Tells a diagram something happened: collect, defeat, destroy or message.</p>
+<p>Area and Timer events need no call. For a Destroy goal in percent, pass the size of the set as total.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>p</code></td><td><code>integer</code></td><td></td><td>The process</td></tr><tr><td><code>kind</code></td><td><code>string</code></td><td></td><td>&quot;collect&quot;, &quot;defeat&quot;, &quot;destroy&quot; or &quot;message&quot;</td></tr><tr><td><code>key</code></td><td><code>string</code></td><td></td><td>The item, group, set or message name</td></tr><tr><td><code>amount</code> <span class="badge">optional</span></td><td><code>number</code></td><td></td><td>How many (default 1)</td></tr><tr><td><code>total</code> <span class="badge">optional</span></td><td><code>number</code></td><td></td><td>Size of the set, for a percent goal</td></tr></tbody></table></div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptProcess.cpp#L253">engine/src/ScriptProcess.cpp:253</a></p>
+</section>
+<section class="api-fn" id="start"><h3><code>process.start(p) -&gt; ok</code><a class="anchor" href="#start">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Puts the first token on the diagram&#x27;s Start; false when it has none or runs already.</p>
+<p>Puts the first token on the diagram&#x27;s Start; false when it has none or runs already.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>p</code></td><td><code>integer</code></td><td></td><td>The process</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>ok</code> <code>boolean</code>: Started</li></ul>
+<p class="api-label">Used in these recipes</p><div class="recipe-strip">
+<a class="recipe" href="../../cookbook/systems.html"><span>A goal menu a child can drive with a gamepad alone</span></a>
+</div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptProcess.cpp#L244">engine/src/ScriptProcess.cpp:244</a></p>
+</section>
+<section class="api-fn" id="tokens"><h3><code>process.tokens(p) -&gt; nodes</code><a class="anchor" href="#tokens">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">The ids of the nodes the tokens wait on.</p>
+<p>The ids of the nodes the tokens wait on.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>p</code></td><td><code>integer</code></td><td></td><td>The process</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>nodes</code> <code>string[]</code>: Node ids</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptProcess.cpp#L309">engine/src/ScriptProcess.cpp:309</a></p>
+</section>
+</article><nav class="pager" aria-label="Previous and next"><a class="prev" href="probes.html"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l14 0" /><path d="M5 12l6 6" /><path d="M5 12l6 -6" /></svg><span><small>Previous</small>probes</span></a><a class="next" href="profile.html"><span><small>Next</small>profile</span><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l14 0" /><path d="M13 18l6 -6" /><path d="M13 6l6 6" /></svg></a></nav><section class="backlinks"><h2>Pages that link here</h2><ul><li><a href="../../PROCESS.html">Game processes</a></li></ul></section>
+<footer class="foot"><a href="https://kreative-kompas.com/"><img class="kk-sig on-light" src="../../_static/kk-signature-light.png" alt="A product of Kreative Kompas"><img class="kk-sig on-dark" src="../../_static/kk-signature-dark.png" alt="A product of Kreative Kompas"></a><p>Khymera Engine manual · built 2026-12-26 from <code>docs/</code> by <code>tools/docs_site/book.py</code> ·
+MIT licence · <a href="../../contents.html">Contents</a> · <a href="../../llms.txt">llms.txt</a></p></footer></main>
+<aside class="toc" aria-label="On this page"><p>On this page</p><ul><li class="l2"><a href="#description">Description</a></li><li class="l2"><a href="#functions">Functions</a></li><li class="l2"><a href="#function-descriptions">Function descriptions</a></li><li class="l3"><a href="#destroy">process.destroy</a></li><li class="l3"><a href="#exists">process.exists</a></li><li class="l3"><a href="#fact">process.fact</a></li><li class="l3"><a href="#fail">process.fail</a></li><li class="l3"><a href="#load">process.load</a></li><li class="l3"><a href="#needsdone">process.needsDone</a></li><li class="l3"><a href="#onstep">process.onStep</a></li><li class="l3"><a href="#outcome">process.outcome</a></li><li class="l3"><a href="#restore">process.restore</a></li><li class="l3"><a href="#running">process.running</a></li><li class="l3"><a href="#save">process.save</a></li><li class="l3"><a href="#signal">process.signal</a></li><li class="l3"><a href="#start">process.start</a></li><li class="l3"><a href="#tokens">process.tokens</a></li></ul></aside></div></div></div>
+<script src="../../nav.js"></script><script src="../../_static/book.js"></script>
+</body></html>

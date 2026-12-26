@@ -1,0 +1,41 @@
+# khy/WfcModels.h
+
+The two ways to make Wave Function Collapse rules (khy/Wfc.h, docs/WFC.md), and the constraints beyond neighbour pairs.
+
+- `enum class Symmetry : uint8_t`: Which turned and mirrored copies of a piece are different pieces. Gumin's letters: X = X, I and \ = Half, L and T = Rotate, F = RotateFlip.
+- `Symmetry symmetryFromName(const std::string& name, bool* ok = nullptr)`: "X", "I", "L", "T", "F", "\\", "half", ...
+- `const char* symmetryName(Symmetry s)`: "X", "half", "rotate" or "rotateflip"
+- `struct TileDef`: A tile: its name, weight and symmetry.
+- `struct Variant`: One placed copy of a piece: which piece, turned `turn` steps (90 degrees on square and cube, 60 on hex; counter-clockwise from +x towards +y/+z), mirrored first when `flip`.
+- `class TileSet`: A set of tiles and how their sides fit.
+- `Grid grid() const`: The grid type.
+- `int dirCount() const`: How many directions the grid has.
+- `int add(TileDef def)`: Adds a piece and its copies; returns the piece's index.
+- `int tileCount() const`: pieces added (not copies)
+- `const TileDef& tile(int index) const`: a piece by its index
+- `int findTile(const std::string& name) const`: -1 if unknown
+- `const std::vector<Variant>& variants() const`: The copies: the solver's tiles are these.
+- `int variantOf(int tile, int turn = 0, bool flip = false) const`: -1 when the symmetry has no such copy
+- `std::string variantName(int variant) const`: "name", "name@1", "name@2f" (turn, f = mirrored), and back (-1 if unknown).
+- `int findVariant(const std::string& name) const`: variantName's index (-1 if unknown)
+- `std::vector<int> variantsOf(int tile) const`: Every copy of a piece.
+- `void allow(int variantA, int dir, int variantB)`: Rules beyond the sides, by copy: b may sit in `dir` from a.
+- `void ban(int variantA, int dir, int variantB)`: b may NOT sit in `dir` from a, whatever the sides say
+- `void allowTurned(int variantA, int dir, int variantB)`: The same relation for every turn of both (Gumin's neighbour lists): allowTurned(a, +x, b) also allows a@1 next to b@1 in +y, and so on.
+- `Rules build() const`: The neighbour rules for the solver: one solver tile per copy, named variantName(). Weights: the piece's weight shared by its copies.
+- `std::string sideOf(int variant, int dir) const`: A side label after a copy's turn and mirror, in solver direction `dir`.
+- `int turnDir(int dir, int turn) const`: A direction turned `turn` steps round (top and bottom stay).
+- `struct OverlapOptions`: The overlapping model on a square grid. The sample is a picture of "colours" (any 32-bit values: pixels, or the characters of a map).
+- `class OverlapModel`: A model that learns rules from a sample picture, using overlapping patterns.
+- `int patternCount() const`: How many patterns it found.
+- `const Rules& rules() const`: The rules it learned.
+- `const std::vector<uint32_t>& colours() const`: The colours of the sample.
+- `int n() const`: The pattern size.
+- `Topology topology(int outW, int outH, bool wrap = false) const`: The solver's grid for an output of out x outH colours: one cell per colour when it wraps, else (out - n + 1) per axis (the last cells' patterns fill the edge).
+- `std::vector<uint32_t> decode(const Solver& solver, int outW, int outH, bool wrap = false, uint32_t undecided = 0) const`: The output colours (undecided cells give `undecided`).
+- `std::vector<uint32_t> decode(const std::vector<int>& tiles, int outW, int outH, bool wrap = false, uint32_t undecided = 0) const`: The same from a tile per cell (Solver::result(), Outcome::tiles).
+- `bool cellFor(int outW, int outH, bool wrap, int x, int y, int& cell, int& ox, int& oy) const`: The solver cell that output colour (x, y) comes from, and where in its pattern.
+- `bool fixColour(Solver& solver, int outW, int outH, bool wrap, int x, int y, uint32_t colour) const`: Makes output colour (x, y) be `colour` (a door at the edge, the ground row). False if the sample has no pattern that allows it.
+- `uint32_t colourAt(int pattern, int x, int y) const`: Pattern p's colour at (x, y) in it.
+- `class CountConstraint final : public Constraint`: At least `min` and at most `max` cells hold one of `tiles` (-1 = no bound).
+- `class PathConstraint final : public Constraint`: Every cell holding one of `tiles` (a floor, a corridor, a road) is connected to the others through such cells, and `ends` (entrance, exit, the stairs) are on it. `exits` (optional, per solver tile) says which directions a tile connects through (bit d = direction d); without it a path tile connects every way. Cells that the path must cross (the only way between two parts) are forced onto it early, so the solver rarely has to backtrack for it (DeBroglie's articulation points).

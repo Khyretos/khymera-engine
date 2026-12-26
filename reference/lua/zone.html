@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>zone · Khymera manual</title><meta name="description" content="Trigger areas - boxes, spheres and capsules that tell when something goes in, stays in and comes out."><link rel="canonical" href="https://khyretos.github.io/khymera-engine/reference/lua/zone.html">
+<meta property="og:site_name" content="Khymera Engine"><meta property="og:title" content="zone · Khymera manual"><meta property="og:description" content="Trigger areas - boxes, spheres and capsules that tell when something goes in, stays in and comes out."><meta property="og:image" content="https://khyretos.github.io/khymera-engine/_static/og-image.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<link rel="alternate" type="text/markdown" href="zone.md" title="This page as Markdown">
+<link rel="icon" href="../../_static/favicon.ico" sizes="48x48"><link rel="icon" href="../../_static/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../../_static/apple-touch-icon.png"><meta name="theme-color" content="#0A0A0A">
+<link rel="stylesheet" href="../../_static/book.css">
+<script src="../../_static/theme.js"></script>
+</head><body class="kind-gen page-zone">
+<a class="skip" href="#content">Skip to the text</a>
+<div class="layout">
+<aside class="sidebar" id="sidebar" aria-label="The manual">
+<a class="brand" href="../../index.html"><img class="on-dark" src="../../_static/logo.png" alt=""><img class="on-light" src="../../_static/mark-light.svg" alt=""><span>Khymera Engine<small>Manual</small></span></a>
+<form class="search" action="../../search.html" role="search"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 10m-7 0a7 7 0 1 0 14 0a7 7 0 1 0 -14 0" /><path d="M21 21l-6 -6" /></svg><input name="q" type="search" autocomplete="off" placeholder="Search the manual" aria-label="Search the manual"><kbd>/</kbd><div class="results" hidden></div></form>
+<nav class="tree" data-up="../.." data-here="reference/lua/zone.html" aria-label="Chapters"><a href="../../contents.html">Contents</a></nav>
+</aside>
+<div class="main">
+<header class="topbar"><button type="button" class="menu" aria-label="Chapters" aria-controls="sidebar"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l16 0" /><path d="M4 12l16 0" /><path d="M4 18l16 0" /></svg></button><ol class="crumbs"><li><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l-2 0l9 -9l9 9l-2 0" /><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-7" /><path d="M9 21v-6a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v6" /></svg><span class="sr">Home</span></a></li><li><a href="../../parts/reference.html">Reference</a></li><li><a href="../lua-api.html">Lua API</a></li><li aria-current="page">zone</li></ol>
+<div class="tools"><a class="tool" href="zone.md" title="This page as plain Markdown (for AI tools)"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5m0 2a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2z" /><path d="M7 15v-6l2 2l2 -2v6" /><path d="M14 13l2 2l2 -2m-2 2v-6" /></svg><span>Markdown</span></a>
+<button type="button" class="tool theme" aria-label="Light or dark"><svg class="icon dark-only" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454z" /></svg><svg class="icon light-only" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 12m-4 0a4 4 0 1 0 8 0a4 4 0 1 0 -8 0" /><path d="M3 12h1m8 -9v1m8 8h1m-9 8v1m-6.4 -15.4l.7 .7m12.1 -.7l-.7 .7m0 11.4l.7 .7m-12.1 -.7l-.7 .7" /></svg></button></div></header>
+<div class="content-wrap"><main id="content"><article class="doc">
+<p class="kicker">Lua table · module ScriptModule</p>
+<h1 id="zone"><code>zone</code></h1>
+<p class="lead">Trigger areas - boxes, spheres and capsules that tell when something goes in, stays in and comes out.</p>
+<h2 id="description">Description<a class="anchor" href="#description">#</a></h2>
+<p>Trigger areas (khy/Zones.h, docs/ZONES.md). A zone watches the player, the physics bodies and the crowd&#x27;s agents (kinds &quot;player&quot;, &quot;body&quot; and &quot;agent&quot;) and calls your functions when one goes in (onEnter), stays in (inside, every frame) and comes out (onLeave); the ZoneEnter and ZoneLeave hooks fire too. No per-frame test in your script. A thing that moves further than the zone is wide in one frame still gets its Enter and Leave. The editor&#x27;s Zones panel draws every zone and lets you move and resize them (saved in zones.json).</p>
+<p class="see-guide"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 4v16h-12a2 2 0 0 1 -2 -2v-12a2 2 0 0 1 2 -2h12z" /><path d="M19 16h-12a2 2 0 0 0 -2 2" /><path d="M9 8h6" /></svg> The guide for this part of the engine: <a href="../../ZONES.html">docs/ZONES.md</a></p>
+<h2 id="functions">Functions<a class="anchor" href="#functions">#</a></h2>
+<div class="table-wrap"><table class="summary"><thead><tr><th>Returns</th><th>Function</th><th>What it does</th></tr></thead><tbody>
+<tr><td><code class="type">integer|nil, string|nil</code></td><td><a href="#add"><code>zone.add(opts)</code></a></td><td>Makes a trigger area; returns its id, or nil and why.</td></tr>
+<tr><td><code class="type">integer</code></td><td><a href="#count"><code>zone.count(id)</code></a></td><td>How many things are inside a zone.</td></tr>
+<tr><td><code class="type">integer|nil</code></td><td><a href="#find"><code>zone.find(name)</code></a></td><td>The id of the zone with that name, or nil.</td></tr>
+<tr><td><code class="type">boolean</code></td><td><a href="#has"><code>zone.has(id, kind, thing?)</code></a></td><td>Is that thing inside the zone?</td></tr>
+<tr><td><code class="type">table</code></td><td><a href="#inside"><code>zone.inside(id)</code></a></td><td>What is inside a zone now, as a list of {kind, id}.</td></tr>
+<tr><td><code class="type">table</code></td><td><a href="#list"><code>zone.list()</code></a></td><td>Every zone&#x27;s id, oldest first.</td></tr>
+<tr><td><code class="type">nothing</code></td><td><a href="#remove"><code>zone.remove(id)</code></a></td><td>Removes a zone this script made.</td></tr>
+<tr><td><code class="type">nothing</code></td><td><a href="#set"><code>zone.set(id, opts)</code></a></td><td>Changes a zone&#x27;s place, size or shape; fields you leave out stay.</td></tr>
+<tr><td><code class="type">nothing</code></td><td><a href="#track"><code>zone.track(kind, id, where)</code></a></td><td>Lets zones watch a thing of yours: a function that says where it is, asked every frame.</td></tr>
+<tr><td><code class="type">nothing</code></td><td><a href="#untrack"><code>zone.untrack(kind, id)</code></a></td><td>Stops watching a thing you tracked.</td></tr>
+</tbody></table></div>
+<h2 id="function-descriptions">Function descriptions<a class="anchor" href="#function-descriptions">#</a></h2>
+<section class="api-fn" id="add"><h3><code>zone.add(opts) -&gt; id, reason</code><a class="anchor" href="#add">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Makes a trigger area; returns its id, or nil and why.</p>
+<p>Makes a zone and starts watching. A box is size wide, tall and deep (turned by yaw); a sphere has a radius; a capsule is upright, radius wide and height tall with round ends. who limits which kinds count (&quot;player body&quot;). The editor can move or resize a zone with this name (zones.json) and that takes the place of pos, size and the rest.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>opts</code></td><td><code>table</code></td><td></td><td>The zone</td></tr><tr><td><code>opts.name</code> <span class="badge">optional</span></td><td><code>string</code></td><td></td><td>What the editor and the hooks call it</td></tr><tr><td><code>opts.shape</code> <span class="badge">optional</span></td><td><code>string</code></td><td><code>box</code></td><td>box, sphere or capsule</td></tr><tr><td><code>opts.pos</code> <span class="badge">optional</span></td><td><a href="../lua-types.html#vec"><code>Vec</code></a></td><td></td><td>The centre</td></tr><tr><td><code>opts.size</code> <span class="badge">optional</span></td><td><a href="../lua-types.html#vec"><code>Vec</code></a></td><td><code>Vec(1, 1, 1)</code></td><td>Box: width, height, depth in metres</td></tr><tr><td><code>opts.radius</code> <span class="badge">optional</span></td><td><code>number</code></td><td><code>0.5</code></td><td>Sphere and capsule</td></tr><tr><td><code>opts.height</code> <span class="badge">optional</span></td><td><code>number</code></td><td><code>2</code></td><td>Capsule: the whole height</td></tr><tr><td><code>opts.yaw</code> <span class="badge">optional</span></td><td><code>number</code></td><td><code>0</code></td><td>Radians about up (a box)</td></tr><tr><td><code>opts.who</code> <span class="badge">optional</span></td><td><code>string</code></td><td></td><td>Kinds that count, space separated; empty: all</td></tr><tr><td><code>opts.onEnter</code> <span class="badge">optional</span></td><td><code>function</code></td><td></td><td>function(e): something went in; e has zone, name, kind, id</td></tr><tr><td><code>opts.onLeave</code> <span class="badge">optional</span></td><td><code>function</code></td><td></td><td>function(e): it came out (or went away)</td></tr><tr><td><code>opts.inside</code> <span class="badge">optional</span></td><td><code>function</code></td><td></td><td>function(e, dt): every frame it stays in</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>id</code> <code>integer</code>|<code>nil</code>: For the other zone functions</li><li><code>reason</code> <code>string</code>|<code>nil</code>: When there are too many zones (4096)</li></ul>
+<p class="api-label">Errors</p><ul class="errors"><li>shape must be box, sphere or capsule</li></ul>
+<div class="code" data-lang="lua"><div class="code-bar"><span>Example</span><button type="button" class="copy" aria-label="Copy the code"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></svg><span>Copy</span></button></div><pre><code class="language-lua"><span class="t-k">local</span> door = <a class="t-api" href="zone.html#add" title="Engine function: open its page">zone.add</a>{name = <span class="t-s">"door"</span>, pos = <a class="t-api" href="Vec.html#vec">Vec</a>(<span class="t-n">0</span>, <span class="t-n">1</span>, <span class="t-n">2</span>), size = <a class="t-api" href="Vec.html#vec">Vec</a>(<span class="t-n">2</span>, <span class="t-n">2</span>, <span class="t-n">2</span>), who = <span class="t-s">"player"</span>,
+  onEnter = <span class="t-k">function</span>(e) <span class="t-bi">print</span>(<span class="t-s">"open"</span>) <span class="t-k">end</span>,
+  onLeave = <span class="t-k">function</span>(e) <span class="t-bi">print</span>(<span class="t-s">"shut"</span>) <span class="t-k">end</span>}</code></pre></div>
+<p class="api-label">Used in these recipes</p><div class="recipe-strip">
+<a class="recipe" href="../../cookbook/gameplay.html"><span>A door wired to a button</span></a>
+<a class="recipe" href="../../cookbook/gameplay.html"><img loading="lazy" alt="" src="../../cookbook/media/zone_door.jpg"><span>A trigger zone</span></a>
+</div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptZones.cpp#L260">engine/src/ScriptZones.cpp:260</a></p>
+</section>
+<section class="api-fn" id="count"><h3><code>zone.count(id) -&gt; n</code><a class="anchor" href="#count">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">How many things are inside a zone.</p>
+<p>The number of things inside the zone now.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>id</code></td><td><code>integer</code></td><td></td><td>The zone</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>n</code> <code>integer</code>: How many</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptZones.cpp#L359">engine/src/ScriptZones.cpp:359</a></p>
+</section>
+<section class="api-fn" id="find"><h3><code>zone.find(name) -&gt; id</code><a class="anchor" href="#find">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">The id of the zone with that name, or nil.</p>
+<p>Finds the first zone with that name (the editor&#x27;s too).</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>name</code></td><td><code>string</code></td><td></td><td>The zone&#x27;s name</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>id</code> <code>integer</code>|<code>nil</code>: The zone, or nil</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptZones.cpp#L304">engine/src/ScriptZones.cpp:304</a></p>
+</section>
+<section class="api-fn" id="has"><h3><code>zone.has(id, kind, thing?) -&gt; inside</code><a class="anchor" href="#has">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Is that thing inside the zone?</p>
+<p>True when the thing of that kind and id is inside the zone.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>id</code></td><td><code>integer</code></td><td></td><td>The zone</td></tr><tr><td><code>kind</code></td><td><code>string</code></td><td></td><td>player, body or agent</td></tr><tr><td><code>thing</code> <span class="badge">optional</span></td><td><code>integer</code></td><td><code>1</code></td><td>Its id (the player is 1)</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>inside</code> <code>boolean</code>: Whether it is inside</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptZones.cpp#L364">engine/src/ScriptZones.cpp:364</a></p>
+</section>
+<section class="api-fn" id="inside"><h3><code>zone.inside(id) -&gt; things</code><a class="anchor" href="#inside">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">What is inside a zone now, as a list of {kind, id}.</p>
+<p>Everything inside the zone this frame. Each entry has zone, name, kind and id like the events.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>id</code></td><td><code>integer</code></td><td></td><td>The zone</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>things</code> <code>table</code>: A list of tables with kind and id</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptZones.cpp#L320">engine/src/ScriptZones.cpp:320</a></p>
+</section>
+<section class="api-fn" id="list"><h3><code>zone.list() -&gt; ids</code><a class="anchor" href="#list">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Every zone&#x27;s id, oldest first.</p>
+<p>The ids of all the zones there are.</p>
+
+<p class="api-label">Gives back</p><ul class="returns"><li><code>ids</code> <code>table</code>: A list of ids</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptZones.cpp#L310">engine/src/ScriptZones.cpp:310</a></p>
+</section>
+<section class="api-fn" id="remove"><h3><code>zone.remove(id)</code><a class="anchor" href="#remove">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Removes a zone this script made.</p>
+<p>Takes a zone away. Things inside it just stop being inside, with no Leave.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>id</code></td><td><code>integer</code></td><td></td><td>From zone.add</td></tr></tbody></table></div>
+<p class="api-label">Errors</p><ul class="errors"><li>not a zone this script made</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptZones.cpp#L297">engine/src/ScriptZones.cpp:297</a></p>
+</section>
+<section class="api-fn" id="set"><h3><code>zone.set(id, opts)</code><a class="anchor" href="#set">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Changes a zone&#x27;s place, size or shape; fields you leave out stay.</p>
+<p>Moves, resizes or reshapes a zone. A thing that is no longer inside gets its Leave at the next frame.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>id</code></td><td><code>integer</code></td><td></td><td>From zone.add</td></tr><tr><td><code>opts</code></td><td><code>table</code></td><td></td><td>The same fields as zone.add (pos, size, radius, height, yaw, shape, who, name)</td></tr></tbody></table></div>
+<p class="api-label">Errors</p><ul class="errors"><li>no zone with that id</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptZones.cpp#L287">engine/src/ScriptZones.cpp:287</a></p>
+</section>
+<section class="api-fn" id="track"><h3><code>zone.track(kind, id, where)</code><a class="anchor" href="#track">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Lets zones watch a thing of yours: a function that says where it is, asked every frame.</p>
+<p>A C++ game hands the zones its player; a Lua-only game says where its player (or an enemy) is with this. kind is any word (&quot;player&quot; is the usual one); a zone&#x27;s who filter names kinds. Tracking the same kind and id again replaces the function. At most 1024 things.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>kind</code></td><td><code>string</code></td><td></td><td>player, or any word you like</td></tr><tr><td><code>id</code></td><td><code>integer</code></td><td></td><td>Its id (1 for the player)</td></tr><tr><td><code>where</code></td><td><code>function</code></td><td></td><td>function() return Vec end: where it is now</td></tr></tbody></table></div>
+<p class="api-label">Errors</p><ul class="errors"><li>too many things are tracked</li><li>kind is empty</li></ul>
+<p class="api-label">Used in these recipes</p><div class="recipe-strip">
+<a class="recipe" href="../../cookbook/gameplay.html"><span>A door wired to a button</span></a>
+<a class="recipe" href="../../cookbook/gameplay.html"><img loading="lazy" alt="" src="../../cookbook/media/zone_door.jpg"><span>A trigger zone</span></a>
+</div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptZones.cpp#L332">engine/src/ScriptZones.cpp:332</a></p>
+</section>
+<section class="api-fn" id="untrack"><h3><code>zone.untrack(kind, id)</code><a class="anchor" href="#untrack">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Stops watching a thing you tracked.</p>
+<p>Stops asking where the thing is. If it was inside a zone it gets its Leave at the next frame.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>kind</code></td><td><code>string</code></td><td></td><td>As given to zone.track</td></tr><tr><td><code>id</code></td><td><code>integer</code></td><td></td><td>As given to zone.track</td></tr></tbody></table></div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/ScriptZones.cpp#L348">engine/src/ScriptZones.cpp:348</a></p>
+</section>
+</article><nav class="pager" aria-label="Previous and next"><a class="prev" href="world.html"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l14 0" /><path d="M5 12l6 6" /><path d="M5 12l6 -6" /></svg><span><small>Previous</small>world</span></a><a class="next" href="../lua-events.html"><span><small>Next</small>Events (hooks)</span><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l14 0" /><path d="M13 18l6 -6" /><path d="M13 6l6 6" /></svg></a></nav><section class="backlinks"><h2>Pages that link here</h2><ul><li><a href="../../PROCESS.html">Game processes</a></li><li><a href="../../ZONES.html">Trigger areas (zones)</a></li><li><a href="../../WIRES.html">Wires: connect things without code</a></li></ul></section>
+<footer class="foot"><a href="https://kreative-kompas.com/"><img class="kk-sig on-light" src="../../_static/kk-signature-light.png" alt="A product of Kreative Kompas"><img class="kk-sig on-dark" src="../../_static/kk-signature-dark.png" alt="A product of Kreative Kompas"></a><p>Khymera Engine manual · built 2026-12-26 from <code>docs/</code> by <code>tools/docs_site/book.py</code> ·
+MIT licence · <a href="../../contents.html">Contents</a> · <a href="../../llms.txt">llms.txt</a></p></footer></main>
+<aside class="toc" aria-label="On this page"><p>On this page</p><ul><li class="l2"><a href="#description">Description</a></li><li class="l2"><a href="#functions">Functions</a></li><li class="l2"><a href="#function-descriptions">Function descriptions</a></li><li class="l3"><a href="#add">zone.add</a></li><li class="l3"><a href="#count">zone.count</a></li><li class="l3"><a href="#find">zone.find</a></li><li class="l3"><a href="#has">zone.has</a></li><li class="l3"><a href="#inside">zone.inside</a></li><li class="l3"><a href="#list">zone.list</a></li><li class="l3"><a href="#remove">zone.remove</a></li><li class="l3"><a href="#set">zone.set</a></li><li class="l3"><a href="#track">zone.track</a></li><li class="l3"><a href="#untrack">zone.untrack</a></li></ul></aside></div></div></div>
+<script src="../../nav.js"></script><script src="../../_static/book.js"></script>
+</body></html>

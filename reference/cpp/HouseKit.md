@@ -1,0 +1,54 @@
+# khy/HouseKit.h
+
+HouseKit (G433, Kees 2026-12-08: "make a rijtjeshuis of 3 ... a 2 onder 1 kap ... and the villa ... part of our general town making system inside of the engine"): houses with real (Dutch) proportions, generated as data, for any game that builds towns. Pure CPU, no world, no window: a game turns the plan into pieces of its own (Kreative Destruction builds them as breakable structures, joined by the joint library; a demo as plain boxes).
+
+- `enum class Type : uint8_t`: The kind of house: what generate() lays out.
+- `const char* typeName(Type type)`: The type's name in files and scripts: "row", "semi", "villa".
+- `bool typeFromName(const std::string& name, Type* type)`: The type called `name` ("row", "semi", "villa"); false for any other name.
+- `enum class Roof : uint8_t`: What is under a row's or a semi's roof (G482, Kees 2026-12-08: "variants with and without an attic, and a slanted roof that gives a room a sloped ceiling").
+- `const char* roofName(Roof roof)`: The roof's name in files and scripts: "loft", "attic", "flat".
+- `bool roofFromName(const std::string& name, Roof* roof)`: The roof called `name` ("loft", "attic", "flat"); false for any other name.
+- `enum class Garage : uint8_t`: Where a car stands (G483, Kees 2026-12-08: "a villa with a driveway, a parking spot or a small garage; garages on the end houses of a row"). A villa: at the end of its drive beside the house. A row: beside each end house, its garden widened behind it. A twee-onder-een-kap keeps its drive and shed.
+- `const char* garageName(Garage garage)`: The garage's name in files and scripts: "none", "parking", "garage".
+- `bool garageFromName(const std::string& name, Garage* garage)`: The garage called `name` ("none", "parking", "garage"); false for any other name.
+- `struct Edit`: A change by hand to the generated plan (G484): the editor's House kit panel makes them with its buttons, the house file keeps them and generate() makes them after laying the template out. They are made in a home's own plan, so every home of a row or a twee-onder-een-kap gets them (the homes stay alike, mirrored). Rooms are named as in their ids without the unit and storey ("hall", "bedroom2"). An edit that can't be made is left out and said why in the report (House::editNotes).
+- `enum class Op : uint8_t`: What the edit does.
+- `const char* editOpName(Edit::Op op)`: "move", "open", "close", "door", "nodoor", "kind".
+- `bool editOpFromName(const std::string& name, Edit::Op* op)`: The op called `name`; false (op left as it is) when there is none.
+- `struct Params`: What a house is made from: its type, how many homes, sizes (0: from the seed within the type's range) and gardens.
+- `struct Bay`: A place for a car (Params::garage): the spot or the garage's floor, where the car stands in it, and whether it fits.
+- `struct Opening`: A doorway or a window in a wall: `at` m along the wall from its start to the opening's middle.
+- `enum class Kind : uint8_t`: What the opening is: a door between rooms, a home's door to the outside, a window, a garden gate.
+- `struct Wall`: A straight wall (axis aligned), its centre line from `a` to `b` on the floor (x, z).
+- `enum class Kind : uint8_t`: 
+- `float length() const`: How long the wall is along its centre line, in metres.
+- `struct Room`: A room of one storey of one home: one or more rectangles of floor (between the walls' centre lines).
+- `float area() const`: Its floor area in m^2: its rectangles added up.
+- `struct Stair`: A straight flight from `bottom` (its first step's edge, middle) up to `top` (its last), on `rect` (the stairwell).
+- `struct PlotArea`: Something on the plot (ground level): gardens, paths, a shed's floor, a pool, a terrace, a drive.
+- `struct Fixture`: A piece to use (a fixture): its box from above, the side a person uses it from, and the room it is in.
+- `struct Piece`: One box of the house, one layer of one part: what a game builds.
+- `struct Material`: A material: kg/m^3 and what it is like (for a game's physics); the names are the joints' keys.
+- `struct Report`: The livable check's answer, per storey of each home and for the plot.
+- `bool ok() const`: True when every target was reached.
+- `struct Check`: One check plan with its targets and result (for pictures, a walk-through route, a test).
+- `struct House`: A generated house: its homes' rooms, walls, stairs, plot, fixtures, the pieces to build and the livable check.
+- `const Room* room(const std::string& id) const`: The room called `id`, nullptr when there is none.
+- `int levels() const`: The storeys a person walks on: the full ones and the attic.
+- `bool roomsAt(const House& house, int storey, glm::vec2 p, std::string* a, std::string* b)`: What a picked point of a storey's plan (x, z) is next to, for the editor's buttons (G484): the room `a` it is in and, across that room's nearest edge, the room `b` (empty when that edge is an outside wall). Names as in Edit. False when the point is in no room.
+- `float roofClearance(const House& house, float z)`: The clear height (m) under a gable roof's slopes over the top floor (storeys x storeyHeight) at `z` (m from the street, as the plan's z): 0 at the eaves' wall line, the most under the ridge; 0 for a flat roof.
+- `std::string paramsPath(const std::string& folder, const std::string& name)`: A house's parameters as a file (the editor's House kit panel saves them, house.plan{file = "<name>"} reads them): <folder>/houses/<name>.house.json; a name ending in .json is a path (relative to the folder). Always with '/'.
+- `bool saveParams(const Params& params, const std::string& path, std::string* why = nullptr)`: Writes `params` to the file at `path`; false, with the reason in *why, when it can't.
+- `bool loadParams(const std::string& path, Params* params, std::string* why = nullptr)`: Reads the params at `path` into *params; false, with the reason in *why, when the file is missing or wrong.
+- `std::string paramsToJson(const Params& params)`: The params as the JSON text a .house.json file holds.
+- `bool paramsFromJson(const std::string& text, Params* params, std::string* why = nullptr)`: Params from .house.json text (fields left out keep their defaults); false, with the reason in *why, when it is wrong.
+- `struct SizeRange`: The house of `params`. Deterministic: the same params give the same house. The sizes (m) a home is built at: a width or depth outside them is moved to the nearest end.
+- `SizeRange sizeRange(Type type)`: The widths and depths a home of this type is built at (generate clamps to them; the editor's fields keep to them).
+- `float sizeField(float typed, float lo, float hi)`: What a typed size field holds: 0 (auto, the type's own) stays; under half of `lo` goes back to auto; under `lo` is raised to it and over `hi` lowered, so the field never shows a size that is not built (G433 PC n125).
+- `House generate(const Params& params)`: A house from the params (the same params, the same house), checked into house.report.
+- `Report check(House& house)`: The livable check of a house's rooms, walls, stairs, plot and fixtures (generate() runs it into house.report and house.checks); a game that moves or adds things runs it again.
+- `std::vector<Piece> buildPieces(const House& house, float* mass = nullptr)`: Every piece of the house's walls, floors and roof (generate() fills house.pieces with it).
+- `struct Route`: A walk-through of one check: from its entrance to every room (and, outside, the garden, shed, brandgang, pool) in turn, nearest first, each leg the shortest walk the livable check finds. For films, bots and a game's tour.
+- `std::vector<Route> routes(const House& house)`: One walk-through route per check of the house (see Route).
+- `std::vector<glm::vec2> simplifyPath(const std::vector<glm::vec2>& path)`: A grid path with its straight runs joined (corners kept).
+- `void bindLua(ScriptVM& vm, std::function<std::string()> writeFolder = {}, std::function<std::string()> readFolder = {})`: house.plan{file = "<name>" (params saved by the editor; the fields below override them), type = "row"|"semi"|"villa", units, seed, width, depth, storeyHeight, roofPitch, frontGarden, backGarden, brandgang, walkerRadius, roof = "loft"|"attic"|"flat", headroom} -> {type, roof, attic (true when it has an attic storey, index storeys), width, depth, storeys, footprint = {min, max}, plot = {min, max}, frontDoors = {Vec...}, rooms = {...}, walls = {...}, stairs = {...}, plotAreas = {...}, fixtures = {...}, pieces = {{id, material, role, owner, unit, storey, pos, size, rot}...}, materials = {name = {density, like}}, joints = {["a|b"] = {...}}, mass, report = {ok, unreached, targets, lines}, routes = {{name, unit, storey, toStairs, path = {Vec...}}...}} (Vecs on the floor: x, 0, z; pieces' pos and size in 3D; quat = {x, y, z, w} as physics.box reads it; routes from housekit::routes.) Called from ScriptGen::bind. writeFolder, readFolder: where house.plan{file} looks (the project's folder, then the game's); empty: file is a path.

@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>loc · Khymera manual</title><meta name="description" content="Translations - the player&#x27;s language, plurals, numbers and right-to-left text."><link rel="canonical" href="https://khyretos.github.io/khymera-engine/reference/lua/loc.html">
+<meta property="og:site_name" content="Khymera Engine"><meta property="og:title" content="loc · Khymera manual"><meta property="og:description" content="Translations - the player&#x27;s language, plurals, numbers and right-to-left text."><meta property="og:image" content="https://khyretos.github.io/khymera-engine/_static/og-image.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<link rel="alternate" type="text/markdown" href="loc.md" title="This page as Markdown">
+<link rel="icon" href="../../_static/favicon.ico" sizes="48x48"><link rel="icon" href="../../_static/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../../_static/apple-touch-icon.png"><meta name="theme-color" content="#0A0A0A">
+<link rel="stylesheet" href="../../_static/book.css">
+<script src="../../_static/theme.js"></script>
+</head><body class="kind-gen page-loc">
+<a class="skip" href="#content">Skip to the text</a>
+<div class="layout">
+<aside class="sidebar" id="sidebar" aria-label="The manual">
+<a class="brand" href="../../index.html"><img class="on-dark" src="../../_static/logo.png" alt=""><img class="on-light" src="../../_static/mark-light.svg" alt=""><span>Khymera Engine<small>Manual</small></span></a>
+<form class="search" action="../../search.html" role="search"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 10m-7 0a7 7 0 1 0 14 0a7 7 0 1 0 -14 0" /><path d="M21 21l-6 -6" /></svg><input name="q" type="search" autocomplete="off" placeholder="Search the manual" aria-label="Search the manual"><kbd>/</kbd><div class="results" hidden></div></form>
+<nav class="tree" data-up="../.." data-here="reference/lua/loc.html" aria-label="Chapters"><a href="../../contents.html">Contents</a></nav>
+</aside>
+<div class="main">
+<header class="topbar"><button type="button" class="menu" aria-label="Chapters" aria-controls="sidebar"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l16 0" /><path d="M4 12l16 0" /><path d="M4 18l16 0" /></svg></button><ol class="crumbs"><li><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l-2 0l9 -9l9 9l-2 0" /><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-7" /><path d="M9 21v-6a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v6" /></svg><span class="sr">Home</span></a></li><li><a href="../../parts/reference.html">Reference</a></li><li><a href="../lua-api.html">Lua API</a></li><li aria-current="page">loc</li></ol>
+<div class="tools"><a class="tool" href="loc.md" title="This page as plain Markdown (for AI tools)"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5m0 2a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2z" /><path d="M7 15v-6l2 2l2 -2v6" /><path d="M14 13l2 2l2 -2m-2 2v-6" /></svg><span>Markdown</span></a>
+<button type="button" class="tool theme" aria-label="Light or dark"><svg class="icon dark-only" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454z" /></svg><svg class="icon light-only" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 12m-4 0a4 4 0 1 0 8 0a4 4 0 1 0 -8 0" /><path d="M3 12h1m8 -9v1m8 8h1m-9 8v1m-6.4 -15.4l.7 .7m12.1 -.7l-.7 .7m0 11.4l.7 .7m-12.1 -.7l-.7 .7" /></svg></button></div></header>
+<div class="content-wrap"><main id="content"><article class="doc">
+<p class="kicker">Lua table · module ScriptLocale</p>
+<h1 id="loc"><code>loc</code></h1>
+<p class="lead">Translations - the player&#x27;s language, plurals, numbers and right-to-left text.</p>
+<h2 id="description">Description<a class="anchor" href="#description">#</a></h2>
+<p>Localization (khy/Localization.h, docs/LOCALIZATION.md). A game&#x27;s words live in &lt;game folder&gt;/locales/<em>.json, one file a language, on top of the engine&#x27;s own. loc.tr looks a key up in the player&#x27;s language, then its fallbacks, then gives the key itself (and remembers it in loc.missing). {name} in a string is filled from the args table; numbers are written the player&#x27;s way. The ui.</em> functions already order right-to-left text for the screen.</p>
+<p class="see-guide"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 4v16h-12a2 2 0 0 1 -2 -2v-12a2 2 0 0 1 2 -2h12z" /><path d="M19 16h-12a2 2 0 0 0 -2 2" /><path d="M9 8h6" /></svg> The guide for this part of the engine: <a href="../../LOCALIZATION.html">docs/LOCALIZATION.md</a></p>
+<h2 id="functions">Functions<a class="anchor" href="#functions">#</a></h2>
+<div class="table-wrap"><table class="summary"><thead><tr><th>Returns</th><th>Function</th><th>What it does</th></tr></thead><tbody>
+<tr><td><code class="type">string</code></td><td><a href="#display"><code>loc.display(text)</code></a></td><td>Right-to-left text put in the order a screen draws it (ui.* already does this).</td></tr>
+<tr><td><code class="type">boolean</code></td><td><a href="#has"><code>loc.has(key)</code></a></td><td>True when some language has this key.</td></tr>
+<tr><td><code class="type">string</code></td><td><a href="#language"><code>loc.language()</code></a></td><td>The language code in use (&quot;nl&quot;, &quot;en&quot;, &quot;es&quot;).</td></tr>
+<tr><td><code class="type">table[]</code></td><td><a href="#languages"><code>loc.languages()</code></a></td><td>Every language there is, for a language menu (code, name, rtl, strings).</td></tr>
+<tr><td><code class="type">integer|nil, string|nil</code></td><td><a href="#load"><code>loc.load(path)</code></a></td><td>Loads one language file or a folder of them; returns how many, or nil and why.</td></tr>
+<tr><td><code class="type">string[]</code></td><td><a href="#missing"><code>loc.missing()</code></a></td><td>The keys asked for that no language had - what is left to translate.</td></tr>
+<tr><td><code class="type">string</code></td><td><a href="#number"><code>loc.number(n, decimals?)</code></a></td><td>A number written the player&#x27;s way (1.234,5 or 1,234.5).</td></tr>
+<tr><td><code class="type">string</code></td><td><a href="#plural"><code>loc.plural(key, n, args?)</code></a></td><td>The form of a string for a count (&quot;1 coin&quot;, &quot;2 coins&quot;); {n} is the count.</td></tr>
+<tr><td><code class="type">boolean</code></td><td><a href="#rtl"><code>loc.rtl()</code></a></td><td>True when the language in use is written right to left (Arabic, Hebrew).</td></tr>
+<tr><td><code class="type">string</code></td><td><a href="#select"><code>loc.select(key, choice, args?)</code></a></td><td>The form of a string named by a choice (&quot;male&quot;, &quot;female&quot;...), else &quot;other&quot;.</td></tr>
+<tr><td><code class="type">boolean</code></td><td><a href="#set"><code>loc.set(code)</code></a></td><td>Switches the language; false when there is no such language.</td></tr>
+<tr><td><code class="type">string</code></td><td><a href="#tr"><code>loc.tr(key, args?)</code></a></td><td>A string in the player&#x27;s language, with {name} filled from args.</td></tr>
+</tbody></table></div>
+<h2 id="function-descriptions">Function descriptions<a class="anchor" href="#function-descriptions">#</a></h2>
+<section class="api-fn" id="display"><h3><code>loc.display(text) -&gt; text</code><a class="anchor" href="#display">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Right-to-left text put in the order a screen draws it (ui.* already does this).</p>
+<p>Only for text that goes somewhere other than ui.* (a texture, a log).</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>text</code></td><td><code>string</code></td><td></td><td>Text</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>text</code> <code>string</code>: In drawing order</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/modules/ScriptLocale.cpp#L125">engine/src/modules/ScriptLocale.cpp:125</a></p>
+</section>
+<section class="api-fn" id="has"><h3><code>loc.has(key) -&gt; has</code><a class="anchor" href="#has">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">True when some language has this key.</p>
+<p>Without adding it to loc.missing().</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>key</code></td><td><code>string</code></td><td></td><td>The string&#x27;s key</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>has</code> <code>boolean</code>: It is translated</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/modules/ScriptLocale.cpp#L80">engine/src/modules/ScriptLocale.cpp:80</a></p>
+</section>
+<section class="api-fn" id="language"><h3><code>loc.language() -&gt; code</code><a class="anchor" href="#language">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">The language code in use (&quot;nl&quot;, &quot;en&quot;, &quot;es&quot;).</p>
+<p>The player&#x27;s choice, or the best match for the system&#x27;s.</p>
+
+<p class="api-label">Gives back</p><ul class="returns"><li><code>code</code> <code>string</code>: A language code</li></ul>
+<p class="api-label">Used in these recipes</p><div class="recipe-strip">
+<a class="recipe" href="../../cookbook/world.html"><img loading="lazy" alt="" src="../../cookbook/media/languages.jpg"><span>Every word in the player&#x27;s language</span></a>
+</div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/modules/ScriptLocale.cpp#L85">engine/src/modules/ScriptLocale.cpp:85</a></p>
+</section>
+<section class="api-fn" id="languages"><h3><code>loc.languages() -&gt; list</code><a class="anchor" href="#languages">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Every language there is, for a language menu (code, name, rtl, strings).</p>
+<p>name is the language&#x27;s own name for itself (&quot;Nederlands&quot;).</p>
+
+<p class="api-label">Gives back</p><ul class="returns"><li><code>list</code> <code>table[]</code>: {code, name, rtl, strings} each</li></ul>
+<p class="api-label">Used in these recipes</p><div class="recipe-strip">
+<a class="recipe" href="../../cookbook/world.html"><img loading="lazy" alt="" src="../../cookbook/media/languages.jpg"><span>Every word in the player&#x27;s language</span></a>
+</div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/modules/ScriptLocale.cpp#L94">engine/src/modules/ScriptLocale.cpp:94</a></p>
+</section>
+<section class="api-fn" id="load"><h3><code>loc.load(path) -&gt; count, reason</code><a class="anchor" href="#load">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Loads one language file or a folder of them; returns how many, or nil and why.</p>
+<p>A relative path is looked for in the game&#x27;s folder first. locales/ loads by itself.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>path</code></td><td><code>string</code></td><td></td><td>A .json file or a folder</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>count</code> <code>integer</code>|<code>nil</code>: Files loaded</li><li><code>reason</code> <code>string</code>|<code>nil</code>: What went wrong</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/modules/ScriptLocale.cpp#L131">engine/src/modules/ScriptLocale.cpp:131</a></p>
+</section>
+<section class="api-fn" id="missing"><h3><code>loc.missing() -&gt; keys</code><a class="anchor" href="#missing">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">The keys asked for that no language had - what is left to translate.</p>
+<p>Every key loc.tr gave back as itself so far.</p>
+
+<p class="api-label">Gives back</p><ul class="returns"><li><code>keys</code> <code>string[]</code>: Keys</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/modules/ScriptLocale.cpp#L149">engine/src/modules/ScriptLocale.cpp:149</a></p>
+</section>
+<section class="api-fn" id="number"><h3><code>loc.number(n, decimals?) -&gt; text</code><a class="anchor" href="#number">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">A number written the player&#x27;s way (1.234,5 or 1,234.5).</p>
+<p>decimals left out writes as many as it needs.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>n</code></td><td><code>number</code></td><td></td><td>The number</td></tr><tr><td><code>decimals</code> <span class="badge">optional</span></td><td><code>integer</code></td><td></td><td>Places after the point</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>text</code> <code>string</code>: The number as text</li></ul>
+<p class="api-label">Used in these recipes</p><div class="recipe-strip">
+<a class="recipe" href="../../cookbook/world.html"><img loading="lazy" alt="" src="../../cookbook/media/languages.jpg"><span>Every word in the player&#x27;s language</span></a>
+</div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/modules/ScriptLocale.cpp#L117">engine/src/modules/ScriptLocale.cpp:117</a></p>
+</section>
+<section class="api-fn" id="plural"><h3><code>loc.plural(key, n, args?) -&gt; text</code><a class="anchor" href="#plural">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">The form of a string for a count (&quot;1 coin&quot;, &quot;2 coins&quot;); {n} is the count.</p>
+<p>Each language has its own plural rules (one, few, many, other...).</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>key</code></td><td><code>string</code></td><td></td><td>The string&#x27;s key</td></tr><tr><td><code>n</code></td><td><code>number</code></td><td></td><td>The count</td></tr><tr><td><code>args</code> <span class="badge">optional</span></td><td><code>table</code></td><td></td><td>More {name} values</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>text</code> <code>string</code>: The right form</li></ul>
+<div class="code" data-lang="lua"><div class="code-bar"><span>Example</span><button type="button" class="copy" aria-label="Copy the code"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></svg><span>Copy</span></button></div><pre><code class="language-lua"><a class="t-api" href="ui.html#text" title="Engine function: open its page">ui.text</a>(hud, <span class="t-s">"coins"</span>, <a class="t-api" href="loc.html#plural" title="Engine function: open its page">loc.plural</a>(<span class="t-s">"hud.coins"</span>, coins))</code></pre></div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/modules/ScriptLocale.cpp#L67">engine/src/modules/ScriptLocale.cpp:67</a></p>
+</section>
+<section class="api-fn" id="rtl"><h3><code>loc.rtl() -&gt; rtl</code><a class="anchor" href="#rtl">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">True when the language in use is written right to left (Arabic, Hebrew).</p>
+<p>Lay menus out mirrored when it is.</p>
+
+<p class="api-label">Gives back</p><ul class="returns"><li><code>rtl</code> <code>boolean</code>: Right to left</li></ul>
+<p class="api-label">Used in these recipes</p><div class="recipe-strip">
+<a class="recipe" href="../../cookbook/world.html"><img loading="lazy" alt="" src="../../cookbook/media/languages.jpg"><span>Every word in the player&#x27;s language</span></a>
+</div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/modules/ScriptLocale.cpp#L112">engine/src/modules/ScriptLocale.cpp:112</a></p>
+</section>
+<section class="api-fn" id="select"><h3><code>loc.select(key, choice, args?) -&gt; text</code><a class="anchor" href="#select">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">The form of a string named by a choice (&quot;male&quot;, &quot;female&quot;...), else &quot;other&quot;.</p>
+<p>For words that change with who or what is meant.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>key</code></td><td><code>string</code></td><td></td><td>The string&#x27;s key</td></tr><tr><td><code>choice</code></td><td><code>string</code></td><td></td><td>The form&#x27;s name</td></tr><tr><td><code>args</code> <span class="badge">optional</span></td><td><code>table</code></td><td></td><td>{name} values</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>text</code> <code>string</code>: The chosen form</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/modules/ScriptLocale.cpp#L74">engine/src/modules/ScriptLocale.cpp:74</a></p>
+</section>
+<section class="api-fn" id="set"><h3><code>loc.set(code) -&gt; ok</code><a class="anchor" href="#set">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Switches the language; false when there is no such language.</p>
+<p>Every ui text set through loc.tr afterwards uses it; redraw the menus.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>code</code></td><td><code>string</code></td><td></td><td>&quot;nl&quot;</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>ok</code> <code>boolean</code>: It switched</li></ul>
+<p class="api-label">Used in these recipes</p><div class="recipe-strip">
+<a class="recipe" href="../../cookbook/world.html"><img loading="lazy" alt="" src="../../cookbook/media/languages.jpg"><span>Every word in the player&#x27;s language</span></a>
+</div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/modules/ScriptLocale.cpp#L89">engine/src/modules/ScriptLocale.cpp:89</a></p>
+</section>
+<section class="api-fn" id="tr"><h3><code>loc.tr(key, args?) -&gt; text</code><a class="anchor" href="#tr">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">A string in the player&#x27;s language, with {name} filled from args.</p>
+<p>Missing everywhere, it gives the key back and adds it to loc.missing().</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>key</code></td><td><code>string</code></td><td></td><td>The string&#x27;s key: &quot;menu.start&quot;</td></tr><tr><td><code>args</code> <span class="badge">optional</span></td><td><code>table</code></td><td></td><td>{name = value}; numbers are written the player&#x27;s way</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>text</code> <code>string</code>: The translated text</li></ul>
+<div class="code" data-lang="lua"><div class="code-bar"><span>Example</span><button type="button" class="copy" aria-label="Copy the code"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></svg><span>Copy</span></button></div><pre><code class="language-lua"><a class="t-api" href="ui.html#text" title="Engine function: open its page">ui.text</a>(hud, <span class="t-s">"greeting"</span>, <a class="t-api" href="loc.html#tr" title="Engine function: open its page">loc.tr</a>(<span class="t-s">"hud.hello"</span>, {name = <span class="t-s">"Kees"</span>}))</code></pre></div>
+<p class="api-label">Used in these recipes</p><div class="recipe-strip">
+<a class="recipe" href="../../cookbook/world.html"><img loading="lazy" alt="" src="../../cookbook/media/languages.jpg"><span>Every word in the player&#x27;s language</span></a>
+</div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/modules/ScriptLocale.cpp#L61">engine/src/modules/ScriptLocale.cpp:61</a></p>
+</section>
+</article><nav class="pager" aria-label="Previous and next"><a class="prev" href="light.html"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l14 0" /><path d="M5 12l6 6" /><path d="M5 12l6 -6" /></svg><span><small>Previous</small>light</span></a><a class="next" href="materials.html"><span><small>Next</small>materials</span><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l14 0" /><path d="M13 18l6 -6" /><path d="M13 6l6 6" /></svg></a></nav><section class="backlinks"><h2>Pages that link here</h2><ul><li><a href="../../LOCALIZATION.html">Languages and right to left</a></li></ul></section>
+<footer class="foot"><a href="https://kreative-kompas.com/"><img class="kk-sig on-light" src="../../_static/kk-signature-light.png" alt="A product of Kreative Kompas"><img class="kk-sig on-dark" src="../../_static/kk-signature-dark.png" alt="A product of Kreative Kompas"></a><p>Khymera Engine manual · built 2026-12-26 from <code>docs/</code> by <code>tools/docs_site/book.py</code> ·
+MIT licence · <a href="../../contents.html">Contents</a> · <a href="../../llms.txt">llms.txt</a></p></footer></main>
+<aside class="toc" aria-label="On this page"><p>On this page</p><ul><li class="l2"><a href="#description">Description</a></li><li class="l2"><a href="#functions">Functions</a></li><li class="l2"><a href="#function-descriptions">Function descriptions</a></li><li class="l3"><a href="#display">loc.display</a></li><li class="l3"><a href="#has">loc.has</a></li><li class="l3"><a href="#language">loc.language</a></li><li class="l3"><a href="#languages">loc.languages</a></li><li class="l3"><a href="#load">loc.load</a></li><li class="l3"><a href="#missing">loc.missing</a></li><li class="l3"><a href="#number">loc.number</a></li><li class="l3"><a href="#plural">loc.plural</a></li><li class="l3"><a href="#rtl">loc.rtl</a></li><li class="l3"><a href="#select">loc.select</a></li><li class="l3"><a href="#set">loc.set</a></li><li class="l3"><a href="#tr">loc.tr</a></li></ul></aside></div></div></div>
+<script src="../../nav.js"></script><script src="../../_static/book.js"></script>
+</body></html>

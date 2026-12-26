@@ -1,0 +1,67 @@
+# khy/Climber.h
+
+Free climbing on a ClimbWall: two hands and two feet on holds, a body that hangs between them, and stamina that runs out. The player picks which* hold each limb goes to, and when:
+
+- `class Climber`: Each hand works its own side of the body (Settings::crossReach), each foot too; the body is kept off the rock and out of ledges (no knees, head or legs through stone). Pure logic, no physics: the game moves the character capsule to feet() (kinematic) while climbing, and hands it back to khy::Locomotion when state() is Fell or Topped. Unit-tested in tests/test_climb_wall.cpp.
+- `enum class State : uint8_t`: Where the climb is: not on the wall, climbing, mantling over a lip, fallen off, or over the top.
+- `enum class Move : uint8_t`: How a hand is moving: a reach (trigger), or a catch out of a lunge.
+- `struct Settings`: How a climber moves: reach, speed, stamina and how fast it tires.
+- `struct Input`: What the player asks of the climber this frame: the way to aim and the buttons.
+- `[[nodiscard]] bool start(const glm::vec3& feet)`: Grab the rock from standing (or hanging) with the feet at `feet`: each hand takes the best hold within reach above, each foot the best foothold under the body. False = nothing to hold on to here.
+- `void update(const Input& input, float dt)`: Moves hands, feet and hips for this frame's input; stamina, lunges, falls and the mantle run here.
+- `void recover(float perSecond, float dt)`: Standing (not climbing): stamina comes back at `perSecond`.
+- `void resetStamina()`: Stamina back to full.
+- `void knock(float cost)`: Something hit the climber (a falling rock): `cost` stamina at once. At zero they fall on the next update, as when they tire out.
+- `State state() const`: What the climber is doing.
+- `bool climbing() const`: True while on the wall.
+- `glm::vec3 hips() const`: Where the hips are.
+- `glm::vec3 feet() const`: Where the feet are.
+- `glm::vec3 facing() const`: Horizontal unit vector into the rock (where the body faces).
+- `glm::vec3 mantleFeet() const`: Where the mantle ends (feet), while mantling and once Topped.
+- `int mantleLedge() const`: -1 = the summit
+- `float mantleProgress() const`: How far through the mantle (0..1).
+- `glm::vec3 wristAt(const glm::vec3& grip, const glm::vec3& n) const`: Where the wrist is with the hand closed on a point on the rock with normal n (the game's IK puts the wrist there), and the way the fingers point.
+- `glm::vec3 fingerDirection(const glm::vec3& n) const`: The way the fingers point on a hold with normal n.
+- `glm::vec3 shoulder(int h) const`: Where each shoulder is (the arm's root; reach is measured from it).
+- `glm::vec3 hand(int h) const`: Where a hand is (0 left, 1 right).
+- `glm::vec3 grip(int h) const`: Where hand h's knuckles close on its hold: the hold's point, moved along a ledge's lip to where the hand took it, and beside the other hand when both share a hold.
+- `glm::vec3 foot(int f) const`: Where a foot is (0 left, 1 right).
+- `int handHold(int h) const`: The hold a hand is on (-1: none).
+- `int footHold(int f) const`: The hold a foot is on (-1: none).
+- `bool footMoving(int f) const`: True while a foot steps to a new hold.
+- `int feetPlanted() const`: How many feet are on holds (0..2).
+- `bool handMoving(int h) const`: True while a hand reaches for a hold.
+- `Move handMove(int h) const`: What a hand is doing now (None while it stays on its hold).
+- `float handProgress(int h) const`: How far through its reach a hand is (0..1; 1 when it isn't moving).
+- `int handTarget(int h) const`: The hold a hand reaches for (-1: none).
+- `bool charging() const`: The lunge: charging (jump held), how far (0..1), in the air, and where the hips will be at the top of it.
+- `float charge() const`: How far the lunge is charged (0..1).
+- `bool flying() const`: True while in the air on a lunge.
+- `glm::vec3 lungeApex() const`: Where the hips will be at the top of the lunge.
+- `glm::vec3 lungeApexFor(const glm::vec2& aim, float charge) const`: Where the hips would be at the top of a lunge aimed `aim` at `charge` (0..1) from where they are now (a bot plans with it).
+- `int aimTarget(int h) const`: The hold each hand would go to right now (-1 = none in reach). While a lunge charges: what it could catch at the top; in the air: what the trigger catches now.
+- `int footTarget(int f) const`: The foothold each foot would step onto (-1 = none in reach).
+- `bool canSpan(int h, int hold) const`: Could the body hang with hand h on `hold` and the other hand where it is? (The arms reach both, with the body between them.) A reach only goes to such holds.
+- `bool canHang(int h, int hold, int otherHold) const`: The same with the other hand on `otherHold` (planning a move ahead).
+- `bool onItsSide(int h, const glm::vec3& point, const glm::vec3& hips) const`: Can hand h take `point` with the body's middle at `hips`: on its own side, in the middle, or no further than Settings::crossReach past the other shoulder?
+- `bool crossesOver(int h, int hold) const`: Would hand h have to reach over past the other hand's shoulder to take `hold` (the other hand on its hold)? Such a hold is the other hand's: this one can match the other hand's hold first, then the other hand goes.
+- `float reachNow(int) const`: How far a hand reaches from the other hand's hold.
+- `int catchTarget(int h, const glm::vec3& hips) const`: The hold hand h would catch with the hips at `hips` (-1 = none): the lunge's catch, and what it could catch at its top.
+- `bool canCatch(int h, int hold, const glm::vec3& hips) const`: Whether hand h could catch `hold` with the hips at `hips`.
+- `float stamina() const`: How much stamina is left.
+- `float staminaFraction() const`: How much stamina is left, 0 to 1.
+- `float drainRate() const`: per second now (negative = recovering)
+- `int brokeHold() const`: One-frame events. a loose hold came off (index)
+- `bool missed() const`: a hand closed on nothing
+- `bool grabbed() const`: a hand caught a hold
+- `bool fell() const`: The climber came off the wall this frame.
+- `bool lunged() const`: a lunge left the rock
+- `int cutLoose() const`: a hand's hold ended out of reach: it let go (hand, -1 = none)
+- `int slipped() const`: a foot's hold ended out of the leg's reach: it came off (foot, -1 = none)
+- `bool holdGone(int hold) const`: Holds that have come off stay off (the game drops them as bodies).
+- `Settings& settings()`: The settings, to change.
+- `const Settings& settings() const`: The settings.
+- `const ClimbWall& wall() const`: The wall being climbed.
+- `class ClimbBot`: A climber that plays itself: follows ClimbWall::route() hand over hand, keeps its feet on footholds, lunges past holds while it has stamina to spare (and catches), rests when tired, and mantles at the top. The race's rival and the headless checks use it.
+- `Climber::Input think(const Climber& c, float dt)`: Decides what a bot climber does this frame.
+- `const std::vector<int>& route() const`: The holds the bot plans to use.

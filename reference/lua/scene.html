@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>scene · Khymera manual</title><meta name="description" content="Load and unload scene files (placed models and bodies), at once or in the background."><link rel="canonical" href="https://khyretos.github.io/khymera-engine/reference/lua/scene.html">
+<meta property="og:site_name" content="Khymera Engine"><meta property="og:title" content="scene · Khymera manual"><meta property="og:description" content="Load and unload scene files (placed models and bodies), at once or in the background."><meta property="og:image" content="https://khyretos.github.io/khymera-engine/_static/og-image.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<link rel="alternate" type="text/markdown" href="scene.md" title="This page as Markdown">
+<link rel="icon" href="../../_static/favicon.ico" sizes="48x48"><link rel="icon" href="../../_static/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../../_static/apple-touch-icon.png"><meta name="theme-color" content="#0A0A0A">
+<link rel="stylesheet" href="../../_static/book.css">
+<script src="../../_static/theme.js"></script>
+</head><body class="kind-gen page-scene">
+<a class="skip" href="#content">Skip to the text</a>
+<div class="layout">
+<aside class="sidebar" id="sidebar" aria-label="The manual">
+<a class="brand" href="../../index.html"><img class="on-dark" src="../../_static/logo.png" alt=""><img class="on-light" src="../../_static/mark-light.svg" alt=""><span>Khymera Engine<small>Manual</small></span></a>
+<form class="search" action="../../search.html" role="search"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 10m-7 0a7 7 0 1 0 14 0a7 7 0 1 0 -14 0" /><path d="M21 21l-6 -6" /></svg><input name="q" type="search" autocomplete="off" placeholder="Search the manual" aria-label="Search the manual"><kbd>/</kbd><div class="results" hidden></div></form>
+<nav class="tree" data-up="../.." data-here="reference/lua/scene.html" aria-label="Chapters"><a href="../../contents.html">Contents</a></nav>
+</aside>
+<div class="main">
+<header class="topbar"><button type="button" class="menu" aria-label="Chapters" aria-controls="sidebar"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l16 0" /><path d="M4 12l16 0" /><path d="M4 18l16 0" /></svg></button><ol class="crumbs"><li><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l-2 0l9 -9l9 9l-2 0" /><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-7" /><path d="M9 21v-6a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v6" /></svg><span class="sr">Home</span></a></li><li><a href="../../parts/reference.html">Reference</a></li><li><a href="../lua-api.html">Lua API</a></li><li aria-current="page">scene</li></ol>
+<div class="tools"><a class="tool" href="scene.md" title="This page as plain Markdown (for AI tools)"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5m0 2a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2z" /><path d="M7 15v-6l2 2l2 -2v6" /><path d="M14 13l2 2l2 -2m-2 2v-6" /></svg><span>Markdown</span></a>
+<button type="button" class="tool theme" aria-label="Light or dark"><svg class="icon dark-only" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454z" /></svg><svg class="icon light-only" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 12m-4 0a4 4 0 1 0 8 0a4 4 0 1 0 -8 0" /><path d="M3 12h1m8 -9v1m8 8h1m-9 8v1m-6.4 -15.4l.7 .7m12.1 -.7l-.7 .7m0 11.4l.7 .7m-12.1 -.7l-.7 .7" /></svg></button></div></header>
+<div class="content-wrap"><main id="content"><article class="doc">
+<p class="kicker">Lua table · module ScriptModule</p>
+<h1 id="scene"><code>scene</code></h1>
+<p class="lead">Load and unload scene files (placed models and bodies), at once or in the background.</p>
+<h2 id="description">Description<a class="anchor" href="#description">#</a></h2>
+<p>Scenes (docs/SCENES.md): &lt;name&gt;.scene.json/.yml files in the game&#x27;s scenes/ folder, the shared scenes/ folder and installed packs. A scene places models and physics bodies at an origin and can name a spawn point. A script can hold up to 64 scenes, and 8 background loads at a time.</p>
+<p class="see-guide"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 4v16h-12a2 2 0 0 1 -2 -2v-12a2 2 0 0 1 2 -2h12z" /><path d="M19 16h-12a2 2 0 0 0 -2 2" /><path d="M9 8h6" /></svg> The guide for this part of the engine: <a href="../../SCENES.html">docs/SCENES.md</a></p>
+<h2 id="functions">Functions<a class="anchor" href="#functions">#</a></h2>
+<div class="table-wrap"><table class="summary"><thead><tr><th>Returns</th><th>Function</th><th>What it does</th></tr></thead><tbody>
+<tr><td><code class="type">Entity|nil</code></td><td><a href="#byid"><code>scene.byId(id)</code></a></td><td>The placed model or light with this UUID, or nil; the id survives renames and edits.</td></tr>
+<tr><td><code class="type">boolean</code></td><td><a href="#cancel"><code>scene.cancel(ticket)</code></a></td><td>Drops a background load not handed over yet; true if it was found.</td></tr>
+<tr><td><code class="type">string|nil</code></td><td><a href="#current"><code>scene.current()</code></a></td><td>The name of the editor&#x27;s scene the game is in, or nil.</td></tr>
+<tr><td><code class="type">Uuid|nil</code></td><td><a href="#idof"><code>scene.idOf(thing, kind?)</code></a></td><td>The UUID of a placed model (or a light, with &quot;light&quot;), or nil when there is none.</td></tr>
+<tr><td><code class="type">string[]</code></td><td><a href="#list"><code>scene.list()</code></a></td><td>The names of every scene the game can load.</td></tr>
+<tr><td><code class="type">Handle|nil, integer|string</code></td><td><a href="#load"><code>scene.load(name, origin?)</code></a></td><td>Loads a scene at an origin; returns its id and how many assets were missing.</td></tr>
+<tr><td><code class="type">integer|nil, string|nil</code></td><td><a href="#loadasync"><code>scene.loadAsync(name, origin?, fn?)</code></a></td><td>Loads a scene in the background, calling fn(id, missing) when it is in; returns a ticket.</td></tr>
+<tr><td><code class="type">integer</code></td><td><a href="#loading"><code>scene.loading()</code></a></td><td>How many of this script&#x27;s background loads are not in yet.</td></tr>
+<tr><td><code class="type">Vec, number</code></td><td><a href="#spawnpoint"><code>scene.spawnPoint(id)</code></a></td><td>Where a loaded scene says the player starts - position and yaw.</td></tr>
+<tr><td><code class="type">boolean|nil, string|nil</code></td><td><a href="#switch"><code>scene.switch(name)</code></a></td><td>Goes to another of the editor&#x27;s scenes before the next frame; true, or nil and why.</td></tr>
+<tr><td><code class="type">nothing</code></td><td><a href="#unload"><code>scene.unload(id)</code></a></td><td>Takes a loaded scene&#x27;s models and bodies out of the world.</td></tr>
+</tbody></table></div>
+<h2 id="function-descriptions">Function descriptions<a class="anchor" href="#function-descriptions">#</a></h2>
+<section class="api-fn" id="byid"><h3><code>scene.byId(id) -&gt; entity</code><a class="anchor" href="#byid">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">The placed model or light with this UUID, or nil; the id survives renames and edits.</p>
+<p>Finds a placed model or light by its UUID (docs/UUIDS.md). The id of a thing a script placed comes from the project&#x27;s id and the script&#x27;s key, so it is the same on every run and every machine; a thing placed in the editor keeps the id it was given for good. Use it instead of remembering a number or a name: <code>scene.byId(id):as("model")</code> is the thing for models.move.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>id</code></td><td><a href="../lua-types.html#uuid"><code>Uuid</code></a></td><td></td><td>The thing&#x27;s UUID, from scene.idOf or the Inspector&#x27;s ID row</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>entity</code> <a href="../lua-types.html#entity"><code>Entity</code></a>|<code>nil</code>: nil when nothing has that id right now</li></ul>
+<div class="code" data-lang="lua"><div class="code-bar"><span>Example</span><button type="button" class="copy" aria-label="Copy the code"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></svg><span>Copy</span></button></div><pre><code class="language-lua"><span class="t-k">local</span> id = <a class="t-api" href="scene.html#idof" title="Engine function: open its page">scene.idOf</a>(crate)           <span class="t-c">-- keep this in a save file</span>
+<span class="t-k">local</span> e = <a class="t-api" href="scene.html#byid" title="Engine function: open its page">scene.byId</a>(id)               <span class="t-c">-- later, even after a restart</span>
+<span class="t-k">if</span> e <span class="t-k">then</span> <a class="t-api" href="models.html#move" title="Engine function: open its page">models.move</a>(<span class="t-f">e:as</span>(<span class="t-s">"model"</span>), <a class="t-api" href="Vec.html#vec">Vec</a>(<span class="t-n">0</span>, <span class="t-n">2</span>, <span class="t-n">0</span>)) <span class="t-k">end</span></code></pre></div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/modules/ScriptIds.cpp#L487">engine/src/modules/ScriptIds.cpp:487</a></p>
+</section>
+<section class="api-fn" id="cancel"><h3><code>scene.cancel(ticket) -&gt; cancelled</code><a class="anchor" href="#cancel">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Drops a background load not handed over yet; true if it was found.</p>
+<p>Cancels a scene.loadAsync of this script; its callback is not called.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>ticket</code></td><td><code>integer</code></td><td></td><td>From scene.loadAsync</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>cancelled</code> <code>boolean</code>: False if it had finished or isn&#x27;t this script&#x27;s</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/modules/ScriptBindings.cpp#L2692">engine/src/modules/ScriptBindings.cpp:2692</a></p>
+</section>
+<section class="api-fn" id="current"><h3><code>scene.current() -&gt; name</code><a class="anchor" href="#current">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">The name of the editor&#x27;s scene the game is in, or nil.</p>
+<p>The open scene (scene.switch, game.json &quot;startScene&quot;, the editor&#x27;s File &gt; Open Scene); nil when the game has none of the editor&#x27;s scenes.</p>
+
+<p class="api-label">Gives back</p><ul class="returns"><li><code>name</code> <code>string</code>|<code>nil</code>: The scene&#x27;s name</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/modules/ScriptBindings.cpp#L2743">engine/src/modules/ScriptBindings.cpp:2743</a></p>
+</section>
+<section class="api-fn" id="idof"><h3><code>scene.idOf(thing, kind?) -&gt; id</code><a class="anchor" href="#idof">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">The UUID of a placed model (or a light, with &quot;light&quot;), or nil when there is none.</p>
+<p>The UUID of the model instance <code>thing</code> (models.spawn&#x27;s number), or of the light in slot <code>thing</code> with kind &quot;light&quot; (docs/UUIDS.md).</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>thing</code></td><td><code>integer</code></td><td></td><td>A model instance, or a light&#x27;s slot</td></tr><tr><td><code>kind</code> <span class="badge">optional</span></td><td><code>string</code></td><td></td><td>&quot;light&quot; for a light&#x27;s slot (default: a model)</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>id</code> <a href="../lua-types.html#uuid"><code>Uuid</code></a>|<code>nil</code>: nil when there is no such thing</li></ul>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/modules/ScriptIds.cpp#L497">engine/src/modules/ScriptIds.cpp:497</a></p>
+</section>
+<section class="api-fn" id="list"><h3><code>scene.list() -&gt; names</code><a class="anchor" href="#list">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">The names of every scene the game can load.</p>
+<p>Scene names from the game&#x27;s scenes/ folder, the shared one and the installed packs, sorted, each once.</p>
+
+<p class="api-label">Gives back</p><ul class="returns"><li><code>names</code> <code>string[]</code>: Scene names</li></ul>
+<p class="api-label">Used in these recipes</p><div class="recipe-strip">
+<a class="recipe" href="../../cookbook/world.html"><img loading="lazy" alt="" src="../../cookbook/media/scenes.jpg"><span>Whole levels from scene files</span></a>
+</div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/modules/ScriptBindings.cpp#L2599">engine/src/modules/ScriptBindings.cpp:2599</a></p>
+</section>
+<section class="api-fn" id="load"><h3><code>scene.load(name, origin?) -&gt; id, missing</code><a class="anchor" href="#load">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Loads a scene at an origin; returns its id and how many assets were missing.</p>
+<p>Loads the scene now (the frame waits). Assets that are not installed are left out and counted.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>name</code></td><td><code>string</code></td><td></td><td>A name from scene.list()</td></tr><tr><td><code>origin</code> <span class="badge">optional</span></td><td><a href="../lua-types.html#vec"><code>Vec</code></a></td><td><code>Vec(0, 0, 0)</code></td><td>Where its 0, 0, 0 goes</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>id</code> <a href="../lua-types.html#handle"><code>Handle</code></a>|<code>nil</code>: For scene.unload and scene.spawnPoint</li><li><code>missing</code> <code>integer</code>|<code>string</code>: Assets not installed, or the reason it failed</li></ul>
+<p class="api-label">Errors</p><ul class="errors"><li>a name with a / in it</li><li>this script already has 64 scenes</li></ul>
+<div class="code" data-lang="lua"><div class="code-bar"><span>Example</span><button type="button" class="copy" aria-label="Copy the code"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></svg><span>Copy</span></button></div><pre><code class="language-lua"><span class="t-k">local</span> id, missing = <a class="t-api" href="scene.html#load" title="Engine function: open its page">scene.load</a>(<span class="t-s">"town_block"</span>, <a class="t-api" href="Vec.html#vec">Vec</a>(<span class="t-n">0</span>, <span class="t-n">0</span>, <span class="t-n">0</span>))
+<span class="t-k">local</span> pos, yaw = <a class="t-api" href="scene.html#spawnpoint" title="Engine function: open its page">scene.spawnPoint</a>(id)</code></pre></div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/modules/ScriptBindings.cpp#L2620">engine/src/modules/ScriptBindings.cpp:2620</a></p>
+</section>
+<section class="api-fn" id="loadasync"><h3><code>scene.loadAsync(name, origin?, fn?) -&gt; ticket, reason</code><a class="anchor" href="#loadasync">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Loads a scene in the background, calling fn(id, missing) when it is in; returns a ticket.</p>
+<p>scene.load without the wait (ENG-F64): the file and its models are read on a worker thread while the game runs, then the scene goes into the world between frames and fn gets the scene id and how many assets were missing, or nil and why.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>name</code></td><td><code>string</code></td><td></td><td>A name from scene.list()</td></tr><tr><td><code>origin</code> <span class="badge">optional</span></td><td><a href="../lua-types.html#vec"><code>Vec</code></a></td><td></td><td>Where its 0, 0, 0 goes</td></tr><tr><td><code>fn</code> <span class="badge">optional</span></td><td><code>function</code></td><td></td><td>fn(id, missingOrReason)</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>ticket</code> <code>integer</code>|<code>nil</code>: For scene.cancel</li><li><code>reason</code> <code>string</code>|<code>nil</code>: No such scene, or too many scenes</li></ul>
+<p class="api-label">Errors</p><ul class="errors"><li>a name with a / in it</li><li>8 loads already in flight</li></ul>
+<p class="api-label">Used in these recipes</p><div class="recipe-strip">
+<a class="recipe" href="../../cookbook/world.html"><img loading="lazy" alt="" src="../../cookbook/media/scenes.jpg"><span>Whole levels from scene files</span></a>
+</div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/modules/ScriptBindings.cpp#L2651">engine/src/modules/ScriptBindings.cpp:2651</a></p>
+</section>
+<section class="api-fn" id="loading"><h3><code>scene.loading() -&gt; n</code><a class="anchor" href="#loading">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">How many of this script&#x27;s background loads are not in yet.</p>
+<p>The number of this script&#x27;s scene.loadAsync loads still in flight.</p>
+
+<p class="api-label">Gives back</p><ul class="returns"><li><code>n</code> <code>integer</code>: Loads in flight</li></ul>
+<p class="api-label">Used in these recipes</p><div class="recipe-strip">
+<a class="recipe" href="../../cookbook/world.html"><img loading="lazy" alt="" src="../../cookbook/media/scenes.jpg"><span>Whole levels from scene files</span></a>
+</div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/modules/ScriptBindings.cpp#L2706">engine/src/modules/ScriptBindings.cpp:2706</a></p>
+</section>
+<section class="api-fn" id="spawnpoint"><h3><code>scene.spawnPoint(id) -&gt; pos, yaw</code><a class="anchor" href="#spawnpoint">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Where a loaded scene says the player starts - position and yaw.</p>
+<p>The scene&#x27;s spawn point (moved by its origin) and the way to face, in degrees.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>id</code></td><td><a href="../lua-types.html#handle"><code>Handle</code></a></td><td></td><td>From scene.load</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>pos</code> <a href="../lua-types.html#vec"><code>Vec</code></a>: Spawn position</li><li><code>yaw</code> <code>number</code>: Degrees</li></ul>
+<p class="api-label">Used in these recipes</p><div class="recipe-strip">
+<a class="recipe" href="../../cookbook/world.html"><img loading="lazy" alt="" src="../../cookbook/media/scenes.jpg"><span>Whole levels from scene files</span></a>
+</div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/modules/ScriptBindings.cpp#L2749">engine/src/modules/ScriptBindings.cpp:2749</a></p>
+</section>
+<section class="api-fn" id="switch"><h3><code>scene.switch(name) -&gt; ok, reason</code><a class="anchor" href="#switch">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Goes to another of the editor&#x27;s scenes before the next frame; true, or nil and why.</p>
+<p>The editor&#x27;s scenes (File &gt; Save Scene As, scenes/&lt;name&gt;.scene.json in the game&#x27;s folder): between this frame and the next, the open scene&#x27;s things go and this scene&#x27;s come, the player moves to its spawn point (when the game&#x27;s <code>player.teleport</code> exists, as in the starter kits) and hook &quot;SceneChanged&quot; runs with the name, the spawn point and its turn. What scripts placed stays: the scripts are the game&#x27;s, not a scene&#x27;s. game.json &quot;startScene&quot; says which scene the game opens with (File &gt; Start the Game Here).</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>name</code></td><td><code>string</code></td><td></td><td>A scene in the game&#x27;s scenes/ folder, without .scene.json</td></tr></tbody></table></div>
+<p class="api-label">Gives back</p><ul class="returns"><li><code>ok</code> <code>boolean</code>|<code>nil</code>: true: it opens before the next frame</li><li><code>reason</code> <code>string</code>|<code>nil</code>: No such scene</li></ul>
+<div class="code" data-lang="lua"><div class="code-bar"><span>Example</span><button type="button" class="copy" aria-label="Copy the code"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></svg><span>Copy</span></button></div><pre><code class="language-lua"><a class="t-api" href="hook.html#add" title="Engine function: open its page">hook.Add</a>(<span class="t-s">"SceneChanged"</span>, <span class="t-s">"hud"</span>, <span class="t-k">function</span>(name, spawn, yaw)
+  <span class="t-bi">print</span>(<span class="t-s">"now in "</span> .. name)
+<span class="t-k">end</span>)
+<span class="t-c">-- at the exit door:</span>
+<a class="t-api" href="scene.html#switch" title="Engine function: open its page">scene.switch</a>(<span class="t-s">"level_2"</span>)</code></pre></div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/modules/ScriptBindings.cpp#L2730">engine/src/modules/ScriptBindings.cpp:2730</a></p>
+</section>
+<section class="api-fn" id="unload"><h3><code>scene.unload(id)</code><a class="anchor" href="#unload">#</a></h3><p class="api-meta"><span class="badge side">client</span></p>
+<p class="api-tip">Takes a loaded scene&#x27;s models and bodies out of the world.</p>
+<p>Unloads a scene this script loaded.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>id</code></td><td><a href="../lua-types.html#handle"><code>Handle</code></a></td><td></td><td>From scene.load</td></tr></tbody></table></div>
+<p class="api-label">Used in these recipes</p><div class="recipe-strip">
+<a class="recipe" href="../../cookbook/world.html"><img loading="lazy" alt="" src="../../cookbook/media/scenes.jpg"><span>Whole levels from scene files</span></a>
+</div>
+<p class="api-source">Source: <a class="ext" href="https://github.com/Khyretos/khymera-engine/blob/main/engine/src/modules/ScriptBindings.cpp#L2719">engine/src/modules/ScriptBindings.cpp:2719</a></p>
+</section>
+</article><nav class="pager" aria-label="Previous and next"><a class="prev" href="saves.html"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l14 0" /><path d="M5 12l6 6" /><path d="M5 12l6 -6" /></svg><span><small>Previous</small>saves</span></a><a class="next" href="server.html"><span><small>Next</small>server</span><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l14 0" /><path d="M13 18l6 -6" /><path d="M13 6l6 6" /></svg></a></nav><section class="backlinks"><h2>Pages that link here</h2><ul><li><a href="../../SCENES.html">Scenes</a></li><li><a href="../../UUIDS.html">UUIDs: a name that never changes (assets and placed things)</a></li></ul></section>
+<footer class="foot"><a href="https://kreative-kompas.com/"><img class="kk-sig on-light" src="../../_static/kk-signature-light.png" alt="A product of Kreative Kompas"><img class="kk-sig on-dark" src="../../_static/kk-signature-dark.png" alt="A product of Kreative Kompas"></a><p>Khymera Engine manual · built 2026-12-26 from <code>docs/</code> by <code>tools/docs_site/book.py</code> ·
+MIT licence · <a href="../../contents.html">Contents</a> · <a href="../../llms.txt">llms.txt</a></p></footer></main>
+<aside class="toc" aria-label="On this page"><p>On this page</p><ul><li class="l2"><a href="#description">Description</a></li><li class="l2"><a href="#functions">Functions</a></li><li class="l2"><a href="#function-descriptions">Function descriptions</a></li><li class="l3"><a href="#byid">scene.byId</a></li><li class="l3"><a href="#cancel">scene.cancel</a></li><li class="l3"><a href="#current">scene.current</a></li><li class="l3"><a href="#idof">scene.idOf</a></li><li class="l3"><a href="#list">scene.list</a></li><li class="l3"><a href="#load">scene.load</a></li><li class="l3"><a href="#loadasync">scene.loadAsync</a></li><li class="l3"><a href="#loading">scene.loading</a></li><li class="l3"><a href="#spawnpoint">scene.spawnPoint</a></li><li class="l3"><a href="#switch">scene.switch</a></li><li class="l3"><a href="#unload">scene.unload</a></li></ul></aside></div></div></div>
+<script src="../../nav.js"></script><script src="../../_static/book.js"></script>
+</body></html>
