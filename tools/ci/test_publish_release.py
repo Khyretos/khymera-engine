@@ -118,6 +118,18 @@ class PublishRelease(unittest.TestCase):
         self.assertNotEqual(self.run_script().returncode, 0)
         self.assertEqual(self.state()["releases"], [])
 
+    def test_a_failed_step_is_named_without_addresses_or_keys(self):
+        self.offer(linux="L")
+        secret = "ghs_" + "a1B2" * 9
+        gh = GH.replace('elif a[1] == "create":', f'elif a[1] == "create":\n    sys.exit("refused: https://uploads.example/x?sig=abc\\nAuthorization: x {secret}\\nkey {secret}")', 1)
+        (self.at / "bin/gh").write_text(gh)
+        got = self.run_script()
+        self.assertNotEqual(got.returncode, 0)
+        line = next(x for x in got.stdout.splitlines() if x.startswith("::error"))
+        self.assertIn("making the release: exit code 1. refused: (address)", line)
+        for hidden in (secret, "sig=", "Authorization"):
+            self.assertNotIn(hidden, line)
+
     def test_it_stays_hidden_when_github_holds_something_else(self):
         self.offer(linux="L")
         self.save({"releases": [], "log": [], "spoil": ["linux.zip"]})

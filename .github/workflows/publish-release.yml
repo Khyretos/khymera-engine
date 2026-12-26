@@ -14,7 +14,7 @@ name: Publish release
 on:
   push:
     branches: [main]
-    paths: ['.github/releases/**']
+    paths: ['.github/releases/**', 'tools/ci/publish_release.sh']
 
 concurrency:
   group: publish-release
