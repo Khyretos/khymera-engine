@@ -1,0 +1,120 @@
+[2026-12-26 15:58:06.282][engine][Application][Goblin Horde][info]: 7 language(s) from C:\forgejo-runner\work\3ef8afa113c6e490\tmp\khy-run\pkg\runtime\assets\locales
+[2026-12-26 15:58:06.283][engine][Application][Goblin Horde][info]: language: en
+[2026-12-26 15:58:06.302][engine][Application][Goblin Horde][info]: crash reports go to C:/Users/windows-runner/AppData/Roaming/KreativeKompas/crashes/
+[2026-12-26 15:58:06.302][engine][Application][Goblin Horde][info]: Hardware target: desktop (no specific device recognised); platform backend: desktop
+[2026-12-26 15:58:06.303][engine][Application][Goblin Horde][info]: UI profile: desktop
+[2026-12-26 15:58:06.303][engine][Governor][Goblin Horde][info]: budget: 3 worker thread(s) (4 for a physics step), frame cap 0, background cap 15, render scale 1.00
+[2026-12-26 15:58:06.324][engine][VulkanDevice][Goblin Horde][info]: using device: llvmpipe (LLVM 23.1.2, 256 bits)
+[2026-12-26 15:58:06.324][engine][VulkanDevice][Goblin Horde][info]: inline ray tracing (VK_KHR_ray_query): on
+[2026-12-26 15:58:06.324][engine][VulkanDevice][Goblin Horde][info]: variable-rate shading: not available (no VK_KHR_fragment_shading_rate)
+[2026-12-26 15:58:06.324][engine][VulkanDevice][Goblin Horde][info]: software ray tracing (compute BVH): not needed (ray query)
+[2026-12-26 15:58:06.431][engine][PipelineCache][Goblin Horde][info]: C:\Users\windows-runner\AppData\Local/khymera-engine/pipelines\10005-0000-06802004.kkp is from another driver or damaged: starting empty
+[2026-12-26 15:58:06.432][engine][SwapChain][Goblin Horde][info]: colour output: format 50 (8-bit sRGB)
+[2026-12-26 15:58:06.432][engine][SwapChain][Goblin Horde][info]: present mode FIFO (waits for the display) with 2 images (vsync off asked); the surface offers: FIFO (waits for the display)
+[2026-12-26 15:58:07.100][engine][Application][Goblin Horde][info]: GL tier: 3.3.0 - Build 20.19.15.5126 on Intel(R) HD Graphics 4600; modules that can't draw on it are left out
+[2026-12-26 15:58:07.124][engine][Application][Goblin Horde][warning]: Renderer: Vulkan draws on the CPU only; OpenGL on the GPU is faster
+[2026-12-26 15:58:07.124][engine][Application][Goblin Horde][info]: Renderer: OpenGL (automatic)
+[2026-12-26 15:58:07.248][engine][Application][Goblin Horde][info]: mood 'sunset' (assets/moods/sunset.yaml)
+[2026-12-26 15:58:07.263][engine][Application][Goblin Horde][info]: program: C:\forgejo-runner\work\3ef8afa113c6e490\tmp\khy-run\pkg\runtime\
+[2026-12-26 15:58:07.263][engine][Application][Goblin Horde][info]: build fbc24079fb (no build-stamp.txt next to the program)
+[2026-12-26 15:58:07.264][engine][Application][Goblin Horde][info]: GL tier: left out Editor; they need the Vulkan renderer
+[2026-12-26 15:58:07.265][engine][Benchmark][Goblin Horde][warning]: benchmark: no screenshots on the GL tier (frame times only)
+[2026-12-26 15:58:07.265][engine][Benchmark][Goblin Horde][info]: benchmark: 3 s warm-up, then 20 s measured, uncapped (no vsync, no frame cap)
+[2026-12-26 15:58:07.275][engine][Models][Goblin Horde][info]: prefetching 1 model(s) of the last start on 1 thread(s) (KHY_MODEL_PREFETCH=0: off)
+[2026-12-26 15:58:07.276][engine][Settings][Goblin Horde][info]: no settings file at 'settings.json' (using defaults)
+[2026-12-26 15:58:07.276][engine][Governor][Goblin Horde][info]: budget: 3 worker thread(s) (4 for a physics step), frame cap 0, background cap 15, render scale 1.00
+[2026-12-26 15:58:07.276][engine][Fps][Goblin Horde][info]: frame-rate readout off: settings graphics.fpsCounter 0; desktop test build (developer tools): starts as the settings say
+[2026-12-26 15:58:07.329][engine][RigidBodies][Goblin Horde][info]: cloth pairs are searched on the CPU: the GL tier has no compute
+[2026-12-26 15:58:07.329][engine][RigidBodies][Goblin Horde][info]: Jolt rigid-body world ready (65536 max bodies)
+[2026-12-26 15:58:08.572][engine][UI][Goblin Horde][info]: RmlUi on the GL tier: Loaded OpenGL 3.3.
+[rmlui] Loaded font face 'Noto Sans' [regular] from 'assets/fonts/NotoSans-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans' [bold] from 'assets/fonts/NotoSans-Bold.ttf'.
+[rmlui] Loaded font face 'Noto Sans' [italic] from 'assets/fonts/NotoSans-Italic.ttf'.
+[rmlui] Loaded font face 'Noto Color Emoji' [regular] from 'assets/fonts/NotoColorEmoji.ttf'.
+[rmlui] Loaded font face 'Noto Sans Thai' [regular] from 'assets/fonts\NotoSansThai-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Devanagari' [regular] from 'assets/fonts\NotoSansDevanagari-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Bengali' [regular] from 'assets/fonts\NotoSansBengali-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Gurmukhi' [regular] from 'assets/fonts\NotoSansGurmukhi-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Gujarati' [regular] from 'assets/fonts\NotoSansGujarati-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Oriya' [regular] from 'assets/fonts\NotoSansOriya-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Tamil' [regular] from 'assets/fonts\NotoSansTamil-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Telugu' [regular] from 'assets/fonts\NotoSansTelugu-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Kannada' [regular] from 'assets/fonts\NotoSansKannada-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Malayalam' [regular] from 'assets/fonts\NotoSansMalayalam-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Sinhala' [regular] from 'assets/fonts\NotoSansSinhala-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans CJK JP' [regular] from 'assets/fonts\NotoSansCJK-Regular.ttc'.
+[rmlui] Loaded font face 'Noto Sans Arabic' [regular] from 'assets/fonts/NotoSansArabic-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Hebrew' [regular] from 'assets/fonts/NotoSansHebrew-Regular.ttf'.
+[2026-12-26 15:58:08.614][engine][UI][Goblin Horde][info]: fonts loaded in 37 ms: Noto Sans 3 ms, emoji 5 ms, 14 world/language faces 18 ms
+[2026-12-26 15:58:08.658][engine][Audio][Goblin Horde][info]: No sound library (assets/sounds/sound_events.yaml or KHY_SOUNDS_DIR): impacts, footsteps and menus are silent. docs/AUDIO.md "Sound library" says how to set it up.
+[2026-12-26 15:58:08.721][engine][Audio][Goblin Horde][info]: Audio ready: 48000 Hz, 32 voices, output: Speakers (Realtek High Definition Audio) (WASAPI)
+[2026-12-26 15:58:08.744][engine][random][Goblin Horde][info]: Session seed 12767717355115119537 (KHY_SEED=12767717355115119537 repeats this run)
+[2026-12-26 15:58:08.961][engine][scripts][Goblin Horde][info]: breakable pieces: drawn as pieces with their own matrices (G472)
+[2026-12-26 15:58:09.051][engine][Horde][Goblin Horde][info]: no asset folder (assets/synty or KHY_ASSETS_DIR): everyone is the UAL mannequin
+[2026-12-26 15:58:09.095][engine][Assets][Goblin Horde][info]: this download comes without it: the whole Universal Animation Library (UAL1.fbx) not found: some moves fall back to simpler clips (stand-in poses)
+[2026-12-26 15:58:09.095][engine][Assets][Goblin Horde][info]: this download comes without it: UAL2.fbx not found: one sword swing for everything, no bows or spells (stand-in poses); get Quaternius's free Universal Animation Library 2 (CC0, quaternius.itch.io/universal-animation-library-2) and put UAL2.fbx in assets/animations
+[2026-12-26 15:58:09.095][engine][Horde][Goblin Horde][info]: clips not in the animation library (a fallback plays): Bow_Aim_Down, Bow_Aim_Neutral, Bow_Aim_Up, Bow_Notch, Bow_RapidShoot_Loop, Bow_Shoot, Celebration, Death02, Hit_Knockback, Hit_Shoulder_L, Hit_Shoulder_R, Hit_Stomach, Idle_Rail_Call, Idle_Shield_Loop, Idle_Tired_Loop, Jog_Bwd_Loop, Jog_Left_Loop, Jog_Right_Loop, Kick, KipUp, LayToIdle, Melee_Knee, MonsterTransformation, OverhandThrow, Shield_Dash, Spell_Double_Enter, Spell_Double_Shoot_Loop, Sword_Block, Sword_Dash, Sword_GroundPound, Sword_Heavy_A, Sword_Heavy_B, Sword_Heavy_C, Sword_Heavy_D, Sword_Light_B, Sword_Light_C, Sword_Regular_A, Sword_Regular_B, Sword_Regular_C, Walk_Bwd_Loop
+[2026-12-26 15:58:09.096][engine][Horde][Goblin Horde][info]: animation library: 15 clips kept for the fight
+[2026-12-26 15:58:09.096][engine][Horde][Goblin Horde][warning]: prop 'POLYGON_Goblin_War_Camp' / 'SM_Wep_Arrow_01' is not in the catalog (is the pack on this machine, and the file name right?): the stand-in is drawn instead
+[2026-12-26 15:58:09.106][engine][Horde][Goblin Horde][warning]: prop 'POLYGON_Viking_Realm' / 'SM_Bld_Stone_Wall_01' is not in the catalog (is the pack on this machine, and the file name right?): the stand-in is drawn instead
+[2026-12-26 15:58:09.106][engine][Horde][Goblin Horde][warning]: prop 'POLYGON_Viking_Realm' / 'SM_Bld_Stone_Pillar_01' is not in the catalog (is the pack on this machine, and the file name right?): the stand-in is drawn instead
+[2026-12-26 15:58:09.106][engine][Horde][Goblin Horde][warning]: prop 'POLYGON_Viking_Realm' / 'SM_Env_Tree_Pine_05' is not in the catalog (is the pack on this machine, and the file name right?): the stand-in is drawn instead
+[2026-12-26 15:58:09.106][engine][Horde][Goblin Horde][warning]: prop 'POLYGON_Viking_Realm' / 'SM_Env_Tree_Pine_06' is not in the catalog (is the pack on this machine, and the file name right?): the stand-in is drawn instead
+[2026-12-26 15:58:09.106][engine][Horde][Goblin Horde][warning]: prop 'POLYGON_Viking_Realm' / 'SM_Env_Stone_01' is not in the catalog (is the pack on this machine, and the file name right?): the stand-in is drawn instead
+[2026-12-26 15:58:09.106][engine][Horde][Goblin Horde][warning]: prop 'POLYGON_Viking_Realm' / 'SM_Env_Stone_02' is not in the catalog (is the pack on this machine, and the file name right?): the stand-in is drawn instead
+[2026-12-26 15:58:09.106][engine][Horde][Goblin Horde][warning]: prop 'POLYGON_Viking_Realm' / 'SM_Env_Stone_03' is not in the catalog (is the pack on this machine, and the file name right?): the stand-in is drawn instead
+[2026-12-26 15:58:09.106][engine][Horde][Goblin Horde][warning]: prop 'POLYGON_Viking_Realm' / 'SM_Env_Stone_04' is not in the catalog (is the pack on this machine, and the file name right?): the stand-in is drawn instead
+[2026-12-26 15:58:09.314][engine][Horde][Goblin Horde][warning]: prop 'POLYGON_Viking_Realm' / 'SM_Gen_Env_Rock_03' is not in the catalog (is the pack on this machine, and the file name right?): the stand-in is drawn instead
+[2026-12-26 15:58:09.314][engine][Horde][Goblin Horde][warning]: prop 'POLYGON_Viking_Realm' / 'SM_Gen_Prop_Crate_03' is not in the catalog (is the pack on this machine, and the file name right?): the stand-in is drawn instead
+[2026-12-26 15:58:09.314][engine][Horde][Goblin Horde][warning]: prop 'POLYGON_Viking_Realm' / 'SM_Gen_Prop_Crate_02' is not in the catalog (is the pack on this machine, and the file name right?): the stand-in is drawn instead
+[2026-12-26 15:58:09.314][engine][Horde][Goblin Horde][warning]: prop 'POLYGON_Viking_Realm' / 'SM_Gen_Prop_Barrel_Wood_01' is not in the catalog (is the pack on this machine, and the file name right?): the stand-in is drawn instead
+[2026-12-26 15:58:09.314][engine][Horde][Goblin Horde][warning]: prop 'POLYGON_Viking_Realm' / 'SM_Gen_Prop_Barrel_Wood_02' is not in the catalog (is the pack on this machine, and the file name right?): the stand-in is drawn instead
+[2026-12-26 15:58:09.314][engine][Horde][Goblin Horde][warning]: prop 'POLYGON_Viking_Realm' / 'SM_Gen_Env_Rock_Pebbles_01' is not in the catalog (is the pack on this machine, and the file name right?): the stand-in is drawn instead
+[2026-12-26 15:58:09.314][engine][Horde][Goblin Horde][warning]: prop 'POLYGON_Viking_Realm' / 'SM_Gen_Env_Rock_Pebbles_02' is not in the catalog (is the pack on this machine, and the file name right?): the stand-in is drawn instead
+[2026-12-26 15:58:09.314][engine][Horde][Goblin Horde][warning]: prop 'POLYGON_Viking_Realm' / 'SM_Gen_Env_Rock_Pebbles_03' is not in the catalog (is the pack on this machine, and the file name right?): the stand-in is drawn instead
+[2026-12-26 15:58:09.314][engine][Horde][Goblin Horde][warning]: prop 'POLYGON_Viking_Realm' / 'SM_Gen_Env_Rock_Pebbles_04' is not in the catalog (is the pack on this machine, and the file name right?): the stand-in is drawn instead
+[2026-12-26 15:58:09.605][engine][Models][Goblin Horde][info]: loaded 'horde/ual#0.95,0.72,0.25': 2 mesh part(s), 13744 triangles, 2 material(s), 66 bone(s), 0 animation(s), bounds (-0.97,0.00,-0.21)..(0.97,1.83,0.16)
+[2026-12-26 15:58:09.610][engine][Horde][Goblin Horde][warning]: prop 'POLYGON_Fantasy_Characters' / 'SM_Prop_SwordOrnate_01' is not in the catalog (is the pack on this machine, and the file name right?): the stand-in is drawn instead
+[2026-12-26 15:58:09.616][engine][Horde][Goblin Horde][info]: the fight starts at wave 1: 1 playing here, 0 online
+[2026-12-26 15:58:09.616][engine][Horde][Goblin Horde][info]: 5 goblin types (19 looks), 4 bosses, 11 characters, 4 weapons; up to 60 goblins alive, 12 ragdolls
+[2026-12-26 15:58:09.626][engine][Application][Goblin Horde][info]: volumetric clouds need the Vulkan renderer: the GL tier draws the flat cloud layer
+[2026-12-26 15:58:09.629][engine][Scripts][Goblin Horde][info]: 0 picture(s) of breakable pieces loaded behind the load screen
+[2026-12-26 15:58:09.629][engine][Scripts][Goblin Horde][info]: 1 script(s) from 'games/goblin_horde/scripts'
+[2026-12-26 15:58:09.629][engine][Scripts][Goblin Horde][info]: scripts started in 12 ms: running files 9 (0 counted per script), load screen frames 0, the rest 4; slowest (ms): daynight.lua 0
+[2026-12-26 15:58:09.629][engine][Scripts][Goblin Horde][info]: scripts started: engine calls took 0 ms; slowest (ms): clock.start 0 (1x), sky.life 0 (1x), clock.moonLight 0 (1x), clock.moonSky 0 (1x)
+[2026-12-26 15:58:09.629][engine][Loading][Goblin Horde][info]: started in 2354 ms (the modules' init and afterInit): modules 2354 ms (slowest: Models 1220, Horde 609, Scripts 278, Audio 90, UI 82, Input 38), the load screen's last picture and the logo's end 0 ms, the rest (load frames) 0 ms
+[2026-12-26 15:58:09.629][engine][PipelineCache][Goblin Horde][info]: 0 pipelines built in 0 ms (0 KB cached from the last run)
+[2026-12-26 15:58:09.629][engine][Governor][Goblin Horde][info]: budget: 3 worker thread(s) (4 for a physics step), frame cap 0, background cap 0, render scale 1.00
+[2026-12-26 15:58:09.631][engine][Input][Goblin Horde][info]: touch controls: stick left, look look.rate, button horde.attack, button horde.roll, button horde.heavy, button horde.block, button horde.aim, button horde.swap, pause
+[2026-12-26 15:58:09.680][engine][Loading][Goblin Horde][info]: game frame 1: updates 45 ms (slowest: Scripts 26, Models 10, Horde 8, Lobby 1), 51 ms after the load screen ended
+[2026-12-26 15:58:09.714][engine][Sky][Goblin Horde][info]: sky rebuild #1: first or invalidated; sky changed; 
+[2026-12-26 15:58:09.788][engine][Render][Goblin Horde][info]: volumetric clouds on the GL tier: cumulus heaps from the cloud layer (cloudVolume 1.00)
+[2026-12-26 15:58:11.114][engine][Loading][Goblin Horde][info]: game frame 2: updates 10 ms (slowest: Horde 9, Scripts 1, Audio 0, DevConsole 0), 1485 ms after the load screen ended
+[2026-12-26 15:58:12.049][engine][Sky][Goblin Horde][info]: sky rebuild #2: sky changed; 
+[2026-12-26 15:58:12.686][engine][Models][Goblin Horde][info]: loaded 'horde/ual#0.35,0.55,0.22': 2 mesh part(s), 13744 triangles, 2 material(s), 66 bone(s), 0 animation(s), bounds (-0.97,0.00,-0.21)..(0.97,1.83,0.16)
+[2026-12-26 15:58:12.686][engine][Horde][Goblin Horde][warning]: prop 'POLYGON_Goblin_War_Camp' / 'SM_Wep_Axe_01' is not in the catalog (is the pack on this machine, and the file name right?): the stand-in is drawn instead
+[2026-12-26 15:58:12.843][engine][Horde][Goblin Horde][warning]: prop 'POLYGON_Goblin_War_Camp' / 'SM_Wep_Club_01' is not in the catalog (is the pack on this machine, and the file name right?): the stand-in is drawn instead
+[2026-12-26 15:58:13.002][engine][Horde][Goblin Horde][warning]: prop 'POLYGON_Goblin_War_Camp' / 'SM_Wep_Cleaver_01' is not in the catalog (is the pack on this machine, and the file name right?): the stand-in is drawn instead
+[2026-12-26 15:58:13.321][engine][Horde][Goblin Horde][warning]: prop 'POLYGON_Goblin_War_Camp' / 'SM_Wep_Sword_01' is not in the catalog (is the pack on this machine, and the file name right?): the stand-in is drawn instead
+[2026-12-26 15:58:14.433][engine][Sky][Goblin Horde][info]: sky rebuild #3: sky changed; 
+[2026-12-26 15:58:14.640][engine][Application][Goblin Horde][info]: time: game 3.57 s in 5.01 s wall = 0.71x at 13.8 fps; fixed mode, catch-up 4 (3.10 ticks a frame, 13 frames short); ticks 0.33 ms a frame
+[2026-12-26 15:58:16.813][engine][Sky][Goblin Horde][info]: sky rebuild #4: sky changed; 
+[2026-12-26 15:58:17.814][engine][Sky][Goblin Horde][info]: sky rebuild #5: sky changed; 
+[2026-12-26 15:58:18.446][engine][Sky][Goblin Horde][info]: sky rebuild #6: sky changed; 
+[2026-12-26 15:58:19.079][engine][Sky][Goblin Horde][info]: sky rebuild #7: sky changed; 
+[2026-12-26 15:58:19.655][engine][Application][Goblin Horde][info]: time: game 5.00 s in 5.01 s wall = 1.00x at 18.9 fps; fixed mode, catch-up 4 (3.16 ticks a frame, 15 frames short); ticks 0.32 ms a frame
+[2026-12-26 15:58:19.711][engine][Sky][Goblin Horde][info]: sky rebuild #8: sky changed; 
+[2026-12-26 15:58:20.347][engine][Sky][Goblin Horde][info]: sky rebuild #9: sky changed; 
+[2026-12-26 15:58:21.030][engine][Sky][Goblin Horde][info]: sky rebuild #10: sky changed; 
+[2026-12-26 15:58:24.474][engine][Audio][Goblin Horde][info]: No sound for 'impact.default' (no sound library): silent
+[2026-12-26 15:58:24.683][engine][Application][Goblin Horde][info]: time: game 4.98 s in 5.03 s wall = 0.99x at 18.9 fps; fixed mode, catch-up 4 (3.15 ticks a frame, 16 frames short); ticks 0.50 ms a frame
+[2026-12-26 15:58:27.307][engine][Models][Goblin Horde][info]: prefetch: 0 of 1 model(s) were read and parsed ahead; the loads waited 0 ms on the workers
+[2026-12-26 15:58:27.307][engine][Models][Goblin Horde][info]: model loads of the start, main thread: parse 37 ms, materials 1 ms, textures 0 ms, meshes 0 ms
+[2026-12-26 15:58:29.707][engine][Application][Goblin Horde][info]: time: game 4.98 s in 5.02 s wall = 0.99x at 18.5 fps; fixed mode, catch-up 4 (3.22 ticks a frame, 21 frames short); ticks 0.42 ms a frame
+[2026-12-26 15:58:32.755][engine][Engine][Goblin Horde][info]: GPU queue waits after the first frame: 0 (0.0 ms); sky reflection maps swapped in without a wait: 0
+[2026-12-26 15:58:32.757][engine][Benchmark][Goblin Horde][info]: benchmark: 374 frames, 18.7 fps avg, 15.7 fps 1% low, 0 hitch(es), verdict struggles; report C:\forgejo-runner\work\3ef8afa113c6e490\hostexecutor\results\bench\run_20261226_154731\reports\goblin_horde.json
+[2026-12-26 15:58:32.757][engine][Benchmark][Goblin Horde][info]: benchmark: frame 53.53 ms avg, 57.21 ms p95, 1% low 15.7 fps (63.76 ms), against a 16.7 ms budget (60 fps): over it on average
+[2026-12-26 15:58:32.757][engine][SpawnGuard][Goblin Horde][info]: spawn guard: 0 spawn(s) checked, every one had ground under it and room
+[2026-12-26 15:58:32.761][engine][Audio][Goblin Horde][info]: Audio: 14 impacts played, 7 skipped (cooldown/cap), 0 breaks, 0 footsteps, voices dropped 0 stolen 0; room RT60 0.76 s wet 0.00
+[2026-12-26 15:58:32.802][engine][PipelineCache][Goblin Horde][info]: 0 pipelines built this run in 0 ms
+[ui] RmlUi initialised on the GL tier (RmlUi's GL3 renderer; images via stb_image)

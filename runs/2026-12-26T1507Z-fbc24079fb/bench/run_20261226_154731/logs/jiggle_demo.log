@@ -1,0 +1,72 @@
+[2026-12-26 15:49:36.966][engine][Application][Khymera Engine - Jiggle Demo][info]: 7 language(s) from C:\forgejo-runner\work\3ef8afa113c6e490\tmp\khy-run\pkg\runtime\assets\locales
+[2026-12-26 15:49:36.967][engine][Application][Khymera Engine - Jiggle Demo][info]: language: en
+[2026-12-26 15:49:36.986][engine][Application][Khymera Engine - Jiggle Demo][info]: crash reports go to C:/Users/windows-runner/AppData/Roaming/KreativeKompas/crashes/
+[2026-12-26 15:49:36.986][engine][Application][Khymera Engine - Jiggle Demo][info]: Hardware target: desktop (no specific device recognised); platform backend: desktop
+[2026-12-26 15:49:36.986][engine][Application][Khymera Engine - Jiggle Demo][info]: UI profile: desktop
+[2026-12-26 15:49:36.990][engine][Governor][Khymera Engine - Jiggle Demo][info]: budget: 3 worker thread(s) (4 for a physics step), frame cap 0, background cap 15, render scale 1.00
+[2026-12-26 15:49:37.016][engine][VulkanDevice][Khymera Engine - Jiggle Demo][info]: using device: llvmpipe (LLVM 23.1.2, 256 bits)
+[2026-12-26 15:49:37.016][engine][VulkanDevice][Khymera Engine - Jiggle Demo][info]: inline ray tracing (VK_KHR_ray_query): on
+[2026-12-26 15:49:37.016][engine][VulkanDevice][Khymera Engine - Jiggle Demo][info]: variable-rate shading: not available (no VK_KHR_fragment_shading_rate)
+[2026-12-26 15:49:37.016][engine][VulkanDevice][Khymera Engine - Jiggle Demo][info]: software ray tracing (compute BVH): not needed (ray query)
+[2026-12-26 15:49:37.123][engine][PipelineCache][Khymera Engine - Jiggle Demo][info]: C:\Users\windows-runner\AppData\Local/khymera-engine/pipelines\10005-0000-06802004.kkp is from another driver or damaged: starting empty
+[2026-12-26 15:49:37.124][engine][SwapChain][Khymera Engine - Jiggle Demo][info]: colour output: format 50 (8-bit sRGB)
+[2026-12-26 15:49:37.124][engine][SwapChain][Khymera Engine - Jiggle Demo][info]: present mode FIFO (waits for the display) with 2 images (vsync off asked); the surface offers: FIFO (waits for the display)
+[2026-12-26 15:49:37.939][engine][Application][Khymera Engine - Jiggle Demo][info]: GL tier: 3.3.0 - Build 20.19.15.5126 on Intel(R) HD Graphics 4600; modules that can't draw on it are left out
+[2026-12-26 15:49:38.000][engine][Application][Khymera Engine - Jiggle Demo][warning]: Renderer: Vulkan draws on the CPU only; OpenGL on the GPU is faster
+[2026-12-26 15:49:38.000][engine][Application][Khymera Engine - Jiggle Demo][info]: Renderer: OpenGL (automatic)
+[2026-12-26 15:49:38.107][engine][Application][Khymera Engine - Jiggle Demo][info]: mood 'clear_day' (assets/moods/clear_day.yaml)
+[2026-12-26 15:49:38.110][engine][Application][Khymera Engine - Jiggle Demo][info]: program: C:\forgejo-runner\work\3ef8afa113c6e490\tmp\khy-run\pkg\runtime\
+[2026-12-26 15:49:38.110][engine][Application][Khymera Engine - Jiggle Demo][info]: build fbc24079fb (no build-stamp.txt next to the program)
+[2026-12-26 15:49:38.124][engine][Application][Khymera Engine - Jiggle Demo][info]: GL tier: left out Editor; they need the Vulkan renderer
+[2026-12-26 15:49:38.124][engine][Benchmark][Khymera Engine - Jiggle Demo][warning]: benchmark: no screenshots on the GL tier (frame times only)
+[2026-12-26 15:49:38.124][engine][Benchmark][Khymera Engine - Jiggle Demo][info]: benchmark: 3 s warm-up, then 20 s measured, uncapped (no vsync, no frame cap)
+[2026-12-26 15:49:38.134][engine][Models][Khymera Engine - Jiggle Demo][info]: prefetching 2 model(s) of the last start on 2 thread(s) (KHY_MODEL_PREFETCH=0: off)
+[2026-12-26 15:49:38.143][engine][Textures][Khymera Engine - Jiggle Demo][info]: prefetching 3 texture(s) of the last start on 2 thread(s) (KHY_TEXTURE_PREFETCH=0: off)
+[2026-12-26 15:49:38.147][engine][Application][Khymera Engine - Jiggle Demo][info]: volumetric clouds need the Vulkan renderer: the GL tier draws the flat cloud layer
+[2026-12-26 15:49:38.218][engine][UI][Khymera Engine - Jiggle Demo][info]: RmlUi on the GL tier: Loaded OpenGL 3.3.
+[rmlui] Loaded font face 'Noto Sans' [regular] from 'assets/fonts/NotoSans-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans' [bold] from 'assets/fonts/NotoSans-Bold.ttf'.
+[rmlui] Loaded font face 'Noto Sans' [italic] from 'assets/fonts/NotoSans-Italic.ttf'.
+[rmlui] Loaded font face 'Noto Color Emoji' [regular] from 'assets/fonts/NotoColorEmoji.ttf'.
+[rmlui] Loaded font face 'Noto Sans Thai' [regular] from 'assets/fonts\NotoSansThai-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Devanagari' [regular] from 'assets/fonts\NotoSansDevanagari-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Bengali' [regular] from 'assets/fonts\NotoSansBengali-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Gurmukhi' [regular] from 'assets/fonts\NotoSansGurmukhi-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Gujarati' [regular] from 'assets/fonts\NotoSansGujarati-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Oriya' [regular] from 'assets/fonts\NotoSansOriya-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Tamil' [regular] from 'assets/fonts\NotoSansTamil-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Telugu' [regular] from 'assets/fonts\NotoSansTelugu-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Kannada' [regular] from 'assets/fonts\NotoSansKannada-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Malayalam' [regular] from 'assets/fonts\NotoSansMalayalam-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Sinhala' [regular] from 'assets/fonts\NotoSansSinhala-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans CJK JP' [regular] from 'assets/fonts\NotoSansCJK-Regular.ttc'.
+[rmlui] Loaded font face 'Noto Sans Arabic' [regular] from 'assets/fonts/NotoSansArabic-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Hebrew' [regular] from 'assets/fonts/NotoSansHebrew-Regular.ttf'.
+[2026-12-26 15:49:38.275][engine][UI][Khymera Engine - Jiggle Demo][info]: fonts loaded in 49 ms: Noto Sans 7 ms, emoji 7 ms, 14 world/language faces 24 ms
+[2026-12-26 15:49:40.628][engine][JiggleDemo][Khymera Engine - Jiggle Demo][info]: 'Quaternius UBC woman (CC0)': 4 jiggle bones, 7 skin zones, 66 of 70 bones take the UAL clips
+[2026-12-26 15:49:41.209][engine][Models][Khymera Engine - Jiggle Demo][info]: loaded 'jiggle:Quaternius UBC woman (CC0)': 3 mesh part(s), 15060 triangles, 3 material(s), 70 bone(s), 0 animation(s), bounds (-0.83,-0.01,-0.14)..(0.83,1.77,0.16)
+[2026-12-26 15:49:41.237][engine][GameShell][Khymera Engine - Jiggle Demo][info]: no settings file at 'settings.json' (using defaults)
+[2026-12-26 15:49:41.237][engine][Governor][Khymera Engine - Jiggle Demo][info]: budget: 3 worker thread(s) (4 for a physics step), frame cap 0, background cap 15, render scale 1.00
+[2026-12-26 15:49:41.346][engine][Loading][Khymera Engine - Jiggle Demo][info]: started in 3203 ms (the modules' init and afterInit): modules 3203 ms (slowest: JiggleDemo 1660, Models 1252, UI 114, DemoControls 80, Input 43, GameShell 41), the load screen's last picture and the logo's end 0 ms, the rest (load frames) 0 ms
+[2026-12-26 15:49:41.346][engine][PipelineCache][Khymera Engine - Jiggle Demo][info]: 0 pipelines built in 0 ms (0 KB cached from the last run)
+[2026-12-26 15:49:41.346][engine][Governor][Khymera Engine - Jiggle Demo][info]: budget: 3 worker thread(s) (4 for a physics step), frame cap 0, background cap 0, render scale 1.00
+[2026-12-26 15:49:41.390][engine][Input][Khymera Engine - Jiggle Demo][info]: touch controls: stick left, look look.rate, button fire, button use, button interact, button reset, pause, button scene.prev, button scene.next, button camera.toggle, button panel.toggle
+[2026-12-26 15:49:41.828][engine][Loading][Khymera Engine - Jiggle Demo][info]: game frame 1: updates 154 ms (slowest: Models 154, DevConsole 0, JiggleDemo 0, DebugControl 0), 481 ms after the load screen ended
+[2026-12-26 15:49:42.366][engine][Sky][Khymera Engine - Jiggle Demo][info]: sky rebuild #1: first or invalidated; sky changed; 
+[2026-12-26 15:49:42.424][engine][Render][Khymera Engine - Jiggle Demo][info]: volumetric clouds on the GL tier: cumulus heaps from the cloud layer (cloudVolume 1.00)
+[2026-12-26 15:49:43.121][engine][Input][Khymera Engine - Jiggle Demo][info]: touch controls: stick left, look look.rate, button fire, button use, button interact, button reset, pause, button scene.prev, button scene.next, button camera.toggle, button panel.toggle
+[2026-12-26 15:49:43.122][engine][random][Khymera Engine - Jiggle Demo][info]: Session seed 11114149938259486229 (KHY_SEED=11114149938259486229 repeats this run)
+[2026-12-26 15:49:43.129][engine][Loading][Khymera Engine - Jiggle Demo][info]: game frame 2: updates 6 ms (slowest: DevConsole 3, JiggleDemo 3, DayNight 0, OrbitCamera 0), 1782 ms after the load screen ended
+[2026-12-26 15:49:46.348][engine][Application][Khymera Engine - Jiggle Demo][info]: time: game 3.28 s in 5.00 s wall = 0.66x at 17.6 fps; fixed mode, catch-up 4 (2.24 ticks a frame, 1 frames short); ticks 0.03 ms a frame
+[2026-12-26 15:49:51.353][engine][Application][Khymera Engine - Jiggle Demo][info]: time: game 5.00 s in 5.01 s wall = 1.00x at 26.6 fps; fixed mode, catch-up 4 (2.26 ticks a frame, 0 frames short); ticks 0.03 ms a frame
+[2026-12-26 15:49:56.361][engine][Application][Khymera Engine - Jiggle Demo][info]: time: game 5.02 s in 5.01 s wall = 1.00x at 26.2 fps; fixed mode, catch-up 4 (2.30 ticks a frame, 0 frames short); ticks 0.02 ms a frame
+[2026-12-26 15:49:58.151][engine][Models][Khymera Engine - Jiggle Demo][info]: prefetch: 0 of 2 model(s) were read and parsed ahead; the loads waited 0 ms on the workers
+[2026-12-26 15:49:58.151][engine][Models][Khymera Engine - Jiggle Demo][info]: model loads of the start, main thread: parse 534 ms, materials 26 ms, textures 530 ms, meshes 0 ms
+[2026-12-26 15:49:58.153][engine][Textures][Khymera Engine - Jiggle Demo][info]: texture prefetch: 0 of 3 texture(s) were read and decoded ahead; the loads waited 0 ms on the workers
+[2026-12-26 15:50:01.392][engine][Application][Khymera Engine - Jiggle Demo][info]: time: game 5.03 s in 5.03 s wall = 1.00x at 26.4 fps; fixed mode, catch-up 4 (2.27 ticks a frame, 0 frames short); ticks 0.02 ms a frame
+[2026-12-26 15:50:04.393][engine][Engine][Khymera Engine - Jiggle Demo][info]: GPU queue waits after the first frame: 0 (0.0 ms); sky reflection maps swapped in without a wait: 0
+[2026-12-26 15:50:04.399][engine][Benchmark][Khymera Engine - Jiggle Demo][info]: benchmark: 527 frames, 26.3 fps avg, 24.7 fps 1% low, 0 hitch(es), verdict struggles; report C:\forgejo-runner\work\3ef8afa113c6e490\hostexecutor\results\bench\run_20261226_154731\reports\jiggle_demo.json
+[2026-12-26 15:50:04.400][engine][Benchmark][Khymera Engine - Jiggle Demo][info]: benchmark: frame 37.95 ms avg, 39.50 ms p95, 1% low 24.7 fps (40.43 ms), against a 16.7 ms budget (60 fps): over it on average
+[2026-12-26 15:50:04.400][engine][SpawnGuard][Khymera Engine - Jiggle Demo][info]: spawn guard: 0 spawn(s) checked, every one had ground under it and room
+[2026-12-26 15:50:04.417][engine][PipelineCache][Khymera Engine - Jiggle Demo][info]: 0 pipelines built this run in 0 ms
+[ui] RmlUi initialised on the GL tier (RmlUi's GL3 renderer; images via stb_image)

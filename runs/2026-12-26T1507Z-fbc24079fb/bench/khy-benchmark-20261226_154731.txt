@@ -1,0 +1,97 @@
+Khymera Engine benchmark, 2026-12-26 15:47:31
+Engine windows-native (fbc24079fb), Release build
+
+Machine
+  OS       Windows 10.0.19044
+  CPU      Intel(R) Core(TM) i5-4590 CPU @ 3.30GHz, 4 threads
+  RAM      16312 MB
+  GPU      llvmpipe (LLVM 23.1.2, 256 bits) (cpu (software), 16312 MB)
+  Driver   llvmpipe Mesa 26.2.4 (git-9a0169f2a7) (LLVM 23.1.2), Vulkan 1.4.354
+  Display  1920x1080 @ 60 Hz
+
+Demo                                        Result          FPS     1% low  p99 ms  Hitches  Warnings
+----------------------------------------------------------------------------------------------------
+Showcase: the course by autopilot           too slow        14.9    13.5    73.7    0        3
+Showcase: stress test (300 crates, impacts) too slow        16.0    9.2     74.0    2        29
+Physics: rigid bodies and soft bodies       playable        37.2    31.3    30.8    0        2
+Melt: particle fluid                        too slow        19.2    14.2    70.1    0        2
+Jiggle: soft-body characters on tour        struggles       26.3    24.7    40.0    0        2
+Water: MLS-MPM tank with floating crates    too slow        7.1     6.4     156.6   0        2
+Sea: ocean and floating bodies              struggles       31.7    28.7    34.5    0        2
+Audio: spatial sound tour                   too slow        25.8    10.6    40.6    1        2
+Sandbox: play mode                          struggles       25.8    23.8    41.2    0        2
+Climb Race: a race with 3 CPU climbers      too slow        15.7    14.1    68.6    0        2
+Flying: six planes head-on at full speed, e~too slow        17.2    5.0     127.8   18       2
+Procedural animation: gaits, look-at, a rag~struggles       23.6    22.0    44.8    0        2
+Cloth: many sheets falling over balls       too slow        20.5    12.9    74.8    0        2
+Hair: strands in the wind                   too slow        0.3     0.3     3796.6  0        2
+Cloth and hair: all seven scenes (14 s each)too slow        22.5    2.8     90.0    9        2
+Farm: AI animals, farmer on autopilot       too slow        14.6    12.1    81.0    0        2
+Pet companion: orders demo                  struggles       26.8    24.1    40.7    0        2
+Platoon: squad orders demo                  struggles       25.9    23.1    42.1    0        2
+Duel: two bots fighting                     too slow        11.4    9.8     101.0   0        2
+Goblin horde: crowd AI and ragdolls, bot he~struggles       18.7    15.7    60.4    0        25
+Racing: worst case, 24 cars head-on at 108 ~too slow        5.4     2.3     419.3   31       11
+Tennis: busiest case, 100 people, 10 single~too slow        14.9    12.0    75.9    0        2
+Tennis: busiest case, 100 people, 10 double~too slow        14.7    11.4    82.0    0        2
+Cookbook: Lua recipes                       struggles       25.9    23.7    41.2    0        2
+Walking tour: the body over dunes, stairs, ~too slow        13.7    8.9     81.1    2        28
+World builder: Wave Function Collapse dunge~too slow        23.8    8.7     52.1    4        2
+Voxels: caves, a stone ruin, blocks and 0.5~too slow        13.9    8.9     111.5   0        28
+World algorithms: every scene and small dem~too slow        23.7    2.0     62.2    16       27
+
+Results: smooth = the slowest 1% of frames still >= 55 fps, playable >= 30, struggles >= 15, too slow below.
+The demos run uncapped (no vsync) to show what this machine can do.
+
+Details
+
+* Showcase: stress test (300 crates, impacts): ok (normal exit)
+    hitch at 22.7 s: 170.5 ms (usually 67.3), present took 120.7 ms (usually 57.1 ms)
+    hitch at 22.8 s: 135.3 ms (usually 67.3), simulate took 41.9 ms (usually 5.1 ms)
+
+* Audio: spatial sound tour: ok (normal exit)
+    hitch at 2.7 s: 306.3 ms (usually 38.4), present took 305.5 ms (usually 37.9 ms)
+
+* Flying: six planes head-on at full speed, every 7 s: ok (normal exit)
+    hitch at 4.9 s: 446.8 ms (usually 45.8), update took 200.0 ms (usually 1.0 ms), mostly Flying update() 199.6 ms
+    hitch at 6.0 s: 99.8 ms (usually 45.7), present took 98.9 ms (usually 51.9 ms)
+    hitch at 6.1 s: 109.5 ms (usually 45.7), present took 108.1 ms (usually 52.3 ms)
+    hitch at 6.2 s: 118.7 ms (usually 45.7), present took 117.7 ms (usually 52.8 ms)
+    hitch at 6.3 s: 126.6 ms (usually 45.7), present took 125.4 ms (usually 53.4 ms)
+    ... 13 more hitch(es) in the .json
+
+* Cloth and hair: all seven scenes (14 s each): ok (normal exit)
+    hitch at 17.1 s: 264.0 ms (usually 39.9), present took 199.4 ms (usually 11.8 ms); also this frame: cloth scene Bed, protection Full
+    hitch at 26.2 s: 92.5 ms (usually 45.8), simulate took 87.9 ms (usually 33.1 ms), mostly ClothDemo fixedUpdate() 87.4 ms
+    hitch at 26.6 s: 98.9 ms (usually 45.8), simulate took 89.6 ms (usually 33.5 ms), mostly ClothDemo fixedUpdate() 88.9 ms
+    hitch at 26.7 s: 102.7 ms (usually 45.8), simulate took 95.0 ms (usually 33.6 ms), mostly ClothDemo fixedUpdate() 94.3 ms
+    hitch at 46.3 s: 224.2 ms (usually 40.0), present took 195.5 ms (usually 15.2 ms); also this frame: cloth scene Nets, protection Full
+    ... 4 more hitch(es) in the .json
+
+* Racing: worst case, 24 cars head-on at 108 km/h: ok (normal exit)
+    hitch at 0.2 s: 93.9 ms (usually 43.6), simulate took 51.3 ms (usually 22.4 ms)
+    hitch at 0.3 s: 104.3 ms (usually 43.6), simulate took 57.1 ms (usually 29.6 ms)
+    hitch at 0.4 s: 115.1 ms (usually 44.2), simulate took 52.1 ms (usually 35.1 ms)
+    hitch at 0.5 s: 131.1 ms (usually 44.2), present took 69.2 ms (usually 43.2 ms)
+    hitch at 0.7 s: 147.9 ms (usually 44.4), present took 83.9 ms (usually 46.9 ms)
+    ... 26 more hitch(es) in the .json
+
+* Walking tour: the body over dunes, stairs, ruins and a lantern: ok (normal exit)
+    hitch at 9.2 s: 185.8 ms (usually 74.1), present took 180.0 ms (usually 10.4 ms)
+    hitch at 22.3 s: 223.5 ms (usually 74.4), present took 219.8 ms (usually 11.4 ms)
+
+* World builder: Wave Function Collapse dungeons and town blocks: ok (normal exit)
+    hitch at 0.5 s: 89.6 ms (usually 36.8), present took 85.8 ms (usually 36.0 ms)
+    hitch at 7.4 s: 231.4 ms (usually 34.8), present took 216.7 ms (usually 37.0 ms)
+    hitch at 27.9 s: 221.1 ms (usually 35.0), present took 208.3 ms (usually 37.9 ms)
+    hitch at 36.6 s: 231.1 ms (usually 37.4), present took 210.2 ms (usually 38.5 ms)
+
+* World algorithms: every scene and small demo in turn (terrain, voxels, meshers, far land, WFC, kits, dungeon, city, deform): ok (normal exit)
+    hitch at 1.0 s: 1362.6 ms (usually 43.1), update took 1118.6 ms (usually 1.5 ms), mostly Scripts update() 1117.6 ms
+    hitch at 3.0 s: 318.4 ms (usually 43.0), update took 313.2 ms (usually 30.4 ms), mostly Scripts update() 312.2 ms
+    hitch at 5.0 s: 1569.3 ms (usually 42.7), update took 1161.9 ms (usually 20.0 ms), mostly Scripts update() 1160.7 ms
+    hitch at 9.0 s: 1203.4 ms (usually 61.7), update took 962.5 ms (usually 23.5 ms), mostly Scripts update() 961.3 ms
+    hitch at 15.1 s: 92.9 ms (usually 42.5), present took 90.1 ms (usually 45.7 ms)
+    ... 11 more hitch(es) in the .json
+
+Please send the file khy-benchmark-20261226_154731.json (the .json next to this one) back.

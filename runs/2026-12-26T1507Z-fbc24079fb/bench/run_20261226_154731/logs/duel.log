@@ -1,0 +1,110 @@
+[2026-12-26 15:57:38.531][engine][Application][Duel][info]: 7 language(s) from C:\forgejo-runner\work\3ef8afa113c6e490\tmp\khy-run\pkg\runtime\assets\locales
+[2026-12-26 15:57:38.532][engine][Application][Duel][info]: language: en
+[2026-12-26 15:57:38.544][engine][Application][Duel][info]: crash reports go to C:/Users/windows-runner/AppData/Roaming/KreativeKompas/crashes/
+[2026-12-26 15:57:38.544][engine][Application][Duel][info]: Hardware target: desktop (no specific device recognised); platform backend: desktop
+[2026-12-26 15:57:38.545][engine][Application][Duel][info]: UI profile: desktop
+[2026-12-26 15:57:38.545][engine][Governor][Duel][info]: budget: 3 worker thread(s) (4 for a physics step), frame cap 0, background cap 15, render scale 1.00
+[2026-12-26 15:57:38.561][engine][VulkanDevice][Duel][info]: using device: llvmpipe (LLVM 23.1.2, 256 bits)
+[2026-12-26 15:57:38.561][engine][VulkanDevice][Duel][info]: inline ray tracing (VK_KHR_ray_query): on
+[2026-12-26 15:57:38.561][engine][VulkanDevice][Duel][info]: variable-rate shading: not available (no VK_KHR_fragment_shading_rate)
+[2026-12-26 15:57:38.561][engine][VulkanDevice][Duel][info]: software ray tracing (compute BVH): not needed (ray query)
+[2026-12-26 15:57:38.662][engine][PipelineCache][Duel][info]: C:\Users\windows-runner\AppData\Local/khymera-engine/pipelines\10005-0000-06802004.kkp is from another driver or damaged: starting empty
+[2026-12-26 15:57:38.663][engine][SwapChain][Duel][info]: colour output: format 50 (8-bit sRGB)
+[2026-12-26 15:57:38.663][engine][SwapChain][Duel][info]: present mode FIFO (waits for the display) with 2 images (vsync off asked); the surface offers: FIFO (waits for the display)
+[2026-12-26 15:57:39.304][engine][Application][Duel][info]: GL tier: 3.3.0 - Build 20.19.15.5126 on Intel(R) HD Graphics 4600; modules that can't draw on it are left out
+[2026-12-26 15:57:39.322][engine][Application][Duel][warning]: Renderer: Vulkan draws on the CPU only; OpenGL on the GPU is faster
+[2026-12-26 15:57:39.322][engine][Application][Duel][info]: Renderer: OpenGL (automatic)
+[2026-12-26 15:57:39.422][engine][Application][Duel][info]: mood 'arena_night' (assets/moods/arena_night.yaml)
+[2026-12-26 15:57:39.431][engine][Application][Duel][info]: program: C:\forgejo-runner\work\3ef8afa113c6e490\tmp\khy-run\pkg\runtime\
+[2026-12-26 15:57:39.431][engine][Application][Duel][info]: build fbc24079fb (no build-stamp.txt next to the program)
+[2026-12-26 15:57:39.432][engine][Application][Duel][info]: GL tier: left out Editor; they need the Vulkan renderer
+[2026-12-26 15:57:39.433][engine][Benchmark][Duel][warning]: benchmark: no screenshots on the GL tier (frame times only)
+[2026-12-26 15:57:39.433][engine][Benchmark][Duel][info]: benchmark: 3 s warm-up, then 20 s measured, uncapped (no vsync, no frame cap)
+[2026-12-26 15:57:39.443][engine][Models][Duel][info]: prefetching 2 model(s) of the last start on 2 thread(s) (KHY_MODEL_PREFETCH=0: off)
+[2026-12-26 15:57:39.444][engine][Application][Duel][info]: volumetric clouds need the Vulkan renderer: the GL tier draws the flat cloud layer
+[2026-12-26 15:57:39.445][engine][Settings][Duel][info]: no settings file at 'settings.json' (using defaults)
+[2026-12-26 15:57:39.445][engine][Governor][Duel][info]: budget: 3 worker thread(s) (4 for a physics step), frame cap 0, background cap 15, render scale 1.00
+[2026-12-26 15:57:39.445][engine][Fps][Duel][info]: frame-rate readout off: settings graphics.fpsCounter 0; desktop test build (developer tools): starts as the settings say
+[2026-12-26 15:57:39.501][engine][RigidBodies][Duel][info]: cloth pairs are searched on the CPU: the GL tier has no compute
+[2026-12-26 15:57:39.501][engine][RigidBodies][Duel][info]: Jolt rigid-body world ready (65536 max bodies)
+[2026-12-26 15:57:40.706][engine][UI][Duel][info]: RmlUi on the GL tier: Loaded OpenGL 3.3.
+[rmlui] Loaded font face 'Noto Sans' [regular] from 'assets/fonts/NotoSans-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans' [bold] from 'assets/fonts/NotoSans-Bold.ttf'.
+[rmlui] Loaded font face 'Noto Sans' [italic] from 'assets/fonts/NotoSans-Italic.ttf'.
+[rmlui] Loaded font face 'Noto Color Emoji' [regular] from 'assets/fonts/NotoColorEmoji.ttf'.
+[rmlui] Loaded font face 'Noto Sans Thai' [regular] from 'assets/fonts\NotoSansThai-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Devanagari' [regular] from 'assets/fonts\NotoSansDevanagari-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Bengali' [regular] from 'assets/fonts\NotoSansBengali-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Gurmukhi' [regular] from 'assets/fonts\NotoSansGurmukhi-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Gujarati' [regular] from 'assets/fonts\NotoSansGujarati-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Oriya' [regular] from 'assets/fonts\NotoSansOriya-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Tamil' [regular] from 'assets/fonts\NotoSansTamil-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Telugu' [regular] from 'assets/fonts\NotoSansTelugu-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Kannada' [regular] from 'assets/fonts\NotoSansKannada-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Malayalam' [regular] from 'assets/fonts\NotoSansMalayalam-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Sinhala' [regular] from 'assets/fonts\NotoSansSinhala-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans CJK JP' [regular] from 'assets/fonts\NotoSansCJK-Regular.ttc'.
+[rmlui] Loaded font face 'Noto Sans Arabic' [regular] from 'assets/fonts/NotoSansArabic-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Hebrew' [regular] from 'assets/fonts/NotoSansHebrew-Regular.ttf'.
+[2026-12-26 15:57:40.743][engine][UI][Duel][info]: fonts loaded in 32 ms: Noto Sans 3 ms, emoji 5 ms, 14 world/language faces 14 ms
+[2026-12-26 15:57:40.787][engine][Audio][Duel][info]: No sound library (assets/sounds/sound_events.yaml or KHY_SOUNDS_DIR): impacts, footsteps and menus are silent. docs/AUDIO.md "Sound library" says how to set it up.
+[2026-12-26 15:57:40.845][engine][Audio][Duel][info]: Audio ready: 48000 Hz, 32 voices, output: Speakers (Realtek High Definition Audio) (WASAPI)
+[2026-12-26 15:57:40.889][engine][Models][Duel][info]: loaded 'C:\forgejo-runner\work\3ef8afa113c6e490\tmp\khy-run\pkg\runtime\assets\animations\UAL1_Standard.fbx': 2 mesh part(s), 13744 triangles, 2 material(s), 66 bone(s), 43 animation(s), bounds (-0.97,0.00,-0.21)..(0.97,1.83,0.16)
+[2026-12-26 15:57:40.894][engine][Models][Duel][info]: loaded 'duel/fighter': 2 mesh part(s), 13744 triangles, 2 material(s), 66 bone(s), 43 animation(s), bounds (-0.97,0.00,-0.21)..(0.97,1.83,0.16)
+[2026-12-26 15:57:40.900][engine][Assets][Duel][info]: this download comes without it: UAL2.fbx not found: UAL 1's punches stand in for the hook, uppercut and knee (stand-in poses); get Quaternius's free Universal Animation Library 2 (CC0, quaternius.itch.io/universal-animation-library-2) and put UAL2.fbx in assets/animations
+[2026-12-26 15:57:40.946][engine][Duel][Duel][info]: skin hits: 43 bone pieces, 15222 triangles (KHY_SKIN_HITS=0: the hurt capsules alone)
+[2026-12-26 15:57:41.204][engine][Player][Duel][info]: C:\forgejo-runner\work\3ef8afa113c6e490\tmp\khy-run\pkg\runtime\assets\animations\UAL2_Starter_RM.fbx: 1 clips
+[2026-12-26 15:57:41.204][engine][Player][Duel][info]: C:\forgejo-runner\work\3ef8afa113c6e490\tmp\khy-run\pkg\runtime\assets\animations\UAL2_Starter_RM.fbx: 0 clips
+[2026-12-26 15:57:41.204][engine][Player][Duel][info]: C:\forgejo-runner\work\3ef8afa113c6e490\tmp\khy-run\pkg\runtime\assets\animations\UAL2_Starter_RM.fbx: 0 clips
+[2026-12-26 15:57:41.204][engine][Player][Duel][info]: clip files: mannequin 0 ms here; volume 2 19 ms (UAL2_Starter_RM.fbx) and 0 ms (the same file, parsed once) beside it, kept clips only, 29 ms in all
+[2026-12-26 15:57:41.210][engine][Player][Duel][info]: no Mixamo hang clips (assets/animations/mixamo/, docs/LOCOMOTION_ALS.md): hanging uses the stand-in pose
+[2026-12-26 15:57:41.241][engine][Player][Duel][info]: mantle low: Armature|ClimbUp_1m rises 1.03 m, in 0.00 m, 0.67 s, follows its hands and feet (2 holds)
+[2026-12-26 15:57:41.244][engine][Player][Duel][info]: stride match on: the walk's stride covers 0.98 m/s, the jog's 5.89, the sprint's 8.99 (played at 1.6 / 3.6 / 6.2)
+[2026-12-26 15:57:41.246][engine][Player][Duel][info]: crouch: the crouch walk's stride covers 0.72 m/s (played at 1.4)
+[2026-12-26 15:57:41.291][engine][Player][Duel][info]: body model 2: the mannequin's rest, drawn as it is (G698)
+[2026-12-26 15:57:41.292][engine][Duel][Duel][info]: no side or back walk clips (Walk_L/R/Bwd_Loop, UAL1.fbx): the fighters step with the forward walk
+[2026-12-26 15:57:41.292][engine][Duel][Duel][info]: jab: lands at 23-38% of its clip (0.17-0.28 s; the fixed rules said 0.28-0.40 s)
+[2026-12-26 15:57:41.292][engine][Duel][Duel][info]: cross: lands at 23-40% of its clip (0.17-0.30 s; the fixed rules said 0.30-0.42 s)
+[2026-12-26 15:57:41.293][engine][Duel][Duel][info]: hook: lands at 23-40% of its clip (0.20-0.34 s; the fixed rules said 0.34-0.46 s)
+[2026-12-26 15:57:41.293][engine][Duel][Duel][info]: uppercut: lands at 23-50% of its clip (0.28-0.61 s; the fixed rules said 0.55-0.71 s)
+[2026-12-26 15:57:41.293][engine][Duel][Duel][info]: knee: lands at 23-60% of its clip (0.20-0.50 s; the fixed rules said 0.32-0.44 s)
+[2026-12-26 15:57:41.304][engine][Player][Duel][info]: C:\forgejo-runner\work\3ef8afa113c6e490\tmp\khy-run\pkg\runtime\assets\animations\UAL2_Starter_RM.fbx: 1 clips
+[2026-12-26 15:57:41.304][engine][Player][Duel][info]: C:\forgejo-runner\work\3ef8afa113c6e490\tmp\khy-run\pkg\runtime\assets\animations\UAL2_Starter_RM.fbx: 0 clips
+[2026-12-26 15:57:41.304][engine][Player][Duel][info]: C:\forgejo-runner\work\3ef8afa113c6e490\tmp\khy-run\pkg\runtime\assets\animations\UAL2_Starter_RM.fbx: 0 clips
+[2026-12-26 15:57:41.304][engine][Player][Duel][info]: clip files: mannequin 0 ms here; volume 2 2 ms (UAL2_Starter_RM.fbx) and 0 ms (the same file, parsed once) beside it, kept clips only, 11 ms in all
+[2026-12-26 15:57:41.312][engine][Player][Duel][info]: no Mixamo hang clips (assets/animations/mixamo/, docs/LOCOMOTION_ALS.md): hanging uses the stand-in pose
+[2026-12-26 15:57:41.343][engine][Player][Duel][info]: mantle low: Armature|ClimbUp_1m rises 1.03 m, in 0.00 m, 0.67 s, follows its hands and feet (2 holds)
+[2026-12-26 15:57:41.350][engine][Player][Duel][info]: stride match on: the walk's stride covers 0.98 m/s, the jog's 5.89, the sprint's 8.99 (played at 1.6 / 3.6 / 6.2)
+[2026-12-26 15:57:41.352][engine][Player][Duel][info]: crouch: the crouch walk's stride covers 0.72 m/s (played at 1.4)
+[2026-12-26 15:57:41.395][engine][Player][Duel][info]: body model 2: the mannequin's rest, drawn as it is (G698)
+[2026-12-26 15:57:41.396][engine][Duel][Duel][info]: no side or back walk clips (Walk_L/R/Bwd_Loop, UAL1.fbx): the fighters step with the forward walk
+[2026-12-26 15:57:41.419][engine][Duel][Duel][info]: UAL 1 punches only: Blue (bot) vs Red (normal bot), Jolt knockdowns
+[2026-12-26 15:57:41.429][engine][Loading][Duel][info]: started in 1986 ms (the modules' init and afterInit): modules 1986 ms (slowest: Models 1175, Duel 574, Audio 86, UI 77, Input 42, RigidBodies 13), the load screen's last picture and the logo's end 0 ms, the rest (load frames) 0 ms
+[2026-12-26 15:57:41.429][engine][PipelineCache][Duel][info]: 0 pipelines built in 0 ms (0 KB cached from the last run)
+[2026-12-26 15:57:41.429][engine][Governor][Duel][info]: budget: 3 worker thread(s) (4 for a physics step), frame cap 0, background cap 0, render scale 1.00
+[2026-12-26 15:57:41.431][engine][Input][Duel][info]: touch controls: stick left, look look.rate, button duel.dodge, button duel.light, button duel.kick, button duel.heavy, button duel.block, button camera.drone, pause
+[2026-12-26 15:57:41.449][engine][Duel][Duel][info]: hitboxes: 16 hurt capsules on the bones; fists, knees and feet strike
+[2026-12-26 15:57:41.450][engine][Loading][Duel][info]: game frame 1: updates 15 ms (slowest: Models 8, Duel 6, Audio 1, DayNight 0), 21 ms after the load screen ended
+[2026-12-26 15:57:41.504][engine][Sky][Duel][info]: sky rebuild #1: first or invalidated; sky changed; 
+[2026-12-26 15:57:42.243][engine][random][Duel][info]: Session seed 4407995125444017614 (KHY_SEED=4407995125444017614 repeats this run)
+[2026-12-26 15:57:42.247][engine][Loading][Duel][info]: game frame 2: updates 2 ms (slowest: Duel 2, Audio 0, DevConsole 0, DayNight 0), 818 ms after the load screen ended
+[2026-12-26 15:57:46.185][engine][Duel][Duel][info]: skin hit: Blue (bot)'s jab on Red's hand_l (piece 8, arm) at 0.974 1.432 -0.792
+[2026-12-26 15:57:46.185][engine][Application][Duel][info]: decals need the Vulkan renderer: none are drawn on this one
+[2026-12-26 15:57:46.461][engine][Application][Duel][info]: time: game 3.00 s in 5.03 s wall = 0.60x at 9.3 fps; fixed mode, catch-up 4 (3.83 ticks a frame, 45 frames short); ticks 0.36 ms a frame
+[2026-12-26 15:57:48.737][engine][Duel][Duel][info]: skin hit: Red's uppercut on Blue (bot)'s Head (piece 4, head) at 0.747 1.410 -1.420
+[2026-12-26 15:57:49.425][engine][Audio][Duel][info]: No sound for 'impact.default' (no sound library): silent
+[2026-12-26 15:57:51.506][engine][Application][Duel][info]: time: game 3.80 s in 5.05 s wall = 0.75x at 11.3 fps; fixed mode, catch-up 4 (4.00 ticks a frame, 57 frames short); ticks 0.46 ms a frame
+[2026-12-26 15:57:56.539][engine][Application][Duel][info]: time: game 3.53 s in 5.03 s wall = 0.70x at 10.5 fps; fixed mode, catch-up 4 (4.00 ticks a frame, 53 frames short); ticks 0.34 ms a frame
+[2026-12-26 15:57:58.503][engine][Duel][Duel][info]: skin hit: Red's jab on Blue (bot)'s Head (piece 4, head) at 0.503 1.427 -1.753
+[2026-12-26 15:57:59.519][engine][Models][Duel][info]: prefetch: 0 of 2 model(s) were read and parsed ahead; the loads waited 0 ms on the workers
+[2026-12-26 15:57:59.519][engine][Models][Duel][info]: model loads of the start, main thread: parse 53 ms, materials 1 ms, textures 0 ms, meshes 0 ms
+[2026-12-26 15:57:59.862][engine][Duel][Duel][info]: skin hit: Red's uppercut on Blue (bot)'s hand_l (piece 8, arm) at 0.367 1.441 -1.622
+[2026-12-26 15:58:01.593][engine][Application][Duel][info]: time: game 3.93 s in 5.05 s wall = 0.78x at 11.7 fps; fixed mode, catch-up 4 (4.00 ticks a frame, 59 frames short); ticks 0.33 ms a frame
+[2026-12-26 15:58:02.296][engine][Duel][Duel][info]: skin hit: Red's uppercut on Blue (bot)'s hand_l (piece 8, arm) at 1.015 1.331 -1.046
+[2026-12-26 15:58:04.607][engine][Engine][Duel][info]: GPU queue waits after the first frame: 0 (0.0 ms); sky reflection maps swapped in without a wait: 0
+[2026-12-26 15:58:04.610][engine][Benchmark][Duel][info]: benchmark: 229 frames, 11.4 fps avg, 9.8 fps 1% low, 0 hitch(es), verdict too slow; report C:\forgejo-runner\work\3ef8afa113c6e490\hostexecutor\results\bench\run_20261226_154731\reports\duel.json
+[2026-12-26 15:58:04.610][engine][Benchmark][Duel][info]: benchmark: frame 87.39 ms avg, 98.05 ms p95, 1% low 9.8 fps (102.52 ms), against a 16.7 ms budget (60 fps): over it on average
+[2026-12-26 15:58:04.612][engine][SpawnGuard][Duel][info]: spawn guard: 0 spawn(s) checked, every one had ground under it and room
+[2026-12-26 15:58:04.623][engine][Audio][Duel][info]: Audio: 5 impacts played, 4 skipped (cooldown/cap), 0 breaks, 0 footsteps, voices dropped 0 stolen 0; room RT60 0.49 s wet 0.00
+[2026-12-26 15:58:04.661][engine][PipelineCache][Duel][info]: 0 pipelines built this run in 0 ms
+[ui] RmlUi initialised on the GL tier (RmlUi's GL3 renderer; images via stb_image)

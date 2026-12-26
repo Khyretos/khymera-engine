@@ -1,0 +1,93 @@
+[2026-12-26 15:56:15.033][engine][Application][Khymera Engine - Farm][info]: 7 language(s) from C:\forgejo-runner\work\3ef8afa113c6e490\tmp\khy-run\pkg\runtime\assets\locales
+[2026-12-26 15:56:15.034][engine][Application][Khymera Engine - Farm][info]: language: en
+[2026-12-26 15:56:15.045][engine][Application][Khymera Engine - Farm][info]: crash reports go to C:/Users/windows-runner/AppData/Roaming/KreativeKompas/crashes/
+[2026-12-26 15:56:15.046][engine][Application][Khymera Engine - Farm][info]: Hardware target: desktop (no specific device recognised); platform backend: desktop
+[2026-12-26 15:56:15.046][engine][Application][Khymera Engine - Farm][info]: UI profile: desktop
+[2026-12-26 15:56:15.048][engine][Governor][Khymera Engine - Farm][info]: budget: 3 worker thread(s) (4 for a physics step), frame cap 0, background cap 15, render scale 1.00
+[2026-12-26 15:56:15.063][engine][VulkanDevice][Khymera Engine - Farm][info]: using device: llvmpipe (LLVM 23.1.2, 256 bits)
+[2026-12-26 15:56:15.063][engine][VulkanDevice][Khymera Engine - Farm][info]: inline ray tracing (VK_KHR_ray_query): on
+[2026-12-26 15:56:15.063][engine][VulkanDevice][Khymera Engine - Farm][info]: variable-rate shading: not available (no VK_KHR_fragment_shading_rate)
+[2026-12-26 15:56:15.063][engine][VulkanDevice][Khymera Engine - Farm][info]: software ray tracing (compute BVH): not needed (ray query)
+[2026-12-26 15:56:15.153][engine][PipelineCache][Khymera Engine - Farm][info]: C:\Users\windows-runner\AppData\Local/khymera-engine/pipelines\10005-0000-06802004.kkp is from another driver or damaged: starting empty
+[2026-12-26 15:56:15.154][engine][SwapChain][Khymera Engine - Farm][info]: colour output: format 50 (8-bit sRGB)
+[2026-12-26 15:56:15.154][engine][SwapChain][Khymera Engine - Farm][info]: present mode FIFO (waits for the display) with 2 images (vsync off asked); the surface offers: FIFO (waits for the display)
+[2026-12-26 15:56:15.763][engine][Application][Khymera Engine - Farm][info]: GL tier: 3.3.0 - Build 20.19.15.5126 on Intel(R) HD Graphics 4600; modules that can't draw on it are left out
+[2026-12-26 15:56:15.787][engine][Application][Khymera Engine - Farm][warning]: Renderer: Vulkan draws on the CPU only; OpenGL on the GPU is faster
+[2026-12-26 15:56:15.787][engine][Application][Khymera Engine - Farm][info]: Renderer: OpenGL (automatic)
+[2026-12-26 15:56:15.891][engine][Application][Khymera Engine - Farm][info]: mood 'clear_day' (assets/moods/clear_day.yaml)
+[2026-12-26 15:56:15.906][engine][Application][Khymera Engine - Farm][info]: program: C:\forgejo-runner\work\3ef8afa113c6e490\tmp\khy-run\pkg\runtime\
+[2026-12-26 15:56:15.906][engine][Application][Khymera Engine - Farm][info]: build fbc24079fb (no build-stamp.txt next to the program)
+[2026-12-26 15:56:15.907][engine][Application][Khymera Engine - Farm][info]: GL tier: left out Editor; they need the Vulkan renderer
+[2026-12-26 15:56:15.908][engine][Benchmark][Khymera Engine - Farm][warning]: benchmark: no screenshots on the GL tier (frame times only)
+[2026-12-26 15:56:15.908][engine][Benchmark][Khymera Engine - Farm][info]: benchmark: 3 s warm-up, then 20 s measured, uncapped (no vsync, no frame cap)
+[2026-12-26 15:56:15.917][engine][Models][Khymera Engine - Farm][info]: prefetching 4 model(s) of the last start on 2 thread(s) (KHY_MODEL_PREFETCH=0: off)
+[2026-12-26 15:56:15.926][engine][Application][Khymera Engine - Farm][info]: volumetric clouds need the Vulkan renderer: the GL tier draws the flat cloud layer
+[2026-12-26 15:56:15.991][engine][UI][Khymera Engine - Farm][info]: RmlUi on the GL tier: Loaded OpenGL 3.3.
+[rmlui] Loaded font face 'Noto Sans' [regular] from 'assets/fonts/NotoSans-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans' [bold] from 'assets/fonts/NotoSans-Bold.ttf'.
+[rmlui] Loaded font face 'Noto Sans' [italic] from 'assets/fonts/NotoSans-Italic.ttf'.
+[rmlui] Loaded font face 'Noto Color Emoji' [regular] from 'assets/fonts/NotoColorEmoji.ttf'.
+[rmlui] Loaded font face 'Noto Sans Thai' [regular] from 'assets/fonts\NotoSansThai-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Devanagari' [regular] from 'assets/fonts\NotoSansDevanagari-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Bengali' [regular] from 'assets/fonts\NotoSansBengali-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Gurmukhi' [regular] from 'assets/fonts\NotoSansGurmukhi-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Gujarati' [regular] from 'assets/fonts\NotoSansGujarati-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Oriya' [regular] from 'assets/fonts\NotoSansOriya-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Tamil' [regular] from 'assets/fonts\NotoSansTamil-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Telugu' [regular] from 'assets/fonts\NotoSansTelugu-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Kannada' [regular] from 'assets/fonts\NotoSansKannada-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Malayalam' [regular] from 'assets/fonts\NotoSansMalayalam-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Sinhala' [regular] from 'assets/fonts\NotoSansSinhala-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans CJK JP' [regular] from 'assets/fonts\NotoSansCJK-Regular.ttc'.
+[rmlui] Loaded font face 'Noto Sans Arabic' [regular] from 'assets/fonts/NotoSansArabic-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Hebrew' [regular] from 'assets/fonts/NotoSansHebrew-Regular.ttf'.
+[2026-12-26 15:56:16.029][engine][UI][Khymera Engine - Farm][info]: fonts loaded in 33 ms: Noto Sans 4 ms, emoji 5 ms, 14 world/language faces 14 ms
+[2026-12-26 15:56:16.069][engine][Audio][Khymera Engine - Farm][info]: No sound library (assets/sounds/sound_events.yaml or KHY_SOUNDS_DIR): impacts, footsteps and menus are silent. docs/AUDIO.md "Sound library" says how to set it up.
+[2026-12-26 15:56:16.127][engine][Audio][Khymera Engine - Farm][info]: Audio ready: 48000 Hz, 32 voices, output: Speakers (Realtek High Definition Audio) (WASAPI)
+[2026-12-26 15:56:17.261][engine][random][Khymera Engine - Farm][info]: Session seed 5059374289346405181 (KHY_SEED=5059374289346405181 repeats this run)
+[2026-12-26 15:56:17.490][engine][Application][Khymera Engine - Farm][info]: mood 'clear_day' (assets/moods/clear_day.yaml)
+[2026-12-26 15:56:17.490][engine][Farm][Khymera Engine - Farm][info]: POLYGON Farm isn't installed: put the extracted pack in assets/synty/ or set KHY_ASSETS_DIR (see README.md). The animals still live on the bare field.
+[2026-12-26 15:56:17.686][engine][Farm][Khymera Engine - Farm][info]: navmesh: 33 polygons from 2 triangles in 188 ms
+[2026-12-26 15:56:17.711][engine][Models][Khymera Engine - Farm][info]: loaded 'C:\forgejo-runner\work\3ef8afa113c6e490\tmp\khy-run\pkg\runtime\assets\animals/quaternius/Sheep.fbx': 2 mesh part(s), 612 triangles, 2 material(s), 25 bone(s), 2 animation(s), bounds (-1.11,-0.02,-2.41)..(1.11,4.35,3.51)
+[2026-12-26 15:56:17.747][engine][Models][Khymera Engine - Farm][info]: loaded 'C:\forgejo-runner\work\3ef8afa113c6e490\tmp\khy-run\pkg\runtime\assets\animals/quaternius/Cow.fbx': 3 mesh part(s), 796 triangles, 3 material(s), 29 bone(s), 6 animation(s), bounds (-1.12,-0.07,-3.78)..(1.15,5.08,5.40)
+[2026-12-26 15:56:17.786][engine][Models][Khymera Engine - Farm][info]: loaded 'C:\forgejo-runner\work\3ef8afa113c6e490\tmp\khy-run\pkg\runtime\assets\animals/quaternius/Pig.fbx': 2 mesh part(s), 562 triangles, 2 material(s), 25 bone(s), 2 animation(s), bounds (-1.65,-0.00,-4.54)..(1.65,4.57,5.23)
+[2026-12-26 15:56:17.819][engine][Models][Khymera Engine - Farm][info]: loaded 'C:\forgejo-runner\work\3ef8afa113c6e490\tmp\khy-run\pkg\runtime\assets\animals/quaternius/Horse.fbx': 2 mesh part(s), 690 triangles, 2 material(s), 29 bone(s), 6 animation(s), bounds (-1.28,0.02,-4.12)..(1.28,6.92,5.12)
+[2026-12-26 15:56:17.819][engine][Farm][Khymera Engine - Farm][info]: dog: POLYGON Dogs is not installed ('Unity_SK_Animals_Dog_01'): a block animal stands in
+[2026-12-26 15:56:17.821][engine][Models][Khymera Engine - Farm][info]: loaded 'farm-blocks:fox': 2 mesh part(s), 84 triangles, 2 material(s), 0 bone(s), 0 animation(s), bounds (-0.12,0.00,-0.38)..(0.12,0.61,0.50)
+[2026-12-26 15:56:17.821][engine][Farm][Khymera Engine - Farm][info]: dog: POLYGON Dogs is not installed ('Unity_SK_Animals_Dog_01'): a block animal stands in
+[2026-12-26 15:56:17.823][engine][Models][Khymera Engine - Farm][info]: loaded 'farm-blocks:dog': 2 mesh part(s), 84 triangles, 2 material(s), 0 bone(s), 0 animation(s), bounds (-0.16,0.00,-0.45)..(0.16,0.85,0.62)
+[2026-12-26 15:56:17.823][engine][Farm][Khymera Engine - Farm][info]: farm: 27 animals
+[2026-12-26 15:56:17.823][engine][GameShell][Khymera Engine - Farm][info]: no settings file at 'settings.json' (using defaults)
+[2026-12-26 15:56:17.823][engine][Governor][Khymera Engine - Farm][info]: budget: 3 worker thread(s) (4 for a physics step), frame cap 0, background cap 15, render scale 1.00
+[2026-12-26 15:56:18.065][engine][Scripts][Khymera Engine - Farm][info]: farm.lua: 226 ms to load
+[2026-12-26 15:56:18.719][engine][Scripts][Khymera Engine - Farm][info]: 1 script(s) from 'games/farm_demo/scripts'
+[2026-12-26 15:56:18.719][engine][Scripts][Khymera Engine - Farm][info]: scripts started in 882 ms: running files 226 (217 counted per script), load screen frames 0, the rest 655; slowest (ms): farm.lua 217
+[2026-12-26 15:56:18.719][engine][Scripts][Khymera Engine - Farm][info]: scripts started: engine calls took 216 ms; slowest (ms): terrain.blades 211 (1x), terrain.remove 2 (1x), terrain.create 2 (1x), terrain.paint 1 (330x)
+[2026-12-26 15:56:18.721][engine][Loading][Khymera Engine - Farm][info]: started in 2803 ms (the modules' init and afterInit): modules 2803 ms (slowest: Models 1126, Scripts 1111, Farm 337, Audio 82, UI 75, Input 42), the load screen's last picture and the logo's end 0 ms, the rest (load frames) 0 ms
+[2026-12-26 15:56:18.721][engine][PipelineCache][Khymera Engine - Farm][info]: 0 pipelines built in 0 ms (0 KB cached from the last run)
+[2026-12-26 15:56:18.721][engine][Governor][Khymera Engine - Farm][info]: budget: 3 worker thread(s) (4 for a physics step), frame cap 0, background cap 0, render scale 1.00
+[2026-12-26 15:56:18.722][engine][Input][Khymera Engine - Farm][info]: touch controls: stick left, look look.rate, button fire, button interact, button use, pause, button item.prev, button item.next, button camera.toggle, button panel.toggle
+[2026-12-26 15:56:18.783][engine][Loading][Khymera Engine - Farm][info]: game frame 1: updates 54 ms (slowest: Scripts 40, Models 12, Farm 1, Audio 0), 62 ms after the load screen ended
+[2026-12-26 15:56:18.809][engine][Sky][Khymera Engine - Farm][info]: sky rebuild #1: first or invalidated; sky changed; 
+[2026-12-26 15:56:18.986][engine][Render][Khymera Engine - Farm][info]: volumetric clouds on the GL tier: cumulus heaps from the cloud layer (cloudVolume 1.00)
+[2026-12-26 15:56:19.930][engine][Input][Khymera Engine - Farm][info]: touch controls: stick left, look look.rate, button fire, button interact, button use, pause, button item.prev, button item.next, button camera.toggle, button panel.toggle
+[2026-12-26 15:56:19.971][engine][Loading][Khymera Engine - Farm][info]: game frame 2: updates 40 ms (slowest: Scripts 39, Farm 0, Audio 0, DevConsole 0), 1250 ms after the load screen ended
+[2026-12-26 15:56:19.972][engine][Sky][Khymera Engine - Farm][info]: sky rebuild #2: sky changed; 
+[2026-12-26 15:56:21.356][engine][Farm][Khymera Engine - Farm][info]: dirt: a pig got muddy at (-2.5, -28.6)
+[2026-12-26 15:56:21.356][engine][Farm][Khymera Engine - Farm][info]: dirt: a pig got muddy at (-1.8, -25.3)
+[2026-12-26 15:56:21.356][engine][Farm][Khymera Engine - Farm][info]: dirt: a pig got muddy at (1.5, -25.8)
+[2026-12-26 15:56:21.356][engine][Farm][Khymera Engine - Farm][info]: dirt: a pig got muddy at (0.6, -27.1)
+[2026-12-26 15:56:23.775][engine][Application][Khymera Engine - Farm][info]: time: game 3.37 s in 5.05 s wall = 0.67x at 10.3 fps; fixed mode, catch-up 4 (3.88 ticks a frame, 49 frames short); ticks 0.07 ms a frame
+[2026-12-26 15:56:28.837][engine][Application][Khymera Engine - Farm][info]: time: game 4.50 s in 5.06 s wall = 0.89x at 13.6 fps; fixed mode, catch-up 4 (3.91 ticks a frame, 63 frames short); ticks 0.05 ms a frame
+[2026-12-26 15:56:28.908][engine][Farm][Khymera Engine - Farm][info]: dirt: a sheep got muddy at (-25.5, 23.3)
+[2026-12-26 15:56:32.011][engine][Farm][Khymera Engine - Farm][info]: dirt: a sheep got muddy at (-24.9, 21.3)
+[2026-12-26 15:56:33.850][engine][Application][Khymera Engine - Farm][info]: time: game 4.73 s in 5.01 s wall = 0.94x at 15.2 fps; fixed mode, catch-up 4 (3.74 ticks a frame, 56 frames short); ticks 0.05 ms a frame
+[2026-12-26 15:56:35.936][engine][Models][Khymera Engine - Farm][info]: prefetch: 0 of 4 model(s) were read and parsed ahead; the loads waited 0 ms on the workers
+[2026-12-26 15:56:35.936][engine][Models][Khymera Engine - Farm][info]: model loads of the start, main thread: parse 112 ms, materials 3 ms, textures 0 ms, meshes 0 ms
+[2026-12-26 15:56:38.865][engine][Application][Khymera Engine - Farm][info]: time: game 4.62 s in 5.01 s wall = 0.92x at 15.8 fps; fixed mode, catch-up 4 (3.51 ticks a frame, 40 frames short); ticks 0.05 ms a frame
+[2026-12-26 15:56:41.854][engine][Engine][Khymera Engine - Farm][info]: GPU queue waits after the first frame: 0 (0.0 ms); sky reflection maps swapped in without a wait: 0
+[2026-12-26 15:56:41.856][engine][Benchmark][Khymera Engine - Farm][info]: benchmark: 293 frames, 14.6 fps avg, 12.1 fps 1% low, 0 hitch(es), verdict too slow; report C:\forgejo-runner\work\3ef8afa113c6e490\hostexecutor\results\bench\run_20261226_154731\reports\farm_demo.json
+[2026-12-26 15:56:41.856][engine][Benchmark][Khymera Engine - Farm][info]: benchmark: frame 68.40 ms avg, 78.37 ms p95, 1% low 12.1 fps (82.33 ms), against a 16.7 ms budget (60 fps): over it on average
+[2026-12-26 15:56:41.857][engine][SpawnGuard][Khymera Engine - Farm][info]: spawn guard: 0 spawn(s) checked, every one had ground under it and room
+[2026-12-26 15:56:41.895][engine][PipelineCache][Khymera Engine - Farm][info]: 0 pipelines built this run in 0 ms
+[ui] RmlUi initialised on the GL tier (RmlUi's GL3 renderer; images via stb_image)
